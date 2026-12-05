@@ -65,7 +65,11 @@ tested widths. The sequential keyboard probe also flagged four link/profile
 combinations across two sites. Each reached its destination on three
 fresh-page keyboard attempts. Retain those sequence failures for review;
 the independent attempts establish that the destinations are reachable from
-a fresh page. Neither result establishes visual quality.
+a fresh page. On a separate replay of both sites (37 activations), the
+original probe missed two destinations. Positioning each link before
+keyboard activation and waiting for scrolling to settle reached all 37.
+The revised probe still detected a deliberately cancelled activation.
+These action checks do not measure keyboard traversal order or visual quality.
 
 ## Initial Jev routing measurement
 

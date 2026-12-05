@@ -69,14 +69,22 @@ try {
         const { targetText } = await page.evaluate(fragmentState, destination);
         anchors.push({ text, href: expectedHash, target: targetText });
         if (!await link.isVisible()) continue;
-        await link.focus();
+        // Programmatic focus can initiate its own smooth scroll from the previous
+        // fragment. Position the link first, then focus without a competing scroll.
+        await link.evaluate(a => {
+          a.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+          a.focus({ preventScroll: true });
+        });
         await page.keyboard.press('Enter');
         // Poll the same state we record, allowing time for native smooth scrolling.
         const deadline = Date.now() + 3000;
         let state = await page.evaluate(fragmentState, destination);
-        while (!state.reached && Date.now() < deadline) {
+        while (Date.now() < deadline) {
+          const previous = state;
           await page.waitForTimeout(100);
           state = await page.evaluate(fragmentState, destination);
+          if (previous.reached && state.reached && previous.scrollY === state.scrollY &&
+              previous.targetTop === state.targetTop) break;
         }
         actions.push({ expectedHash, ...state });
       }
