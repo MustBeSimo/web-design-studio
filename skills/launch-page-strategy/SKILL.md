@@ -120,6 +120,13 @@ copy and brand constraints that the builder must preserve.
 
 See the [fictional waitlist story brief](references/example-story-brief.md) for a completed example with explicit evidence gaps.
 
+End the handoff with a "Copy for the page" block containing the exact headlines,
+body text, labels and destinations the builder may render. Keep rationale and
+unresolved inputs outside that block. Give the builder this instruction: render
+only the page copy and supplied assets. A download URL proves the destination;
+price, registration conditions and the contents of an unseen PDF need their own
+evidence. If a transcript excerpt or asset is unavailable, omit the quote or
+preview and use the supported description. Never publish a placeholder.
 Read the brief once from the builder’s perspective. Can they identify the approved
 CTA destination, find each proof asset, and distinguish publishable copy from
 unresolved claims using only the brief and supplied assets? Repair any ambiguity.
