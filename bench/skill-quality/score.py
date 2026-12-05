@@ -2,6 +2,7 @@
 import argparse
 import csv
 import json
+import math
 import statistics
 from pathlib import Path
 
@@ -20,6 +21,8 @@ if len(rows) != len(key) or {r['id'] for r in rows} != set(key):
 outputs = []
 timings = {ref: [] for ref in manifest['refs']}
 costs = {ref: [] for ref in manifest['refs']}
+measures = {name: {ref: [] for ref in manifest['refs']} for name in
+            ('critical_defects_per_deliverable', 'human_repair_seconds', 'generation_seconds')}
 for row in rows:
     run = args.source / key[row['id']]
     skill, index, attempt, prefix = run.name.rsplit('-', 3)
@@ -29,12 +32,24 @@ for row in rows:
     if (any(v not in ('0', '1', '2') for v in values) or critical not in ('yes', 'no')
             or not row['evidence'].strip() or row['skill'] != skill or row['brief'] != index):
         raise SystemExit(f"Incomplete or inconsistent rating for {row['id']}")
+    count = row.get('critical_defect_count', '').strip()
+    if count:
+        if not count.isdecimal() or (int(count) > 0) != (critical == 'yes'):
+            raise SystemExit(f"Inconsistent critical defect count for {row['id']}")
+        measures['critical_defects_per_deliverable'][ref].append(int(count))
+    repair = row.get('human_repair_seconds', '').strip()
+    if repair:
+        seconds = float(repair)
+        if not math.isfinite(seconds) or seconds < 0:
+            raise SystemExit(f"Invalid repair time for {row['id']}")
+        measures['human_repair_seconds'][ref].append(seconds)
+    metrics = json.loads((run / 'metrics.json').read_text())
+    measures['generation_seconds'][ref].append(metrics['seconds'])
     total = sum(map(int, values))
     outputs.append(dict(id=row['id'], skill=skill, brief=index, attempt=attempt, ref=ref,
                         score=total, passed=total >= 9 and critical == 'no'))
     if skill == 'cinematic-scroll':
         result = json.loads((run / 'result.json').read_text())
-        metrics = json.loads((run / 'metrics.json').read_text())
         costs[ref].append(result['total_cost_usd'])
         timings[ref].append(metrics['seconds'])
 
@@ -43,6 +58,15 @@ if costs[baseline]:
     for name, series in [('cost', costs), ('seconds', timings)]:
         ratios[name] = statistics.median(series[candidate]) / statistics.median(series[baseline])
 passed = all(r['passed'] for r in outputs if r['ref'] == candidate) and all(x <= 1.10 for x in ratios.values())
-print(json.dumps(dict(attempts=outputs, median_build_ratios=ratios,
+targets = {}
+for name, values in measures.items():
+    if any(len(values[r]) != sum(item['ref'] == r for item in outputs) for r in manifest['refs']):
+        targets[name] = {'status': 'unmeasured'}
+        continue
+    aggregate = statistics.mean if name == 'critical_defects_per_deliverable' else statistics.median
+    before, after = (aggregate(values[r]) for r in manifest['refs'])
+    status = 'no positive baseline' if before == 0 else ('met' if after <= before / 10 else 'missed')
+    targets[name] = dict(baseline=before, candidate=after, status=status)
+print(json.dumps(dict(tenfold_targets=targets, attempts=outputs, median_build_ratios=ratios,
                       reviewed_scope_passed=passed), indent=2))
 raise SystemExit(0 if passed else 1)

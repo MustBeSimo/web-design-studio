@@ -21,7 +21,8 @@ key = {}
 with (review / 'scores.csv').open('w') as file:
     writer = csv.writer(file)
     writer.writerow(['id', 'skill', 'brief', 'dimension1', 'dimension2', 'dimension3',
-                     'dimension4', 'dimension5', 'critical_defect', 'evidence'])
+                     'dimension4', 'dimension5', 'critical_defect', 'evidence',
+                     'critical_defect_count', 'human_repair_seconds'])
     for i, (ref, skill, index, attempt) in enumerate(jobs):
         label = f'item-{i+1:02d}'
         run = source / f'{skill}-{index}-{attempt}-{ref[:9]}'
@@ -48,5 +49,5 @@ with (review / 'scores.csv').open('w') as file:
                     raise ValueError(f'Failed handoff: {run}')
                 (folder / 'handoff-response.txt').write_text(receipt['result'])
         key[label] = run.name
-        writer.writerow([label, skill, index, '', '', '', '', '', '', ''])
+        writer.writerow([label, skill, index] + [''] * 9)
 (source / 'review-key.json').write_text(json.dumps(key, indent=2))
