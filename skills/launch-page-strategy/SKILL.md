@@ -131,8 +131,11 @@ assumptions, unresolved facts and placeholder quotes in `story-brief.md`.
 Give the builder the page copy and approved assets with an explicit instruction to render the supplied wording and links verbatim. Check the rendered page for added or altered claims before accepting the handoff. Use the
 strategy brief for editorial review. If returning everything in chat, provide
 a heading `## page-copy.md` followed immediately by its own fenced Markdown block.
-A download URL establishes the destination. Price, registration conditions and
-the contents of an unseen PDF need their own evidence.
+Before releasing the page copy, compare each sentence with the original inputs.
+For every term about payment, registration or delivery, point to the exact
+source wording in the editorial brief. Delete the term from visitor copy when
+that wording is absent. A URL supports a link destination. A statement about
+what happens after navigation requires separate evidence.
 Read the brief once from the builder’s perspective. Can they identify the approved
 CTA destination, find each proof asset, and distinguish publishable copy from
 unresolved claims using only the brief and supplied assets? Repair any ambiguity.

@@ -49,3 +49,7 @@ For audit calibration, run `CHROME_PATH=/path/to/chrome node bench/skill-quality
 ## Tenfold targets
 
 Report three paired outcomes in priority order. Count distinct critical defects per deliverable, counting a repeated symptom of the same underlying issue once. Document each defect in the evidence cell. Measure human repair time with a blinded reviewer using an active-work timer from first inspection through verified repair. Exclude breaks and record zero only when the reviewer confirms no repair is necessary. Generation time comes from the original wall-clock receipt. Use the mean defect count and median times across equally represented attempts. Each candidate measure must be at most one tenth of its positive baseline at the required quality. A zero baseline cannot demonstrate a tenfold improvement. Blank counts or repair times remain unmeasured. Agent time cannot substitute for human repair time.
+
+### Source fidelity in a strategy handoff
+
+Check the original offer against the builder copy, then the builder copy against the rendered page. Record the first stage at which a claim appeared. Matching the second pair can still reproduce an unsupported claim from the first pair. In the firing-log trial, “no signup, no payment step” appeared on the page, although the source supplied only a CTA label and PDF destination. A pinned Jev 1.13.0 check missed both unsupported conditions. Verify material offer terms against their sources before assigning the fidelity score.
