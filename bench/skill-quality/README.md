@@ -29,3 +29,11 @@ To reproduce, use provider `typesafe`, endpoint `/systemone`, model `jev-1.13.0`
 Six development probes paired diagnosis and implementation requests about mobile jitter, pin release, and reduced motion. Audit improved from 5/6 to 6/6. These probes informed tuning and cannot serve as the independent holdout.
 
 For browser evidence, run `CHROME_PATH=/path/to/chrome node bench/skill-quality/probe.mjs /tmp/wds-blind` after blinding. It records forward and reverse frames, visible copy, link targets, horizontal overflow and runtime errors across four profiles. Review the captures and activate controls before assigning scores.
+
+A separate post-freeze routing check classified all twelve requests below correctly using the same pinned model. Each row lists two positive cases followed by two negatives.
+
+| Skill | Positive cases | Negative cases |
+|---|---|---|
+| cinematic-scroll | Build an illustrated scroll journey along a canal · Change the existing product spin to follow the scroll position | Create a responsive accounting dashboard · Render a standalone podcast intro video |
+| launch-page-strategy | Outline the evidence for our launch pitch before design · Decide what our pricing page should promise | Implement the approved hero transition · Benchmark the scroll interactions on our page |
+| scroll-audit | Inspect the scroll motion and rank the repairs · Score keyboard and scrolling behavior on this story | Change the easing on our pinned headline · Implement the approved reduced motion layout |
