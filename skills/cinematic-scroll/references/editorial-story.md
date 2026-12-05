@@ -22,7 +22,10 @@ the brief rather than a reference brand.
    Default to a relative track with a `100svh` sticky stage and normal-flow beats;
    make the stage relative and stack the same content on mobile/reduced motion.
 4. Derive one progress value from real section geometry. Map the signature state
-   from it so reverse scroll retraces the change. Include a stable readable hold.
+   from it so reverse scroll retraces the change. For an explanatory diagram,
+   derive labels and readouts from the depicted state. Scrub across each label
+   change in both directions: when the label first says two parts have met,
+   their rendered edges should already touch. Hold the completed frame.
 5. Keep a complete base composition visible beneath transitions. Transform child
    layers; never fade the whole stage. Inspect 0/33/66/100%, hold, and reverse path.
 
