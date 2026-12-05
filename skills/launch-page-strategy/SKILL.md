@@ -26,12 +26,13 @@ testimonial or registration policy belongs in the editorial gaps.
    Keep their factual scope. A printable log can be described as “a printable
    log.” A link to a file does not establish whether the file is free, what its
    fields are, or what the visitor encounters after clicking. Put the approved
-   link on its own line. If the source contains no supported answer to an
-   objection, omit the answer from the page.
+   link on its own line. Keep undocumented terms in the decision note. For
+   example, if the brief supplies no refund policy, visitor copy must neither
+   promise refunds nor declare purchases final. Preserve explicit exclusions.
 3. Deliver the visitor text separately as `page-copy.md`. In chat use a heading
    `## page-copy.md` followed by a fenced Markdown block. Tell the builder to
    render its wording and link destinations verbatim. Compare each material
-   promise in this block to the original brief before sending it.
+   promise and exclusion in this block to the original brief before sending it.
 
 For an offer that needs positioning, choices between actions, or a more
 complex proof sequence, continue below.
