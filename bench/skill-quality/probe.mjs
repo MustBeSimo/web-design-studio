@@ -46,6 +46,15 @@ try {
         await page.screenshot({ path: path.join(directory, shot) });
         frames.push({ shot, scrollY: await page.evaluate(() => scrollY) });
       }
+      // Inspect destinations and accessible link labels without following external URLs.
+      const linkInventory = [];
+      for (const link of await page.locator('a[href]').all()) {
+        linkInventory.push({
+          href: await link.getAttribute('href'),
+          visibleText: await link.innerText(),
+          accessibility: await link.ariaSnapshot(),
+        });
+      }
       const anchors = [];
       const actions = [];
       const links = page.locator('a[href^="#"]');
@@ -70,7 +79,7 @@ try {
         }
         actions.push({ expectedHash, ...state });
       }
-      evidence.push({ name, frames, errors, anchors, actions, visibleText: await page.locator('body').innerText(),
+      evidence.push({ name, frames, errors, anchors, actions, linkInventory, visibleText: await page.locator('body').innerText(),
         overflow: await page.evaluate(() => document.documentElement.scrollWidth > innerWidth) });
       await page.close();
     }
