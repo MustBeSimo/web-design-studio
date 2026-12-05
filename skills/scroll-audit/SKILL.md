@@ -51,7 +51,10 @@ viewport, motion preference and available tools. Follow
 opening, transitions, readable holds and exit, then reverse direction. Observe
 keyboard access and the reduced-motion version when the tools support them.
 
-Record evidence by chapter and selector. A missing browser, inaccessible source or
+Record evidence by chapter and selector. A pair of sampled positions supports a
+displacement, not its path between samples. If timing or causality matters, sample
+intermediate offsets and reverse direction. With only endpoints, report the
+observed delta and leave step, continuous and capped movement unresolved. A missing browser, inaccessible source or
 unavailable trace is missing evidence. Do not infer a frame rate from smooth-looking
 screenshots or infer accessibility from the presence of a media query.
 
