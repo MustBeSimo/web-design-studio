@@ -37,3 +37,5 @@ A separate post-freeze routing check classified all twelve requests below correc
 | cinematic-scroll | Build an illustrated scroll journey along a canal · Change the existing product spin to follow the scroll position | Create a responsive accounting dashboard · Render a standalone podcast intro video |
 | launch-page-strategy | Outline the evidence for our launch pitch before design · Decide what our pricing page should promise | Implement the approved hero transition · Benchmark the scroll interactions on our page |
 | scroll-audit | Inspect the scroll motion and rank the repairs · Score keyboard and scrolling behavior on this story | Change the easing on our pinned headline · Implement the approved reduced motion layout |
+
+For each strategy item, run `python3 bench/skill-quality/handoff.py /tmp/wds-blind/item-NN --model claude-sonnet-5`. The fresh builder receives only the generated brief and returns the page beside it. The scenario supplies the approved proof descriptions and destination paths, so review references and claims against those inputs. Handoff calls use a separate US$2 CLI limit per call.
