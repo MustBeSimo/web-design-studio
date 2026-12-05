@@ -32,8 +32,11 @@ those measurements. Record the conditions and the observed consequence, then
 give the shortest reproduction and an observable repair check for each defect.
 When a control behaves correctly, identify the behavior that passed. Keep a
 possible cause explicitly provisional until evidence distinguishes it from
-other causes. Compare the sampled positions without inferring a path between
-them.
+other causes. Report differences between the measured endpoints. Equal
+coordinates at two samples establish zero net displacement; the element
+could have moved and returned. List a stall or overshoot as a finding only
+when the trace actually shows it. For a sparse trace, a short paragraph per
+observed problem and a sentence on missing evidence usually suffice.
 
 If the user requests a numeric score, consult the scoring reference and show
 only supported deductions; identify the coverage needed for a complete grade.
