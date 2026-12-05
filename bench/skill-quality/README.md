@@ -27,3 +27,5 @@ To reproduce, use provider `typesafe`, endpoint `/systemone`, model `jev-1.13.0`
 - skip — The task falls outside this skill's described use.
 
 Six development probes paired diagnosis and implementation requests about mobile jitter, pin release, and reduced motion. Audit improved from 5/6 to 6/6. These probes informed tuning and cannot serve as the independent holdout.
+
+For browser evidence, run `CHROME_PATH=/path/to/chrome node bench/skill-quality/probe.mjs /tmp/wds-blind` after blinding. It records forward and reverse frames, visible copy, link targets, horizontal overflow and runtime errors across four profiles. Review the captures and activate controls before assigning scores.
