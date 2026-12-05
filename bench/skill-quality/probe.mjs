@@ -34,7 +34,24 @@ try {
       const anchors = await page.locator('a[href^="#"]').evaluateAll(links => links.map(a => ({
         text: a.innerText, href: a.hash, target: document.getElementById(a.hash.slice(1))?.innerText ?? null,
       })));
-      evidence.push({ name, frames, errors, anchors, visibleText: await page.locator('body').innerText(),
+      const actions = [];
+      const links = page.locator('a[href^="#"]');
+      for (let i = 0; i < await links.count(); i++) {
+        const link = links.nth(i);
+        if (!await link.isVisible()) continue;
+        await link.focus();
+        const expectedHash = await link.evaluate(a => a.hash);
+        await page.keyboard.press('Enter');
+        await page.waitForTimeout(300);
+        const state = await page.evaluate(hash => {
+          const target = document.getElementById(hash.slice(1));
+          const rect = target?.getBoundingClientRect();
+          return { actualHash: location.hash, reached: Boolean(rect && rect.height > 0 &&
+            rect.top < innerHeight && rect.bottom > 0), targetText: target?.innerText ?? null };
+        }, expectedHash);
+        actions.push({ expectedHash, ...state });
+      }
+      evidence.push({ name, frames, errors, anchors, actions, visibleText: await page.locator('body').innerText(),
         overflow: await page.evaluate(() => document.documentElement.scrollWidth > innerWidth) });
       await page.close();
     }
