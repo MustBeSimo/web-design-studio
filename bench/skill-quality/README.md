@@ -57,3 +57,5 @@ Check the original offer against the builder copy, then the builder copy against
 The first brief set informed tuning. Run the separate forward set with `--briefs bench/skill-quality/forward-briefs.json` on frozen revisions to measure generalisation. The manifest retains the exact prompts. Keep the first forward run for each candidate, including failures, and keep its results separate from development reruns.
 
 For a single-reviewer score sheet, run `python3 bench/skill-quality/time-repair.py /tmp/wds-blind/scores.csv item-01` immediately before inspecting that item. Pause for interruptions, record a verified repair with `done`, or enter `clean` when inspection confirms zero repair. Keep a working copy of any edited deliverable alongside the review evidence. The timer preserves other score columns and refuses to overwrite an existing measurement.
+
+If ratings were collected before the full packet was ready, pass each early score sheet to `score.py` using `--batch-sheet PATH`. Keep the corresponding item folders beside each sheet. Scoring checks the brief and answer match, combines nonconflicting entries in memory, and preserves the original sheets.

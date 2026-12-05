@@ -9,6 +9,8 @@ from pathlib import Path
 parser = argparse.ArgumentParser()
 parser.add_argument('source', type=Path)
 parser.add_argument('sheet', type=Path)
+parser.add_argument('--batch-sheet', type=Path, action='append', default=[],
+                    help='Include ratings from an earlier packet with the same blind IDs.')
 args = parser.parse_args()
 manifest = json.loads((args.source / 'manifest.json').read_text())
 baseline, candidate = manifest['refs']
@@ -17,6 +19,27 @@ with args.sheet.open(newline='') as sheet:
     rows = list(csv.DictReader(sheet))
 if len(rows) != len(key) or {r['id'] for r in rows} != set(key):
     raise SystemExit('Missing, duplicate or unknown review item')
+
+by_id = {row['id']: row for row in rows}
+for batch_path in args.batch_sheet:
+    with batch_path.open(newline='') as batch:
+        seen = set()
+        for entry in csv.DictReader(batch):
+            label = entry['id']
+            target = by_id.get(label)
+            if target is None or label in seen or entry.keys() != target.keys():
+                raise SystemExit(f'Unknown, duplicate or incompatible batch row: {label}')
+            seen.add(label)
+            for name in ('brief.txt', 'answer.md'):
+                early = batch_path.parent / label / name
+                final = args.sheet.parent / label / name
+                if early.read_bytes() != final.read_bytes():
+                    raise SystemExit(f'Batch content differs for {label}: {name}')
+            for field, value in entry.items():
+                if target[field] and value and target[field] != value:
+                    raise SystemExit(f'Conflicting ratings for {label}: {field}')
+                if value:
+                    target[field] = value
 
 outputs = []
 timings = {ref: [] for ref in manifest['refs']}
