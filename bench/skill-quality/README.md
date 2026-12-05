@@ -58,6 +58,15 @@ baseline and $0.3413 for the candidate. Build time exceeded the 1.10 ceiling.
 These measurements precede the later targeted refinements. The independent
 scores, critical-defect counts and human repair times remain outstanding.
 
+Across the twelve forward website builds, Chrome recorded no page errors in
+60 profile runs. One baseline loom page expanded a 390px reduced-motion
+viewport to a scrollable width of 894px. All six candidate sites fit the
+tested widths. The sequential keyboard probe also flagged four link/profile
+combinations across two sites. Each reached its destination on three
+fresh-page keyboard attempts. Retain those sequence failures for review;
+the independent attempts establish that the destinations are reachable from
+a fresh page. Neither result establishes visual quality.
+
 ## Initial Jev routing measurement
 
 At baseline 674f211, TypeSafe Jev 1.13.0 through Monid classified 49/49 build cases, 16/16 strategy cases and 15/16 audit cases correctly. Audit precision was 8/9 and recall 8/8. The false positive requested that the agent make an existing hero's parallax smoother. With the candidate description, audit matched all 16 labels.
