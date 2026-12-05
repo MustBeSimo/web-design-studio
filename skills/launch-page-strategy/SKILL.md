@@ -32,7 +32,10 @@ testimonial or registration policy belongs in the editorial gaps.
 3. Deliver the visitor text separately as `page-copy.md`. In chat use a heading
    `## page-copy.md` followed by a fenced Markdown block. Tell the builder to
    render its wording and link destinations verbatim. Compare each material
-   promise and exclusion in this block to the original brief before sending it.
+   promise, denial and disclaimer in this block to the original brief.
+   If its only source is a statement about missing information, delete the
+   clause. “No warranty information supplied” supports no public warranty
+   statement in either direction.
 
 For an offer that needs positioning, choices between actions, or a more
 complex proof sequence, continue below.
@@ -114,8 +117,8 @@ orders for different traffic. Do not bury a decisive condition in an FAQ.
 ### State the actual risk reversal
 
 Use an existing trial, cancellation term, guarantee or other documented commitment
-only when supplied. Preserve its conditions. If none exists, record "none supplied"
-and clarify what the next step entails. Do not manufacture a guarantee.
+only when the source documents it. Preserve its conditions. Record missing
+evidence in the decision note and describe the supplied service in visitor copy.
 
 ## Choose the page shape
 
