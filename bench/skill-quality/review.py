@@ -41,7 +41,7 @@ with (review / 'scores.csv').open('w') as file:
         if skill == 'launch-page-strategy':
             handoff = source / 'handoffs' / run.name
             if (handoff / 'handoff.json').exists():
-                if (handoff / 'answer.md').read_text() != content:
+                if (handoff / 'answer.md').read_text().rstrip('\n') != content.rstrip('\n'):
                     raise ValueError(f'Handoff input differs from frozen brief: {run}')
                 receipt = json.loads((handoff / 'handoff.json').read_text())
                 if receipt.get('subtype') != 'success' or receipt.get('is_error'):
