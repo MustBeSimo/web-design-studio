@@ -38,6 +38,15 @@ with (review / 'scores.csv').open('w') as file:
             html = re.search(r'<!doctype html\b.*?</html>', content, re.I | re.S)
             if html:
                 (folder / 'index.html').write_text(html.group())
+        if skill == 'launch-page-strategy':
+            handoff = source / 'handoffs' / run.name
+            if (handoff / 'handoff.json').exists():
+                if (handoff / 'answer.md').read_text() != content:
+                    raise ValueError(f'Handoff input differs from frozen brief: {run}')
+                receipt = json.loads((handoff / 'handoff.json').read_text())
+                if receipt.get('subtype') != 'success' or receipt.get('is_error'):
+                    raise ValueError(f'Failed handoff: {run}')
+                (folder / 'handoff-response.txt').write_text(receipt['result'])
         key[label] = run.name
         writer.writerow([label, skill, index, '', '', '', '', '', '', ''])
 (source / 'review-key.json').write_text(json.dumps(key, indent=2))

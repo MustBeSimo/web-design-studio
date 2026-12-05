@@ -41,3 +41,5 @@ A separate post-freeze routing check classified all twelve requests below correc
 For each strategy item, run `python3 bench/skill-quality/handoff.py /tmp/wds-blind/item-NN --model claude-sonnet-5`. The fresh builder receives only the generated brief and returns the page beside it. The scenario supplies the approved proof descriptions and destination paths, so review references and claims against those inputs. Handoff calls use a separate US$2 CLI limit per call.
 
 After the independent reviewer freezes the sheet, record critical defects as yes/no and evidence for every rating. Run `python3 bench/skill-quality/score.py /tmp/wds-runs /tmp/wds-blind/scores.csv` to reveal the attempt scores and median build ratios. The exit status reflects only the reviewed scope. Reconcile the candidate hashes, routing results and browser observations before reporting the collection grade.
+
+When handoffs have already run under `<source>/handoffs/<run-name>/`, the review builder verifies the exact input brief and includes the generated response under the opaque item ID. Review that response directly. Run a fresh handoff only for an item missing its response.
