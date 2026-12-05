@@ -21,6 +21,11 @@ text-only edition needs no account, key, paid service, or specific animation lib
 For an audit-only request, use the scroll-audit skill when it is installed;
 otherwise inspect and return findings without building. For direction or
 storyboard only, use [story direction](references/story-direction.md).
+When the brief hands off approved page copy for a page linking to an existing
+destination, build the referring page. Preserve the destination URL. Depict the
+subject through the composition and artwork; implement catalogue records,
+filters or other destination features only when the brief requests them.
+
 For a build, open the recipe that matches the requested experience:
 
 - [Editorial story](references/editorial-story.md) for an image-led narrative,
@@ -53,8 +58,10 @@ pairing, density, emphasis, imagery, and motion character. When a reversible
 assumption is enough, state it and proceed.
 
 Preserve supplied copy verbatim in both source and rendered text unless rewriting
-is requested. Do not visually rewrite it with `text-transform`, generated
-replacement text, or script-driven case changes. Do not invent claims,
+is requested. With an approved `page-copy.md`, map its headings, paragraphs and
+links to semantic elements in reading order. Keep each heading whole. A phrase
+repeated as a kicker, caption or badge adds copy even if its words already
+appear elsewhere on the page. Preserve visible casing through CSS and script. Do not invent claims,
 testimonials, metrics, prices, customer logos, or destinations.
 
 Choose one signature moment with a subject-specific consequence: reveal an
