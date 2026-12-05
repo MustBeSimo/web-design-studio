@@ -32,6 +32,7 @@ try {
       ['mobile', 390, 'no-preference', true],
       ['reduced', 390, 'reduce', true],
       ['static', 390, 'reduce', false],
+      ['no-js', 390, 'no-preference', false],
     ]) {
       const page = await browser.newPage({ viewport: { width, height: 844 }, reducedMotion, javaScriptEnabled });
       const errors = [];
@@ -79,7 +80,7 @@ try {
         }
         actions.push({ expectedHash, ...state });
       }
-      evidence.push({ name, frames, errors, anchors, actions, linkInventory, visibleText: await page.locator('body').innerText(),
+      evidence.push({ name, width, reducedMotion, javaScriptEnabled, frames, errors, anchors, actions, linkInventory, visibleText: await page.locator('body').innerText(),
         overflow: await page.evaluate(() => document.documentElement.scrollWidth > innerWidth) });
       await page.close();
     }
