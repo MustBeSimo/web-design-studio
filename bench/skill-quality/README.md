@@ -1,0 +1,47 @@
+# Skill quality benchmark
+
+Compare two Git revisions using the same Claude CLI model, prompts and attempt count.
+Run from the repository root with an authenticated Claude CLI, Python 3, the project
+Node dependencies and a local Chrome executable. Use fresh output directories.
+A full run makes 36 generation calls with a US$2 CLI limit per call. Packaging
+can make up to 12 further builder calls for missing strategy handoffs.
+
+## Generate and review
+
+```sh
+python3 bench/skill-quality/run.py --baseline BASE_SHA --candidate CANDIDATE_SHA --model claude-sonnet-5 --out /tmp/wds-runs
+python3 bench/skill-quality/review.py /tmp/wds-runs /tmp/wds-blind
+CHROME_PATH=/path/to/chrome node bench/skill-quality/probe.mjs /tmp/wds-blind
+python3 bench/skill-quality/package-review.py /tmp/wds-blind /tmp/wds-review --model claude-sonnet-5
+```
+
+Use full commit hashes. For a forward run, add
+`--briefs bench/skill-quality/forward-briefs.json` and choose new directories.
+Keep the original receipts, including failed attempts. Give the reviewer only
+the packaged directory. [Reviewer instructions](REVIEWER.md) cover scoring,
+repair timing and the evidence needed for each skill.
+
+## Score
+
+```sh
+python3 bench/skill-quality/test_score.py
+python3 bench/skill-quality/score.py /tmp/wds-runs /tmp/wds-review/scores.csv
+```
+
+A reviewed candidate passes when each attempt scores at least 9/10 with zero
+critical defects and median build cost and time stay within 1.10× baseline.
+The scorer reports tenfold targets separately for mean critical defects,
+median human repair time and median generation time. Missing measurements
+stay unmeasured. Early reviewer sheets can be supplied with `--batch-sheet`.
+
+## Recorded timings
+
+Median seconds across 18 attempts per revision, six per skill:
+
+| Set | Baseline | Candidate | All attempts | Website builds |
+|---|---|---|---:|---:|
+| Development | 674f211ab | 9716f0b82 | 144.4 → 146.5 | 250.7 → 301.2 |
+| Forward | 674f211ab | ab6e1f8e3 | 153.9 → 132.9 | 309.7 → 342.0 |
+
+Both candidates exceeded the build-time ceiling. These runs predate the
+restored lean first-pass guidance. Human ratings and repair times are pending.
