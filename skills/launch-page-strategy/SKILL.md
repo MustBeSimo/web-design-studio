@@ -126,7 +126,7 @@ or assets. Put the primary action in an actual link. Keep instructions, rational
 assumptions, unresolved facts and placeholder quotes in `story-brief.md`.
 Give the builder the page copy and approved assets as its content input. Use the
 strategy brief for editorial review. If returning everything in chat, provide
-the complete contents of `page-copy.md` in its own fenced Markdown block.
+a heading `## page-copy.md` followed immediately by its own fenced Markdown block.
 A download URL establishes the destination. Price, registration conditions and
 the contents of an unseen PDF need their own evidence.
 Read the brief once from the builder’s perspective. Can they identify the approved
