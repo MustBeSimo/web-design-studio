@@ -11,6 +11,8 @@ from pathlib import Path
 parser = argparse.ArgumentParser()
 for flag in ('baseline', 'candidate', 'model', 'out'):
     parser.add_argument('--' + flag, required=True)
+parser.add_argument('--skill', choices=('cinematic-scroll', 'scroll-audit', 'launch-page-strategy'),
+                    help='Run a focused paired regression; full acceptance still requires all skills.')
 args = parser.parse_args()
 root = Path(__file__).resolve().parents[2]
 out = Path(args.out).resolve()
@@ -18,6 +20,8 @@ out.mkdir(parents=True, exist_ok=False)
 briefs = json.loads(Path(__file__).with_name('briefs.json').read_text())
 refs = [subprocess.check_output(['git', 'rev-parse', ref + '^{commit}'], cwd=root, text=True).strip()
         for ref in (args.baseline, args.candidate)]
+if args.skill:
+    briefs = {args.skill: briefs[args.skill]}
 jobs = [(ref, skill, index, attempt) for skill, prompts in briefs.items()
         for index in range(len(prompts)) for attempt in range(2) for ref in refs]
 random.Random(417).shuffle(jobs)
