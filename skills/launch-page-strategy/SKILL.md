@@ -31,7 +31,8 @@ testimonial or registration policy belongs in the editorial gaps.
    promise refunds nor declare purchases final. Preserve explicit exclusions.
 3. Deliver the visitor text separately as `page-copy.md`. In chat use a heading
    `## page-copy.md` followed by a fenced Markdown block. Tell the builder to
-   render its wording and link destinations verbatim. Compare each material
+   preserve each heading as one heading with the same visible text, casing
+   and punctuation. Keep link labels and destinations exact. Compare each material
    promise, denial and disclaimer in this block to the original brief.
    If its only source is a statement about missing information, delete the
    clause. “No warranty information supplied” supports no public warranty
