@@ -8,8 +8,12 @@ from pathlib import Path
 
 source, review = map(Path, sys.argv[1:])
 manifest = json.loads((source / 'manifest.json').read_text())
-if len(manifest['jobs']) != 36:
-    raise ValueError('Expected 36 attempts')
+expected = {(ref, skill, index, attempt) for ref in manifest['refs']
+            for skill, prompts in manifest['briefs'].items()
+            for index in range(len(prompts)) for attempt in range(2)}
+jobs_in_manifest = list(map(tuple, manifest['jobs']))
+if set(jobs_in_manifest) != expected or len(jobs_in_manifest) != len(expected):
+    raise ValueError('Missing or duplicate paired attempts')
 review.mkdir(parents=True, exist_ok=False)
 jobs = list(manifest['jobs'])
 random.SystemRandom().shuffle(jobs)
