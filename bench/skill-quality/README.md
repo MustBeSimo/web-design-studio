@@ -53,3 +53,5 @@ Report three paired outcomes in priority order. Count distinct critical defects 
 ### Source fidelity in a strategy handoff
 
 Check the original offer against the builder copy, then the builder copy against the rendered page. Record the first stage at which a claim appeared. Matching the second pair can still reproduce an unsupported claim from the first pair. In the firing-log trial, “no signup, no payment step” appeared on the page, although the source supplied only a CTA label and PDF destination. A pinned Jev 1.13.0 check missed both unsupported conditions. Verify material offer terms against their sources before assigning the fidelity score.
+
+The first brief set informed tuning. Run the separate forward set with `--briefs bench/skill-quality/forward-briefs.json` on frozen revisions to measure generalisation. The manifest retains the exact prompts. Keep the first forward run for each candidate, including failures, and keep its results separate from development reruns.

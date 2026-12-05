@@ -13,11 +13,13 @@ for flag in ('baseline', 'candidate', 'model', 'out'):
     parser.add_argument('--' + flag, required=True)
 parser.add_argument('--skill', choices=('cinematic-scroll', 'scroll-audit', 'launch-page-strategy'),
                     help='Run a focused paired regression; full acceptance still requires all skills.')
+parser.add_argument('--briefs', type=Path, default=Path(__file__).with_name('briefs.json'),
+                    help='Freeze a separate brief set for forward testing after tuning.')
 args = parser.parse_args()
 root = Path(__file__).resolve().parents[2]
 out = Path(args.out).resolve()
 out.mkdir(parents=True, exist_ok=False)
-briefs = json.loads(Path(__file__).with_name('briefs.json').read_text())
+briefs = json.loads(args.briefs.read_text())
 refs = [subprocess.check_output(['git', 'rev-parse', ref + '^{commit}'], cwd=root, text=True).strip()
         for ref in (args.baseline, args.candidate)]
 if args.skill:
