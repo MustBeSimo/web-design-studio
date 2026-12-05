@@ -112,15 +112,17 @@ does not establish that a page is excluded from indexing.
 
 ## Output and handoff
 
-For a single-action brief with settled inputs, combine the audience, arrival and offer in one paragraph. Use a compact table for the visitor questions, supporting proof and remaining gaps. State the indexing decision once and put approved wording in the builder copy. Use the full template when the offer, proof or action requires comparison.
+Choose the form of `story-brief.md` from the decision the visitor faces.
 
-Write `story-brief.md` using the
-[story brief template](references/story-brief-template.md). Include the audience,
-primary action, offer, traffic context, objections, adjacent proof, risk reversal,
-page shape, indexing decision, hero message and reading-order beats. Record exact
-copy and brand constraints that the builder must preserve.
-
-See the [fictional waitlist story brief](references/example-story-brief.md) for a completed example with explicit evidence gaps.
+- **One offer and one supplied action:** write a short decision note directly.
+  In one paragraph identify the audience, arrival promise, offer and action.
+  List the available proof, unresolved objections or terms, and indexing decision
+  with its reason. Use the order of the approved copy below as the reading order.
+  This form is complete even when the source supplies no price or testimonial.
+- **Multiple offers, competing actions or a complex proof sequence:** use the
+  [story brief template](references/story-brief-template.md). The
+  [waitlist example](references/example-story-brief.md) illustrates how to
+  document unresolved evidence.
 
 When handing work to a builder, supply a separate `page-copy.md` containing only
 visitor-facing text in reading order and Markdown links to approved destinations
