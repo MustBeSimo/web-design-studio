@@ -13,9 +13,10 @@ the brief rather than a reference brand.
    see in the illustration. Source dates, places, attributed quotations and
    historical claims before using them. If the interaction needs an example
    record, label that record illustrative where the reader encounters it.
-2. Name a material/light world and two recurring motifs from the brand. Create only
-   the beats the content earns: orientation, one signature reframe, evidence, and
-   action are a useful starting shape rather than a quota.
+2. For an illustrated explanation, frame the relationship the reader will
+   follow beside or beneath the opening title. Check the first viewport on
+   mobile and desktop: can the reader see both the subject and what to look
+   for? A deliberate later reveal can open on a revealing detail instead.
 3. Build the hero and signature beat first. Keep title and message in semantic HTML.
    Let the focal image, mask, crop, layered depth, or authored diagram carry motion
    while the reading column holds.
