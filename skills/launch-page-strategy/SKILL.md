@@ -96,7 +96,7 @@ and clarify what the next step entails. Do not manufacture a guarantee.
 
 ## Choose the page shape
 
-Read [page shapes](references/page-shapes.md). Select proof-first,
+For a familiar audience with one supplied offer and destination, use the single-action shape. For other cases consult [page shapes](references/page-shapes.md). Select proof-first,
 education-first, single-action or comparison and give a reason tied to the visitor.
 Keep only sections that advance the decision. Set an observable acceptance check
 for the brief and identify any later outcome measurement separately. A sensible
@@ -111,6 +111,8 @@ brief. Mark the indexing directive as an implementation requirement; hiding a li
 does not establish that a page is excluded from indexing.
 
 ## Output and handoff
+
+For a single-action brief with settled inputs, combine the audience, arrival and offer in one paragraph. Use a compact table for the visitor questions, supporting proof and remaining gaps. State the indexing decision once and put approved wording in the builder copy. Use the full template when the offer, proof or action requires comparison.
 
 Write `story-brief.md` using the
 [story brief template](references/story-brief-template.md). Include the audience,
