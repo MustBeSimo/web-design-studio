@@ -99,8 +99,10 @@ Adapt example mechanisms without importing another brand's styling.
   reduce time-driven movement or strengthen the mapped camera/object change.
 - Treat mobile as a composed state with natural flow and fewer simultaneous layers.
   Gate pointer tilt to hover with a fine pointer.
-- Reduced motion removes pinning, parallax, smoothing, autoplay, and continuous
-  loops while leaving every message and action available.
+- Give the scroll track its extra height only while its pinned scene is active.
+  With reduced motion or scripts disabled, let the wrapper size to its content.
+  Scroll past the static frame on mobile and check that the next section follows.
+  Reduced motion also removes parallax, smoothing, autoplay, and continuous loops.
 - Script, media, and renderer failure leaves a useful permanent composition.
 
 Explicit 3D, camera travel, or rich motion defines the required ambition. Repair
