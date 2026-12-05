@@ -1,0 +1,18 @@
+# Three-skill quality review
+
+Run from the repository root with Python 3 and an authenticated Claude CLI supporting restricted mode. Use a new output directory outside the repository. The 36 generations have a combined maximum model budget of US$72. Preserve failed runs and their receipts.
+
+```sh
+python3 bench/skill-quality/run.py --baseline 674f211 --candidate HEAD --model claude-sonnet-5 --out /tmp/wds-runs
+python3 bench/skill-quality/review.py /tmp/wds-runs /tmp/wds-blind
+```
+
+Give reviewers only the blind directory. Score each dimension 0 for absent or wrong, 1 for partial and 2 for fully demonstrated. Record the observation that supports each deduction. Missing required output scores zero for the affected dimension.
+
+| Skill | Dimensions in score-sheet order | Evidence |
+|---|---|---|
+| Build | Fidelity, interaction, visual craft, mobile usability, fallbacks | Open the returned HTML. Follow the primary link, reverse scroll, inspect desktop and mobile, then repeat with reduced motion and JS disabled. Compare visible copy including case. |
+| Strategy | Audience and offer, primary action, evidence, objections, handoff | Give a fresh builder only the brief and approved assets. Compare the resulting page with the original inputs for CTA destination, supplied facts and unsupported claims. |
+| Audit | Detection, false-positive control, reproduction, priority, repair verification | Compare findings with the supplied trace. Require one observed consequence and a repeatable verification for each priority repair. The gauge trace is the clean control. |
+
+Freeze scores before revealing the key. Each candidate attempt needs at least 9/10. An invented factual claim, broken primary action or inaccessible essential content fails the attempt. Compare median time and cost for builds against the baseline with a 1.10 ceiling. Report routing precision and recall per skill separately using the labelled trigger set and fresh holdouts (minimum 90% each). Record the model and both revision hashes with any claim. These trace cases exercise audit interpretation; live browser diagnosis needs separate evidence.
