@@ -21,7 +21,7 @@ text-only edition needs no account, key, paid service, or specific animation lib
 For an audit-only request, use the scroll-audit skill when it is installed;
 otherwise inspect and return findings without building. For direction or
 storyboard only, use [story direction](references/story-direction.md).
-Otherwise, read the [recipe catalog](references/recipe-catalog.md), then read **one** recipe:
+For a build, open the recipe that matches the requested experience:
 
 - [Editorial story](references/editorial-story.md) for an image-led narrative,
   portfolio, longread, or campaign.
@@ -32,8 +32,8 @@ Otherwise, read the [recipe catalog](references/recipe-catalog.md), then read **
 
 When the brief or the host project names a library, engine, editor or production
 tool, check the [stack shelf](references/stack-shelf.md) before adding a
-dependency. Captured splat scenes and baked simulation or frame sequences have
-their own references, reached from the catalog.
+dependency. Open the [recipe catalog](references/recipe-catalog.md) when a
+named effect needs a mechanism, including captured splats and baked sequences.
 
 Companion skills: launch-page-strategy decides what the page must say and prove
 before motion; scroll-audit scores an existing page.
@@ -44,11 +44,6 @@ host framework, routes, styling, dependencies, content, and working interactions
 Prefer supplied assets and installed packages. Do not publish, deploy, install
 packages, or send project content to a service unless that action is within the
 user's request.
-
-Keep the first pass lean: project instructions -> brief/assets -> catalog -> one
-recipe -> build. The recipes are self-contained. Do not explore optional references
-or create process documents before a concrete gap requires them. Spend iteration on
-the rendered output, not on accumulating context.
 
 ## Establish the direction
 
