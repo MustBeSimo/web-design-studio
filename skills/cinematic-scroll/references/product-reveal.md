@@ -5,7 +5,19 @@ Use for a launch, object story, feature explanation, mechanism, or comparison.
 Before building, name one focal hierarchy and cause-and-effect, plus the type
 contrast, density, product material, light, emphasis, and hardest midpoint. Keep
 the product stable while one shared value changes its relevant state and labels.
-Derive the visual language from the brief.
+Derive the visual language from the brief. For a physical object or process,
+compose the first viewport around its identifying detail. For example, let the
+offset edges of two ink plates run behind a title in the clear paper margin, or
+crop in close enough to read a ruler hinge and its graduations. Let the text and
+the object share a composition when the brief permits it. Select a different
+view for a different subject.
+
+Check the actual opening capture at desktop and narrow widths. With the title
+covered, can a viewer identify the subject and point to the part that will
+change? If the only identifying element is a small icon, or the mechanism sits
+below an otherwise generic introduction, change its scale, crop or placement
+before polishing the animation. Preserve deliberate delayed reveals when the
+brief calls for one.
 
 Choose one variable that explains the product: assembly, layer exposure, light
 angle, material, calibration, scale, or a real before/after. Define what the visitor
