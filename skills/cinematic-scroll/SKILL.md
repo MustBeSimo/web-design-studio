@@ -21,17 +21,6 @@ text-only edition needs no account, key, paid service, or specific animation lib
 For an audit-only request, use the scroll-audit skill when it is installed;
 otherwise inspect and return findings without building. For direction or
 storyboard only, use [story direction](references/story-direction.md).
-For a single-action handoff with approved copy and an existing destination,
-build the referring page directly. Start with the approved Markdown as semantic
-HTML, preserving heading boundaries, visible wording and link destinations.
-Compose a subject-specific illustration alongside it using supplied assets or
-original artwork. For a short page, natural flow and responsive CSS suffice.
-Check the whole composition against the approved copy, including text inside
-artwork and navigation. Verify the keyboard action and narrow layout, then deliver.
-If the brief also requests a scroll sequence, interaction or 3D, apply the
-corresponding recipe to that composition. Build destination features only
-when the user asks for them.
-
 For an experience-led build, open the matching recipe:
 
 - [Editorial story](references/editorial-story.md) for an image-led narrative,
@@ -55,6 +44,22 @@ host framework, routes, styling, dependencies, content, and working interactions
 Prefer supplied assets and installed packages. Do not publish, deploy, install
 packages, or send project content to a service unless that action is within the
 user's request.
+
+Keep the first pass lean: project instructions -> brief/assets -> catalog -> one
+recipe -> build. The recipes are self-contained. Do not explore optional references
+or create process documents before a concrete gap requires them. Spend iteration on
+the rendered output, not on accumulating context.
+
+For a single-action handoff with approved copy and an existing destination,
+build the referring page directly. Start with the approved Markdown as semantic
+HTML, preserving heading boundaries, visible wording and link destinations.
+Compose a subject-specific illustration alongside it using supplied assets or
+original artwork. For a short page, natural flow and responsive CSS suffice.
+Check the whole composition against the approved copy, including text inside
+artwork and navigation. Verify the keyboard action and narrow layout, then deliver.
+If the brief also requests a scroll sequence, interaction or 3D, apply the
+corresponding recipe to that composition. Build destination features only
+when the user asks for them.
 
 ## Establish the direction
 
