@@ -16,3 +16,14 @@ Give reviewers only the blind directory. Score each dimension 0 for absent or wr
 | Audit | Detection, false-positive control, reproduction, priority, repair verification | Compare findings with the supplied trace. Require one observed consequence and a repeatable verification for each priority repair. The gauge trace is the clean control. |
 
 Freeze scores before revealing the key. Each candidate attempt needs at least 9/10. An invented factual claim, broken primary action or inaccessible essential content fails the attempt. Compare median time and cost for builds against the baseline with a 1.10 ceiling. Report routing precision and recall per skill separately using the labelled trigger set and fresh holdouts (minimum 90% each). Record the model and both revision hashes with any claim. These trace cases exercise audit interpretation; live browser diagnosis needs separate evidence.
+
+## Initial Jev routing measurement
+
+At baseline 674f211, TypeSafe Jev 1.13.0 through Monid classified 49/49 build cases, 16/16 strategy cases and 15/16 audit cases correctly. Audit precision was 8/9 and recall 8/8. The false positive requested that the agent make an existing hero's parallax smoother. With the candidate description, audit matched all 16 labels.
+
+To reproduce, use provider `typesafe`, endpoint `/systemone`, model `jev-1.13.0`. For each skill, send one request with state fields `skill` and `description` from its frontmatter. Generate one choice question per matching case in `evals/trigger.json`. Use the instruction “Should this skill activate for the user request {JSON-quoted query}?” and the options below. Compare returned choices to the labels locally.
+
+- activate — The user asks for the capability described in the skill.
+- skip — The task falls outside this skill's described use.
+
+Six development probes paired diagnosis and implementation requests about mobile jitter, pin release, and reduced motion. Audit improved from 5/6 to 6/6. These probes informed tuning and cannot serve as the independent holdout.
