@@ -8,7 +8,11 @@ while imagery changes. Derive fonts, colors, density, imagery, and emphasis from
 the brief rather than a reference brand.
 
 1. Extract the supplied headline, body, captions, assets, action, and required
-   order. Keep factual copy unchanged unless rewriting is requested.
+   order. Keep factual copy unchanged unless rewriting is requested. When the
+   brief names a subject but supplies no reporting, explain what the reader can
+   see in the illustration. Source dates, places, attributed quotations and
+   historical claims before using them. If the interaction needs an example
+   record, label that record illustrative where the reader encounters it.
 2. Name a material/light world and two recurring motifs from the brand. Create only
    the beats the content earns: orientation, one signature reframe, evidence, and
    action are a useful starting shape rather than a quota.
