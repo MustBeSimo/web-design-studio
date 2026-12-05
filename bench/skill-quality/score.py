@@ -30,10 +30,12 @@ for batch_path in args.batch_sheet:
             if target is None or label in seen or entry.keys() != target.keys():
                 raise SystemExit(f'Unknown, duplicate or incompatible batch row: {label}')
             seen.add(label)
-            for name in ('brief.txt', 'answer.md'):
+            for name in ('brief.txt', 'answer.md', 'index.html', 'handoff-response.txt'):
                 early = batch_path.parent / label / name
                 final = args.sheet.parent / label / name
-                if early.read_bytes() != final.read_bytes():
+                if name in ('index.html', 'handoff-response.txt') and not early.exists() and not final.exists():
+                    continue
+                if not early.is_file() or not final.is_file() or early.read_bytes() != final.read_bytes():
                     raise SystemExit(f'Batch content differs for {label}: {name}')
             for field, value in entry.items():
                 if target[field] and value and target[field] != value:
