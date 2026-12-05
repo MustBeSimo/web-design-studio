@@ -42,7 +42,14 @@ try {
         await link.focus();
         const expectedHash = await link.evaluate(a => a.hash);
         await page.keyboard.press('Enter');
-        await page.waitForTimeout(300);
+        // Native smooth scrolling may take longer than one sampling interval.
+        await page.waitForFunction(hash => {
+          const rect = document.getElementById(hash.slice(1))?.getBoundingClientRect();
+          return location.hash === hash && rect && rect.height > 0 &&
+            rect.top < innerHeight && rect.bottom > 0;
+        }, expectedHash, { timeout: 3000 }).catch(error => {
+          if (error.name !== 'TimeoutError') throw error;
+        });
         const state = await page.evaluate(hash => {
           const target = document.getElementById(hash.slice(1));
           const rect = target?.getBoundingClientRect();
