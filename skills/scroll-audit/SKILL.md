@@ -25,6 +25,21 @@ scanner. Scores describe the inspected page and conditions, not every visitor.
 Keep the review within the requested page, route and device scope. A general SEO
 review or a request to build a new site is outside this skill's purpose.
 
+## When the user supplies a trace
+
+If the request is confined to supplied measurements, answer directly from
+those measurements. Record the conditions and the observed consequence, then
+give the shortest reproduction and an observable repair check for each defect.
+When a control behaves correctly, identify the behavior that passed. Keep a
+possible cause explicitly provisional until evidence distinguishes it from
+other causes. Compare the sampled positions without inferring a path between
+them.
+
+If the user requests a numeric score, consult the scoring reference and show
+only supported deductions; identify the coverage needed for a complete grade.
+For a trace diagnosis, finish with the material unknowns. Use the full report
+below for a page-wide audit or an explicitly requested full report.
+
 ## Before you fetch
 
 Audit only sites the user owns or is authorised to test. Establish that scope
