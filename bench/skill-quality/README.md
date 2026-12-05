@@ -40,6 +40,24 @@ pixels. Both candidate builds joined all five hinges to within 0.1 CSS pixel.
 This measures the final ruler geometry only. The full quality scores, critical
 defect counts and human repair times require the independent review.
 
+## Completed forward run
+
+The separate forward briefs produced 36 successful Claude Sonnet 5 generations
+on baseline `674f211ab` and frozen candidate `ab6e1f8e3`. Each skill has six
+attempts per revision. Median wall-clock seconds from the saved runner receipts:
+
+| Skill | Baseline | Frozen candidate |
+|---|---:|---:|
+| cinematic-scroll | 309.7 | 342.0 |
+| launch-page-strategy | 64.2 | 34.2 |
+| scroll-audit | 150.6 | 132.9 |
+| All attempts | 153.9 | 132.9 |
+
+The overall generation speedup was 1.16×. Median build cost was $0.3418 at
+baseline and $0.3413 for the candidate. Build time exceeded the 1.10 ceiling.
+These measurements precede the later targeted refinements. The independent
+scores, critical-defect counts and human repair times remain outstanding.
+
 ## Initial Jev routing measurement
 
 At baseline 674f211, TypeSafe Jev 1.13.0 through Monid classified 49/49 build cases, 16/16 strategy cases and 15/16 audit cases correctly. Audit precision was 8/9 and recall 8/8. The false positive requested that the agent make an existing hero's parallax smoother. With the candidate description, audit matched all 16 labels.
