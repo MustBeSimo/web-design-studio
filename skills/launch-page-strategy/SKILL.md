@@ -124,7 +124,7 @@ When handing work to a builder, supply a separate `page-copy.md` containing only
 visitor-facing text in reading order and Markdown links to approved destinations
 or assets. Put the primary action in an actual link. Keep instructions, rationale,
 assumptions, unresolved facts and placeholder quotes in `story-brief.md`.
-Give the builder the page copy and approved assets as its content input. Use the
+Give the builder the page copy and approved assets with an explicit instruction to render the supplied wording and links verbatim. Check the rendered page for added or altered claims before accepting the handoff. Use the
 strategy brief for editorial review. If returning everything in chat, provide
 a heading `## page-copy.md` followed immediately by its own fenced Markdown block.
 A download URL establishes the destination. Price, registration conditions and

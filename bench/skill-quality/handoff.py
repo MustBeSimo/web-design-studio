@@ -14,7 +14,13 @@ brief = (args.item / 'answer.md').read_text()
 # Older versions supply only the story brief. Honor the separate content handoff
 # when the strategy agent actually produces the documented artifact.
 copy_block = re.search(r'^## page-copy\.md[ \t]*\n\s*^```(?:markdown|md)?[ \t]*\n(.*?)^```[ \t]*$', brief, re.M | re.S)
-payload = copy_block.group(1) if copy_block else brief
+payload = brief
+if copy_block:
+    payload = ('Implement the supplied page-copy.md as approved, verbatim page content. '
+               'Preserve headings, visible wording, link labels and destinations. '
+               'Use layout, typography and spacing for design. Before delivery compare '
+               'the rendered copy with the supplied file and remove any additions.\n\n'
+               + copy_block.group(1))
 output = args.item / 'handoff.json'
 with tempfile.TemporaryDirectory() as tmp, output.open('x') as receipt:
     result = subprocess.run(['claude', '-p', '--model', args.model, '--restricted',
