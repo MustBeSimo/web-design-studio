@@ -18,16 +18,26 @@ if set(jobs_in_manifest) != expected or len(jobs_in_manifest) != len(expected):
 review.mkdir(parents=True, exist_ok=False)
 for resource in ('REVIEWER.md', 'time-repair.py'):
     shutil.copyfile(Path(__file__).with_name(resource), review / resource)
-jobs = list(manifest['jobs'])
-random.SystemRandom().shuffle(jobs)
-key = {}
+job_names = {f'{skill}-{index}-{attempt}-{ref[:9]}': (ref, skill, index, attempt)
+             for ref, skill, index, attempt in manifest['jobs']}
+key_file = source / 'review-key.json'
+if key_file.exists():
+    key = json.loads(key_file.read_text())
+    if set(key.values()) != set(job_names) or len(key) != len(job_names):
+        raise ValueError('Saved review key does not match the frozen attempts')
+else:
+    names = list(job_names)
+    random.SystemRandom().shuffle(names)
+    key = {f'item-{i:02d}': name for i, name in enumerate(names, 1)}
+    with key_file.open('x') as stream:
+        json.dump(key, stream, indent=2)
 with (review / 'scores.csv').open('w') as file:
     writer = csv.writer(file)
     writer.writerow(['id', 'skill', 'brief', 'dimension1', 'dimension2', 'dimension3',
                      'dimension4', 'dimension5', 'critical_defect', 'evidence',
                      'critical_defect_count', 'human_repair_seconds'])
-    for i, (ref, skill, index, attempt) in enumerate(jobs):
-        label = f'item-{i+1:02d}'
+    for label, name in key.items():
+        ref, skill, index, attempt = job_names[name]
         run = source / f'{skill}-{index}-{attempt}-{ref[:9]}'
         metrics = json.loads((run / 'metrics.json').read_text())
         result = json.loads((run / 'result.json').read_text())
@@ -51,6 +61,4 @@ with (review / 'scores.csv').open('w') as file:
                 if receipt.get('subtype') != 'success' or receipt.get('is_error'):
                     raise ValueError(f'Failed handoff: {run}')
                 (folder / 'handoff-response.txt').write_text(receipt['result'])
-        key[label] = run.name
         writer.writerow([label, skill, index] + [''] * 9)
-(source / 'review-key.json').write_text(json.dumps(key, indent=2))
