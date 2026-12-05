@@ -106,7 +106,10 @@ requested mechanism. A poster is fallback evidence, not completed real-time 3D.
 
 ## Verify and hand off
 
-Prove the signature interaction in one normal browser view, then run focused checks
+Before visual polish, activate the primary action and inspect the content at its destination.
+Compare approved text with both DOM text and visible casing. If they differ, inspect
+computed text-transform before changing the source copy. Exercise the signature
+interaction forward and backward in one normal browser view, then run focused checks
 after relevant repairs. At final polish inspect desktop, mobile, reduced motion,
 no-JS/failure fallback, keyboard order, reverse scroll, resize, and the real route.
 Review opening, midpoint, readable hold, and closing frames. Do not repeat an

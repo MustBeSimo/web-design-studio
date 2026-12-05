@@ -120,6 +120,10 @@ copy and brand constraints that the builder must preserve.
 
 See the [fictional waitlist story brief](references/example-story-brief.md) for a completed example with explicit evidence gaps.
 
+Read the brief once from the builder’s perspective. Can they identify the approved
+CTA destination, find each proof asset, and distinguish publishable copy from
+unresolved claims using only the brief and supplied assets? Repair any ambiguity.
+
 Return the brief's location, the chosen page shape and any unresolved facts.
 The deliverable is the story brief, handed to `cinematic-scroll` for design and
 motion if that skill is installed and implementation is requested. Otherwise,

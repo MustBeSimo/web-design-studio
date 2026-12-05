@@ -8,7 +8,7 @@ Fill as `story-brief.md`. Label facts, proposed copy and assumptions; mark missi
 
 ## The one primary action
 
-[Verb, outcome and what happens after the action.]
+[Exact label, supplied destination and what happens after activation. Mark an unknown destination unresolved.]
 
 ## The offer in one sentence
 
