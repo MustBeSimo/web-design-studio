@@ -17,6 +17,29 @@ Give reviewers only the blind directory. Score each dimension 0 for absent or wr
 
 Freeze scores before revealing the key. Each candidate attempt needs at least 9/10. An invented factual claim, broken primary action or inaccessible essential content fails the attempt. Compare median time and cost for builds against the baseline with a 1.10 ceiling. Report routing precision and recall per skill separately using the labelled trigger set and fresh holdouts (minimum 90% each). Record the model and both revision hashes with any claim. These trace cases exercise audit interpretation; live browser diagnosis needs separate evidence.
 
+## Completed development run
+
+Claude Sonnet 5 completed two attempts on each of the nine development briefs
+at both revisions, for 36 generations. Times below are median wall-clock
+seconds from the runner receipts. The combined row uses all 18 attempts per
+revision.
+
+| Skill | Baseline `674f211ab` | Candidate `9716f0b82` |
+|---|---:|---:|
+| cinematic-scroll | 250.7 | 301.2 |
+| launch-page-strategy | 62.4 | 62.2 |
+| scroll-audit | 147.3 | 146.5 |
+| All attempts | 144.4 | 146.5 |
+
+The candidate missed the generation-time target and the 1.10 build-time
+ceiling. One mechanism improved across both attempts. At the fully extended
+frame of the folding-ruler brief, compare each segment’s end with the next
+segment’s start in viewport coordinates. In desktop Chrome at 1440 × 844,
+the largest joint mismatches for the two baseline builds were 107 and 480 CSS
+pixels. Both candidate builds joined all five hinges to within 0.1 CSS pixel.
+This measures the final ruler geometry only. The full quality scores, critical
+defect counts and human repair times require the independent review.
+
 ## Initial Jev routing measurement
 
 At baseline 674f211, TypeSafe Jev 1.13.0 through Monid classified 49/49 build cases, 16/16 strategy cases and 15/16 audit cases correctly. Audit precision was 8/9 and recall 8/8. The false positive requested that the agent make an existing hero's parallax smoother. With the candidate description, audit matched all 16 labels.
