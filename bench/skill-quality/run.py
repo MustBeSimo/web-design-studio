@@ -36,6 +36,9 @@ def run(job):
             target.write_bytes(subprocess.check_output(['git', 'show', ref + ':' + path], cwd=root))
         prompt = 'Use SKILL.md and its references. Return the complete deliverable as your response. ' + briefs[skill][index]
         command = ['claude', '-p', '--model', args.model, '--restricted', '--tools', 'Read',
+                   '--strict-mcp-config', '--mcp-config', '{"mcpServers":{}}',
+                   '--disable-slash-commands', '--setting-sources', '',
+                   '--system-prompt', 'Complete the supplied brief using the isolated skill files.',
                    '--no-session-persistence', '--max-budget-usd', '2', '--max-turns', '60',
                    '--output-format', 'json', prompt]
         start = time.monotonic()
@@ -45,10 +48,11 @@ def run(job):
             except subprocess.TimeoutExpired:
                 code = 124
         (dest / 'metrics.json').write_text(json.dumps(dict(exit=code, seconds=time.monotonic()-start)))
-        if code:
+        result = json.loads((dest / 'result.json').read_text() or '{}')
+        if code or result.get('subtype') != 'success' or result.get('is_error'):
             raise RuntimeError(f'Runner failed at {dest}; inspect its retained logs.')
 
 with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
-    # Finish each pair before scheduling more paid calls after an infrastructure error.
+    # Finish each batch before scheduling more paid calls after an infrastructure error.
     for i in range(0, len(jobs), 2):
         list(pool.map(run, jobs[i:i+2]))

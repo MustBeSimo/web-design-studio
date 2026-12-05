@@ -1,6 +1,6 @@
 # Three-skill quality review
 
-Run from the repository root with Python 3 and an authenticated Claude CLI supporting restricted mode. Use a new output directory outside the repository. The 36 generations have a combined maximum model budget of US$72. Preserve failed runs and their receipts.
+Run from the repository root with Python 3 and an authenticated Claude CLI supporting restricted mode. Use a new output directory outside the repository. The 36 generations request a US$2 CLI limit each. The provider can report an overrun for an individual request. Preserve failed runs and their receipts.
 
 ```sh
 python3 bench/skill-quality/run.py --baseline 674f211 --candidate HEAD --model claude-sonnet-5 --out /tmp/wds-runs
