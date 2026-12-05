@@ -4,6 +4,21 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright-core';
 
+// Run inside the page so the wait and the recorded verdict use identical criteria.
+function fragmentState({ href, returnsToTop }) {
+  const hash = new URL(href, location.href).hash;
+  let id = hash.slice(1);
+  try { id = decodeURIComponent(id); } catch { /* Keep the literal fragment. */ }
+  const target = document.getElementById(id) ?? document.getElementsByName(id)[0];
+  const rect = target?.getBoundingClientRect();
+  const atTop = returnsToTop || !id || (!target && id.toLowerCase() === 'top');
+  const available = rect && rect.top < innerHeight &&
+    (rect.height > 0 ? rect.bottom > 0 : rect.top >= 0 && target.getClientRects().length > 0);
+  const reached = location.hash === hash && (atTop ? scrollY <= 1 : Boolean(available));
+  return { actualHash: location.hash, reached, scrollY, targetTop: rect?.top ?? null,
+    targetText: target?.innerText ?? null };
+}
+
 const root = path.resolve(process.argv[2]);
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH });
 try {
@@ -31,31 +46,28 @@ try {
         await page.screenshot({ path: path.join(directory, shot) });
         frames.push({ shot, scrollY: await page.evaluate(() => scrollY) });
       }
-      const anchors = await page.locator('a[href^="#"]').evaluateAll(links => links.map(a => ({
-        text: a.innerText, href: a.hash, target: document.getElementById(a.hash.slice(1))?.innerText ?? null,
-      })));
+      const anchors = [];
       const actions = [];
       const links = page.locator('a[href^="#"]');
       for (let i = 0; i < await links.count(); i++) {
         const link = links.nth(i);
+        const href = await link.getAttribute('href');
+        const text = await link.innerText();
+        const expectedHash = await link.evaluate(a => a.hash);
+        const returnsToTop = /^(back|return) to (the )?top$/i.test(text.trim());
+        const destination = { href, returnsToTop };
+        const { targetText } = await page.evaluate(fragmentState, destination);
+        anchors.push({ text, href: expectedHash, target: targetText });
         if (!await link.isVisible()) continue;
         await link.focus();
-        const expectedHash = await link.evaluate(a => a.hash);
         await page.keyboard.press('Enter');
-        // Native smooth scrolling may take longer than one sampling interval.
-        await page.waitForFunction(hash => {
-          const rect = document.getElementById(hash.slice(1))?.getBoundingClientRect();
-          return location.hash === hash && rect && rect.height > 0 &&
-            rect.top < innerHeight && rect.bottom > 0;
-        }, expectedHash, { timeout: 3000 }).catch(error => {
-          if (error.name !== 'TimeoutError') throw error;
-        });
-        const state = await page.evaluate(hash => {
-          const target = document.getElementById(hash.slice(1));
-          const rect = target?.getBoundingClientRect();
-          return { actualHash: location.hash, reached: Boolean(rect && rect.height > 0 &&
-            rect.top < innerHeight && rect.bottom > 0), targetText: target?.innerText ?? null };
-        }, expectedHash);
+        // Poll the same state we record, allowing time for native smooth scrolling.
+        const deadline = Date.now() + 3000;
+        let state = await page.evaluate(fragmentState, destination);
+        while (!state.reached && Date.now() < deadline) {
+          await page.waitForTimeout(100);
+          state = await page.evaluate(fragmentState, destination);
+        }
         actions.push({ expectedHash, ...state });
       }
       evidence.push({ name, frames, errors, anchors, actions, visibleText: await page.locator('body').innerText(),

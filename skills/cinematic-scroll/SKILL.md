@@ -71,7 +71,8 @@ Adapt example mechanisms without importing another brand's styling.
 - Render exactly one semantic `h1`, a coherent heading order, selectable text,
   useful links, visible focus, image alternatives, and the primary action before
   enhancement starts. An in-page action must land on a meaningful labelled target
-  containing the content it promises, not only change the URL fragment.
+  containing the content it promises. Keyboard-activate return links from the
+  footer and confirm the opening heading comes back into view.
 - Keep every supplied message/action available in normal, reduced-motion, failure,
   and no-JavaScript states. Never mark inactive story copy `hidden`, `inert`,
   `display:none`, or `visibility:hidden`; animate presentation, not availability.
