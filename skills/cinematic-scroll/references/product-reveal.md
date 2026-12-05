@@ -35,6 +35,10 @@ supplied stills for graphical states, local video for real temporal detail, and 
    hold, and clean release. Keep direct scroll reversible.
 4. Keep the clearest state as a permanent base. Transform child layers without
    fading the whole plate. Inspect 0/33/66/100%, hold, and reverse path.
+   Identify a visible feature that proves the end state. In a registration
+   study, corresponding marks must coincide at the hold; merely straightening
+   two coloured rectangles leaves the mechanism unexplained. Compare the marks
+   in viewport coordinates and recheck the opening after reversing.
 
 With no installed motion library, prefer one scheduled scroll update and CSS
 variables to multiple observers or experimental scroll timelines.
