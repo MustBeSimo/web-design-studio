@@ -14,6 +14,28 @@ Decide what the visitor needs to understand, believe and do. This Web Design Stu
 skill produces the story brief that directs the page. Strategy first, then design,
 then motion. Do not begin a layout or animation merely to discover what to say.
 
+## Direct handoff for a settled offer
+
+When the brief already supplies one audience, one offer, the approved CTA and
+destination, and identifies the available proof, finish here. A missing price,
+testimonial or registration policy belongs in the editorial gaps.
+
+1. Write a decision note with the audience and arrival context, offer, evidence,
+   open questions, primary action, and indexing recommendation with its reason.
+2. Compose the visitor copy from the supplied offer and proof descriptions.
+   Keep their factual scope. A printable log can be described as “a printable
+   log.” A link to a file does not establish whether the file is free, what its
+   fields are, or what the visitor encounters after clicking. Put the approved
+   link on its own line. If the source contains no supported answer to an
+   objection, omit the answer from the page.
+3. Deliver the visitor text separately as `page-copy.md`. In chat use a heading
+   `## page-copy.md` followed by a fenced Markdown block. Tell the builder to
+   render its wording and link destinations verbatim. Compare each material
+   promise in this block to the original brief before sending it.
+
+For an offer that needs positioning, choices between actions, or a more
+complex proof sequence, continue below.
+
 ## When this fires
 
 - A launch, landing, product or waitlist page needs a clear argument.
