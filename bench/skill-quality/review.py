@@ -3,6 +3,7 @@ import csv
 import json
 import random
 import re
+import shutil
 import sys
 from pathlib import Path
 
@@ -15,6 +16,8 @@ jobs_in_manifest = list(map(tuple, manifest['jobs']))
 if set(jobs_in_manifest) != expected or len(jobs_in_manifest) != len(expected):
     raise ValueError('Missing or duplicate paired attempts')
 review.mkdir(parents=True, exist_ok=False)
+for resource in ('REVIEWER.md', 'time-repair.py'):
+    shutil.copyfile(Path(__file__).with_name(resource), review / resource)
 jobs = list(manifest['jobs'])
 random.SystemRandom().shuffle(jobs)
 key = {}
