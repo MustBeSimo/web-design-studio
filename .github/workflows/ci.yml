@@ -60,7 +60,9 @@ jobs:
       - name: Evals (golden fixtures + trigger-set shape)
         run: npm run evals:run
       - name: Audit report contract (grades, weights, ledger arithmetic, 17 taste checks)
-        run: npm run audit:check
+        run: |
+          npm run audit:check
+          python3 bench/skill-quality/test_audit_contract.py
 
       # Sweep every web build in the repo (landing pages + examples). Video
       # compositions and test fixtures are skipped automatically. Default

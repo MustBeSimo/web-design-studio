@@ -17,7 +17,8 @@ tools = Path(__file__).resolve().parent
 if args.destination.exists():
     raise SystemExit('Choose a new destination to protect existing human scores.')
 
-def prepare(item):
+def prepare(row):
+    item = args.blind / row['id']
     target = staged / item.name
     target.mkdir()
     for name in ('brief.txt', 'answer.md', 'index.html', 'browser.json'):
@@ -25,7 +26,11 @@ def prepare(item):
             shutil.copyfile(item / name, target / name)
     for image in item.glob('*.png'):
         shutil.copyfile(image, target / image.name)
-    if item.name not in strategy:
+    if row['skill'] == 'scroll-audit':
+        with (target / 'audit-contract.json').open('w') as findings:
+            subprocess.run(['node', tools / 'audit-contract.mjs', target / 'answer.md'],
+                           stdout=findings, check=True)
+    if row['skill'] != 'launch-page-strategy':
         return
     response = item / 'handoff-response.txt'
     if not response.exists():
@@ -39,7 +44,6 @@ def prepare(item):
 
 with (args.blind / 'scores.csv').open(newline='') as sheet:
     rows = list(csv.DictReader(sheet))
-strategy = {row['id'] for row in rows if row['skill'] == 'launch-page-strategy'}
 with tempfile.TemporaryDirectory(dir=args.destination.parent) as tmp:
     staged = Path(tmp) / 'review'
     staged.mkdir()
@@ -47,5 +51,5 @@ with tempfile.TemporaryDirectory(dir=args.destination.parent) as tmp:
         shutil.copyfile(tools / name, staged / name)
     shutil.copyfile(args.blind / 'scores.csv', staged / 'scores.csv')
     with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
-        list(pool.map(prepare, [args.blind / row['id'] for row in rows]))
+        list(pool.map(prepare, rows))
     staged.rename(args.destination)

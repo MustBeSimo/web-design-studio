@@ -25,6 +25,7 @@ repair timing and the evidence needed for each skill.
 
 ```sh
 python3 bench/skill-quality/test_score.py
+python3 bench/skill-quality/test_audit_contract.py
 python3 bench/skill-quality/test_route.py
 python3 bench/skill-quality/score.py /tmp/wds-runs /tmp/wds-review/scores.csv
 ```
@@ -34,6 +35,11 @@ critical defects and median build cost and time stay within 1.10× baseline.
 The scorer reports tenfold targets separately for mean critical defects,
 median human repair time and median generation time. Missing measurements
 stay unmeasured. Early reviewer sheets can be supplied with `--batch-sheet`.
+
+For scroll-audit, packaging checks each original answer locally. The scorer reports
+total contract errors and the share of checked reports with zero errors per revision.
+Older packets without findings count toward total reports only. Human ratings still
+determine the quality gate.
 
 ## Recorded timings
 
