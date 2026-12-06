@@ -751,16 +751,18 @@ const bar = document.getElementById('scrollbar');
       const copy=sec.querySelector('.copytext');
       if(copy){
         copy.style.transform=`translateY(${(drift*74).toFixed(1)}px) rotateX(${(drift*4).toFixed(2)}deg)`;
-        copy.style.opacity=(0.06+0.94*live).toFixed(3);
+        // Keep the final invitation readable as the specimen fades into the footer.
+        const invitation=sec.id==='join';
+        copy.style.opacity=invitation?'1':(0.06+0.94*live).toFixed(3);
         /* WORD-STAGGER reveal — title lines rise from a clipping mask */
         const lines=copy.querySelectorAll('h2 .ln .t'); const n=lines.length;
         lines.forEach((t,k)=>{
-          const t0=0.08+(k/n)*0.22; const wp=smooth(t0,t0+0.20,T);
+          const t0=0.08+(k/n)*0.22; const wp=invitation?smooth(-0.12,0.025,T):smooth(t0,t0+0.20,T);
           t.style.transform=`translate3d(0, ${((1-wp)*100).toFixed(1)}%, 0)`;
-          t.style.opacity=(0.15+0.85*wp).toFixed(3);
+          t.style.opacity=invitation?'1':(0.15+0.85*wp).toFixed(3);
         });
         const rev=copy.querySelectorAll('.reveal');
-        rev.forEach((el,k)=>{ el.style.opacity=(smooth(0.18+k*0.03,0.44+k*0.03,T)*exit).toFixed(3); });
+        rev.forEach((el,k)=>{ el.style.opacity=invitation?'1':(smooth(0.18+k*0.03,0.44+k*0.03,T)*exit).toFixed(3); });
       }
 
       const cue=sec.querySelector('.cuewrap');
