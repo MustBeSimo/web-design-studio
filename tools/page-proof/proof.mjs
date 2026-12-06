@@ -285,6 +285,23 @@ const pushMotion = (fraction, message) => {
   push('reduced-motion', `scroll=${fraction}: ${message}`);
 };
 
+// Playwright's screenshot waits for every web font. A font request that never settles
+// (a stalled font CDN) would otherwise fail the whole run after 30 s, so bound the
+// wait, capture through CDP without it, and report the font as an advisory.
+const FONT_WAIT_MS = 10000;
+let cdp;
+async function capture(file, f) {
+  const fontsSettled = await page.evaluate(ms => Promise.race([
+    document.fonts.ready.then(() => true),
+    new Promise(resolve => setTimeout(() => resolve(false), ms)),
+  ]), FONT_WAIT_MS);
+  if (fontsSettled) return page.screenshot({ path: file });
+  cdp ??= await page.context().newCDPSession(page);
+  const { data } = await cdp.send('Page.captureScreenshot', { format: 'png' });
+  fs.writeFileSync(file, Buffer.from(data, 'base64'));
+  push('fonts', `scroll=${f}: web fonts still loading after ${FONT_WAIT_MS / 1000} s; captured without waiting for them`);
+}
+
 const shots = [];
 let fps = null;
 let sweepSamples;
@@ -369,7 +386,7 @@ try {
       for (const finding of findings) push('layout', `scroll=${f}: ${finding}`);
     }
     const file = path.join(OUT, `shot-${String(Math.round(f * 100)).padStart(3, '0')}.png`);
-    await page.screenshot({ path: file });
+    await capture(file, f);
     shots.push(file);
     if (REDUCED) {
       const moved = await scrollMotion(240);
@@ -380,7 +397,7 @@ try {
 } catch (e) {
   push('navigation', e.message);
 }
-const hard = errors.filter((e) => !['media','disabled-script','reduced-motion','story-copy','sweep-incomplete'].includes(e.kind));
+const hard = errors.filter((e) => !['media','disabled-script','reduced-motion','story-copy','sweep-incomplete','fonts'].includes(e.kind));
 const verdict = hard.length === 0 ? 'CLEAN' : 'ERRORS';
 const report = { url, viewport: `${VW}x${VH}`, reducedMotion: REDUCED, mobile: MOBILE,
   javaScript: !NO_JS, verdict, errors, shots, ...(sweepSamples ? {sweep:sweepSamples} : {}), ...(fps ? { fps } : {}) };
@@ -388,7 +405,7 @@ fs.writeFileSync(path.join(OUT, 'proof.json'), JSON.stringify(report, null, 2));
 
 console.log(`\npage-proof: ${verdict} — ${hard.length} runtime error(s), ${errors.length - hard.length} advisories, ${shots.length} shot(s)`);
 for (const e of hard.slice(0, 10)) console.log(`  [${e.kind}] ${e.text}`);
-for (const finding of errors.filter(e => ['story-copy', 'sweep-incomplete'].includes(e.kind))) console.log(`  [${finding.kind}] ${finding.text}`);
+for (const finding of errors.filter(e => ['story-copy', 'sweep-incomplete', 'fonts'].includes(e.kind))) console.log(`  [${finding.kind}] ${finding.text}`);
 console.log(`report → ${path.join(OUT, 'proof.json')}`);
 await browser.close();
 process.exit(hard.length ? 1 : 0);
