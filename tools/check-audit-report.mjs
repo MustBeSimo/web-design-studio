@@ -24,9 +24,34 @@ const BANDS = [[90, 'A'], [70, 'B'], [50, 'C'], [30, 'D'], [0, 'F']];
 const HEDGES = /\b(inferred|tentative|leaning|conditional|likely|probably|presumed|assumed)\b/i;
 const fmt = (n) => String(Math.round(n * 100) / 100);
 
+/** Letter for a 0-100 score; undefined outside that range so callers report it. */
 export function gradeFor(score) {
+  if (!Number.isFinite(score) || score < 0 || score > 100) return undefined;
   return BANDS.find(([floor]) => score >= floor)[1];
 }
+
+// The seventeen taste rules of references/scoring.md, most specific pattern first.
+// Each table row counts for the first rule its text matches, so a duplicated row
+// cannot cover a missing rule.
+export const TASTE_RULES = [
+  ['Repeated depth multipliers', /multiplier|depth ratio/],
+  ['Default easing', /default easing/],
+  ['Same easing for all chapter animations', /same easing|easing for all|varied easing|easing within/],
+  ['setState in scroll handler', /setstate/],
+  ['Blur animation', /blur/],
+  ['Scroll-jacking on narrow screens', /jack/],
+  ['Consecutive pins without breathing room', /consecutive pins|breathing/],
+  ['Parallax on small text', /parallax on (small )?text|small text|text\s*<\s*18/],
+  ['Layout-property animation', /layout|width|top\/left|margin|padding/],
+  ['Excess depth layers', /layers/],
+  ['Raw scroll listener without rAF', /raf\b|requestanimationframe|raw scroll/],
+  ['3D on touch / reduced motion', /3d|rotation/],
+  ['Auto-playing scroll motion', /auto-?play/],
+  ['All text centre-aligned', /cent(re|er)[- ]align/],
+  ['Repeated adjacent transitions', /transition/],
+  ['Repeated adjacent titles', /title/],
+  ['Same palette temperature across chapters', /palette|colou?r temperature/],
+];
 
 /** Evaluate + - * / min() max() over numbers; anything else is rejected, never executed. */
 export function evaluate(source) {
@@ -106,7 +131,7 @@ export function checkAuditReport(markdown) {
     const provisional = score === undefined || /provisional/i.test(scoreCell + gradeCell);
     dims.set(dim, { score, provisional });
     if (score === undefined) continue;
-    if (score < 0 || score > 100) errors.push(`${dim} score ${fmt(score)} is outside 0-100`);
+    if (gradeFor(score) === undefined) { errors.push(`${dim} score ${fmt(score)} is outside 0-100`); continue; }
     const grade = gradeCell.match(/^[A-F]\b/)?.[0];
     if (!grade) { if (!provisional) errors.push(`${dim} has score ${fmt(score)} but no letter grade`); }
     else if (grade !== gradeFor(score)) errors.push(`${dim} grade ${grade} does not match ${fmt(score)} (${gradeFor(score)})`);
@@ -139,6 +164,7 @@ export function checkAuditReport(markdown) {
     }
   }
 
+  const ledgered = new Set();
   for (const cells of tableAfter(lines, '### Deduction ledger') ?? []) {
     const dim = canonical(cells[0] ?? '');
     const result = cells.at(-1) ?? '';
@@ -146,13 +172,19 @@ export function checkAuditReport(markdown) {
     if (!dim || at === -1) continue;
     const stated = number(result.slice(at + 1).trim());
     if (stated === undefined) continue;
+    ledgered.add(dim);
+    const expression = result.slice(0, at).trim();
     let value;
-    try { value = evaluate(result.slice(0, at)); } catch (error) { errors.push(`${dim} ledger: ${error.message}`); continue; }
-    if (Math.abs(value - Number(stated)) > 0.005) errors.push(`${dim} ledger ${result.slice(0, at).trim()} is ${fmt(value)}, not ${stated}`);
+    try { value = evaluate(expression); } catch (error) { errors.push(`${dim} ledger: ${error.message}`); continue; }
+    if (!Number.isFinite(value)) { errors.push(`${dim} ledger ${expression} is not a finite number`); continue; }
+    if (Math.abs(value - Number(stated)) > 0.005) errors.push(`${dim} ledger ${expression} is ${fmt(value)}, not ${stated}`);
     const score = dims.get(dim)?.score;
     if (score !== undefined && Math.abs(score - Number(stated)) > 0.005) {
       errors.push(`${dim} ledger result ${stated} differs from table score ${fmt(score)}`);
     }
+  }
+  for (const dim of DIMENSIONS) {
+    if (gradeFor(dims.get(dim)?.score) !== undefined && !ledgered.has(dim)) errors.push(`${dim} has no deduction-ledger result`);
   }
 
   const taste = tableAfter(lines, '### Taste guardrail check');
@@ -161,9 +193,13 @@ export function checkAuditReport(markdown) {
     if (taste.length < TASTE_CHECKS) errors.push(`${taste.length} taste checks; expected ${TASTE_CHECKS}`);
     const statusAt = Math.max(taste.header.indexOf('status'), 1);
     const ruleAt = Math.max(taste.header.indexOf('rule'), statusAt - 1);
+    const covered = new Set();
     for (const cells of taste) {
       const rule = cells[ruleAt] ?? '';
       const status = cells[statusAt] ?? '';
+      const text = rule.replace(/[`*_]/g, '').toLowerCase();
+      const match = TASTE_RULES.find(([, pattern]) => pattern.test(text));
+      if (match) covered.add(match[0]);
       const plain = status.replace(/[*_`]/g, '').trim();
       if (!/^(pass|fail|not assessed|not applicable)\b/i.test(plain)) {
         errors.push(`taste check ${JSON.stringify(rule)} has status ${JSON.stringify(status)}; use PASS, FAIL, not assessed or not applicable`);
@@ -171,6 +207,8 @@ export function checkAuditReport(markdown) {
         errors.push(`taste check ${JSON.stringify(rule)} hedges with ${JSON.stringify(status)}; unavailable evidence does not earn a pass`);
       }
     }
+    const uncovered = TASTE_RULES.map(([name]) => name).filter((name) => !covered.has(name));
+    if (uncovered.length) errors.push(`taste table does not cover: ${uncovered.join(', ')}`);
   }
   return errors;
 }

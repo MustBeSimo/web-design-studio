@@ -116,6 +116,30 @@ test('accepts a provisional score whose grade is not assessed', () => {
   assert.deepEqual(checkAuditReport(variant), []);
 });
 
+test('a duplicated taste rule cannot stand in for a missing one', () => {
+  const errors = checkAuditReport(swap('| Default easing | PASS | None in illustrative source. |', '| Blur animation | PASS | Duplicate. |'));
+  assert.equal(errors.length, 1, errors.join('\n'));
+  assert.match(errors[0], /taste table does not cover: Default easing/);
+});
+
+test('every scored dimension needs a ledger result', () => {
+  const start = example.indexOf('### Deduction ledger');
+  const errors = checkAuditReport(example.slice(0, start) + example.slice(example.indexOf('### Taste guardrail check')));
+  for (const dim of ['Pacing', 'Performance', 'Accessibility', 'Emotional Arc']) {
+    assert.ok(errors.some((e) => e === `${dim} has no deduction-ledger result`), errors.join('\n'));
+  }
+});
+
+test('rejects a ledger expression that is not a finite number', () => {
+  const errors = checkAuditReport(swap('100 − 6 − 5 = 89', '0 / 0 = 89'));
+  assert.ok(errors.some((e) => /Pacing ledger 0 \/ 0 is not a finite number/.test(e)), errors.join('\n'));
+});
+
+test('reports an out-of-range score instead of throwing', () => {
+  const errors = checkAuditReport(swap('| Pacing | 89 | B |', '| Pacing | -1 | B |'));
+  assert.ok(errors.some((e) => /Pacing score -1 is outside 0-100/.test(e)), errors.join('\n'));
+});
+
 test('rejects a missing dimension', () => {
   const errors = checkAuditReport(swap('| Emotional Arc | 76 | B | Warning; narrative judgment | 25% | 19 |\n', ''));
   assert.ok(errors.some((e) => /missing dimension Emotional Arc/.test(e)), errors.join('\n'));
