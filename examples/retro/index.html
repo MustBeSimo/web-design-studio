@@ -373,6 +373,8 @@
     .show-stage .dolly{ inset:0; }
     .show-cap{ position:static; margin-top:30px; }
   }
+  .static-story { max-width: 65ch; margin: auto; padding: 7rem 1.5rem 2rem; }
+  .static-story section { min-height: 0; margin-bottom: 2rem; scroll-margin-top: 6rem; }
 </style>
 </head>
 <body>
@@ -418,7 +420,34 @@
 
 <nav class="rail" id="rail" aria-label="Chapters"></nav>
 
-<main id="reel"></main>
+<main id="reel">
+    <article class="static-story">
+      <section id="power">
+        <h1>POWER ON</h1>
+        <p>Press the chrome key and the whole sky lights up. NOVADECK is the pocket terminal the year 2000 promised you — holographic, always-connected, impossibly glossy. The future just finished booting.</p>
+      </section>
+      <section id="core">
+        <h2>LIQUID SILICON</h2>
+        <p>At the heart spins a chip that runs cool as glass and bright as neon. No fans, no noise — just a pulse of light moving through liquid silicon, fast enough to render tomorrow in real time.</p>
+      </section>
+      <section id="net">
+        <h2>JACK INTO THE GRID</h2>
+        <p>Every NOVADECK is a node. Spin the holo-globe and watch the mesh light up — friends, feeds, far cities, all one tap away. In the year 2000, the whole planet finally got a dial tone that never drops.</p>
+      </section>
+      <section id="play">
+        <h2>SOUND IN SURROUND</h2>
+        <p>Drop a disc, stream a station, or let the deck mix for you. The audio core renders every frequency as a ribbon of chrome light — bass you can see, treble that sparkles. Turn it up until the room glows.</p>
+      </section>
+      <section id="spec">
+        <h2>MAXED EVERYTHING</h2>
+        <p>128 megs of dream RAM. A screen that folds light. Battery that laughs at midnight. Every spec dialed past the red line, because in the year 2000 we did not do "good enough" — we did dazzling.</p>
+      </section>
+      <section id="order-chapter">
+        <h2>RESERVE YOUR DECK</h2>
+        <p>The launch edition ships in liquid chrome, numbered, and limited to the first wave online. Drop your address on the wire and we will beam you a slot the moment the gates open. NOVADECK — see you on the grid.</p>
+      </section>
+    </article>
+  </main>
 
 <footer id="order">
   <div class="vine"></div>
@@ -567,6 +596,7 @@ const isTouch = matchMedia('(hover: none) and (pointer: coarse)').matches;
 const isMobile = () => innerWidth <= 680;
 
 const reel = document.getElementById('reel');
+reel.querySelector('.static-story').remove();
 const rail = document.getElementById('rail');
 const atmos = document.getElementById('atmos');
 const bar = document.getElementById('scrollbar');

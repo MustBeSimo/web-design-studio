@@ -301,6 +301,8 @@
     .show-stage .growth{ width:78vw; height:64vh; }
     .show-cap{ position:static; margin-top:30px; }
   }
+  .static-story { max-width: 65ch; margin: auto; padding: 7rem 1.5rem 2rem; }
+  .static-story section { min-height: 0; margin-bottom: 2rem; scroll-margin-top: 6rem; }
 </style>
 </head>
 <body>
@@ -344,7 +346,34 @@
 
 <nav class="rail" id="rail" aria-label="Chapters"></nav>
 
-<main id="reel"></main>
+<main id="reel">
+    <article class="static-story">
+      <section id="soil">
+        <h1>FROM THE QUIET SOIL</h1>
+        <p>Everything we make begins below the line of sight — in cool dark loam, where comfrey and burdock pull minerals up through the rain. We do not rush what the ground is still finishing.</p>
+      </section>
+      <section id="harvest">
+        <h2>GATHERED BY HAND</h2>
+        <p>Calendula, yarrow, wild chamomile — cut in the first dry hour after dew, when the oils sit highest in the petal. Small baskets, slow hands, nothing bruised on the way home.</p>
+      </section>
+      <section id="still">
+        <h2>SLOW EXTRACTION</h2>
+        <p>In the still room, low copper heat coaxes the volatile oils loose over hours, not minutes. The hydrosol comes off first, soft as breath; the absolute follows, dense with the whole season.</p>
+      </section>
+      <section id="blend">
+        <h2>THE LIVING BLEND</h2>
+        <p>No fillers, no fog of fragrance — only cold-pressed carrier oils carrying the season forward. Each batch is small enough to know by its scent, and dated by the field it came from.</p>
+      </section>
+      <section id="ritual">
+        <h2>A MINUTE THAT IS YOURS</h2>
+        <p>Three drops, warmed between the palms, drawn slow across the face and throat. The ritual is short on purpose — a daily pause that asks for nothing but a breath and your attention.</p>
+      </section>
+      <section id="join-chapter">
+        <h2>GROW WITH US</h2>
+        <p>Join the field list and we will send the season ahead of it — what is going in the ground, what is coming off the still, and the small batches before they are gone. NATURALLY ROOTED, twice a season.</p>
+      </section>
+    </article>
+  </main>
 
 <footer id="join">
   <div class="vine"></div>
@@ -524,6 +553,7 @@ const isTouch = matchMedia('(hover: none) and (pointer: coarse)').matches;
 const isMobile = () => innerWidth <= 680;
 
 const reel = document.getElementById('reel');
+reel.querySelector('.static-story').remove();
 const rail = document.getElementById('rail');
 const atmos = document.getElementById('atmos');
 const bar = document.getElementById('scrollbar');
