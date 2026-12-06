@@ -110,12 +110,14 @@ Adapt example mechanisms without importing another brand's styling.
   base composition behind transitions; never animate the entire stage to empty or
   rely on an unsupported timeline for essential visibility.
 - Keep scroll-linked changes reversible and tied to progress. Hold text still while
-  it must be read. Prefer transforms and opacity in frequent updates.
+  it must be read. Prefer transforms and opacity in frequent updates. Give timed
+  motion an intentional curve (custom cubic-bezier or named ease), not default
+  `ease` or `linear`; keep scroll-scrubbed progress linear.
 - Compare rendered frames across distant scroll positions and at one unchanged
   position. The intentional change must clearly dominate idle drift; otherwise
   reduce time-driven movement or strengthen the mapped camera/object change.
 - Treat mobile as a composed state with natural flow and fewer simultaneous layers.
-  Gate pointer tilt to hover with a fine pointer.
+  Gate tilt and other hover-only effects behind `(hover: hover) and (pointer: fine)`.
 - Give the scroll track its extra height only while its pinned scene is active.
   With reduced motion or scripts disabled, let the wrapper size to its content.
   Scroll past the static frame on mobile and check that the next section follows.
