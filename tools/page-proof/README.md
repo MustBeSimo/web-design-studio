@@ -19,6 +19,7 @@ node tools/page-proof/proof.mjs http://localhost:3000/flagship --wait 8000
 
 | Flag | Default | Notes |
 |---|---|---|
+| `--sweep` | off | sample the document every 5%, save a JPEG per stop and log consecutive gaps as `story-copy` advisories |
 | `--shots 0,0.33,0.66,1` | 4 depths | scroll fractions to screenshot |
 | `--out .page-proof/` | | shots + `proof.json` land here |
 | `--wait 1200` | ms | settle per shot — use `6000+` for WebGL under software GL |
@@ -33,6 +34,14 @@ node tools/page-proof/proof.mjs http://localhost:3000/flagship --wait 8000
 (no browser / no playwright-core / launch unavailable). HTTP 4xx/5xx responses
 fail, including missing media. Only an intentionally aborted media request
 (`ERR_ABORTED`, common during seeking) is advisory. Verify codecs in branded Chrome.
+
+The sweep compares viewport frames up to about three seconds per stop. A blank
+stop gets the full reveal window. Each entry in `proof.json` records a copy
+excerpt or null, whether frames matched, and the screenshot. A stop with no
+captured frame gets a `sweep-incomplete` advisory and breaks a blank run. Inspect consecutive
+gaps for intentional image beats or ghosted copy. Canvas text, image lettering,
+occlusion and text contrast require visual review. A page without document
+scroll travel is sampled once.
 
 ## Final evidence matrix
 
