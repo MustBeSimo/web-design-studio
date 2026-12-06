@@ -60,6 +60,8 @@ test('reduced-motion proof reports motion that keeps running while the page is i
     '/ticker': '<p>Price <output id="price">100</output></p><script>let p=100;setInterval(()=>{document.getElementById("price").textContent=++p},350);' +
       '(function f(){requestAnimationFrame(f)})()</script>',
     // Fixed chrome that reports scroll position: a progress bar is an indicator, not parallax.
+    '/sticky-progress': '<header style="position:sticky;top:0;height:60px"><div id="bar" style="height:2px;background:red"></div></header><main style="height:300vh"></main><script>' +
+      'addEventListener("scroll",()=>bar.style.transform="scaleX("+scrollY/1000+")")</script>',
     '/progress': '<div style="height:300vh"><p>Long read</p></div><div id="bar" style="position:fixed;top:0;left:0;width:100%;height:4px;background:#333;transform-origin:0 0"></div><script>' +
       'addEventListener("scroll",()=>{document.getElementById("bar").style.transform="scaleX("+(scrollY/(document.documentElement.scrollHeight-innerHeight))+")"})</script>',
     '/append': '<div style="height:300vh"><div id="mover" style="width:40px;height:40px;background:#333"></div></div><script>' +
@@ -100,6 +102,7 @@ test('reduced-motion proof reports motion that keeps running while the page is i
   assert.equal(motion(await run('/noop-loop', ['--reduced-motion'])), '', 'a frame loop that changes nothing visible is not motion');
   assert.match(motion(await run('/canvas-loop', ['--reduced-motion'])), /continuous loop/, 'a canvas repainted every frame is motion');
   assert.equal(motion(await run('/progress', ['--reduced-motion'])), '', 'fixed progress chrome is an indicator, not parallax');
+  assert.equal(motion(await run('/sticky-progress', ['--reduced-motion'])), '', 'a bar in a small sticky header is an indicator');
   assert.match(motion(await run('/fixed-hero', ['--reduced-motion'])), /moved with scroll under reduced motion: h2#headline/, 'a full-viewport fixed hero is not an indicator');
   assert.doesNotMatch(motion(await run('/ticker', ['--reduced-motion'])), /continuous loop|pixels changed/, 'a text update is not animation');
   assert.match(motion(await run('/append', ['--reduced-motion'])), /moved with scroll under reduced motion: div#mover/, 'an added element cannot hide motion');
