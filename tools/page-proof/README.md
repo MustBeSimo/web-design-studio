@@ -37,7 +37,8 @@ fail, including missing media. Only an intentionally aborted media request
 
 The sweep compares viewport frames up to about three seconds per stop. A blank
 stop gets the full reveal window. Each entry in `proof.json` records a copy
-excerpt or null, whether frames matched, and the screenshot. Inspect consecutive
+excerpt or null, whether frames matched, and the screenshot. A stop with no
+captured frame gets a `sweep-incomplete` advisory and breaks a blank run. Inspect consecutive
 gaps for intentional image beats or ghosted copy. Canvas text, image lettering,
 occlusion and text contrast require visual review. A page without document
 scroll travel is sampled once.

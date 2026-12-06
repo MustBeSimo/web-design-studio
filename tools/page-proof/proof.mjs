@@ -305,6 +305,8 @@ try {
 
   if (args.includes('--sweep')) {
     sweepSamples = await sweep(page, OUT);
+    const missing = sweepSamples.filter(sample => !sample.shot);
+    if (missing.length) push('sweep-incomplete', `No frame captured at ${missing.map(s => s.percent).join(', ')}%; copy unknown.`);
     for (const run of blankRuns(sweepSamples)) {
       push('story-copy', `No readable story copy at ${run[0]}–${run.at(-1)}% (${run.length} stops); inspect sweep screenshots.`);
     }
@@ -378,7 +380,7 @@ try {
 } catch (e) {
   push('navigation', e.message);
 }
-const hard = errors.filter((e) => !['media','disabled-script','reduced-motion','story-copy'].includes(e.kind));
+const hard = errors.filter((e) => !['media','disabled-script','reduced-motion','story-copy','sweep-incomplete'].includes(e.kind));
 const verdict = hard.length === 0 ? 'CLEAN' : 'ERRORS';
 const report = { url, viewport: `${VW}x${VH}`, reducedMotion: REDUCED, mobile: MOBILE,
   javaScript: !NO_JS, verdict, errors, shots, ...(sweepSamples ? {sweep:sweepSamples} : {}), ...(fps ? { fps } : {}) };
@@ -386,7 +388,7 @@ fs.writeFileSync(path.join(OUT, 'proof.json'), JSON.stringify(report, null, 2));
 
 console.log(`\npage-proof: ${verdict} — ${hard.length} runtime error(s), ${errors.length - hard.length} advisories, ${shots.length} shot(s)`);
 for (const e of hard.slice(0, 10)) console.log(`  [${e.kind}] ${e.text}`);
-for (const finding of errors.filter(e => e.kind === 'story-copy')) console.log(`  [story-copy] ${finding.text}`);
+for (const finding of errors.filter(e => ['story-copy', 'sweep-incomplete'].includes(e.kind))) console.log(`  [${finding.kind}] ${finding.text}`);
 console.log(`report → ${path.join(OUT, 'proof.json')}`);
 await browser.close();
 process.exit(hard.length ? 1 : 0);

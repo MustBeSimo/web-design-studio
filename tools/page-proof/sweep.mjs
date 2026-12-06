@@ -43,7 +43,7 @@ export function blankRuns(samples) {
   const runs = [];
   let run = [];
   for (const sample of samples) {
-    if (!sample.copy) run.push(sample.percent);
+    if (sample.shot && !sample.copy) run.push(sample.percent);
     else { if (run.length >= 2) runs.push(run); run = []; }
   }
   if (run.length >= 2) runs.push(run);
@@ -77,12 +77,14 @@ export async function sweep(page, out) {
       // Two identical blank frames can precede a delayed title entrance. Give
       // an apparently empty stop its entire reveal window before judging it.
     } while (Date.now() < deadline && !(settled && copy));
-    copy = await page.evaluate(storyCopy);
-    const shot = path.join(out, `sweep-${String(percent).padStart(3,'0')}.jpg`);
-    // Capture the classified state if the comparison timed out or never settled.
-    if (!previous || !settled || !copy) await page.screenshot({path:shot, quality:75});
-    else await fs.writeFile(shot, previous);
-    samples.push({percent, copy, settled, shot});
+    // Keep the last successfully sampled frame and its own observation. A
+    // screenshot timeout must not add another 30s or manufacture a blank run.
+    let shot = null;
+    if (previous) {
+      shot = path.join(out, `sweep-${String(percent).padStart(3, '0')}.jpg`);
+      await fs.writeFile(shot, previous);
+    }
+    samples.push({percent, copy: copy ?? null, settled, shot});
     if (!scrollable) break;
   }
   return samples;
