@@ -87,7 +87,7 @@ function DesktopChapter({ chapter, eager, primary }: { chapter: EditionChapter; 
       className="relative min-h-screen"
       style={{ perspective: '1200px' }}
     >
-      <ScrollChoreography pinDistance="160vh" start="top top" scrub={0.9} className="relative h-screen overflow-hidden">
+      <ScrollChoreography pinDistance="160vh" start="top top" scrub={0.9} className="editions-clip relative h-screen overflow-hidden">
         {/* ── Layer 1 — atmospheric far (depth 0.15) ─────────────────── */}
         <ScrollLayer keyframes={layer1Atmosphere} depth={0.15} zIndex={1} style={{ position: 'absolute', inset: 0 }}>
           <div
@@ -152,7 +152,7 @@ function DesktopChapter({ chapter, eager, primary }: { chapter: EditionChapter; 
 
         {/* ── Layer 5 — UI text + glass panel (depth 1.0) with word stagger ── */}
         <ScrollLayer keyframes={layer5UI} depth={1.0} zIndex={5} style={{ position: 'absolute', inset: 0 }}>
-          <div className="grid h-screen grid-cols-1 items-center gap-8 pt-[max(env(safe-area-inset-top),5rem)] pl-[max(env(safe-area-inset-left),1.5rem)] pr-[max(env(safe-area-inset-right),1.5rem)] md:grid-cols-[1.05fr_0.95fr] md:px-16 lg:px-24">
+          <div className="editions-text grid h-screen grid-cols-1 items-center gap-8 pt-[max(env(safe-area-inset-top),5rem)] pl-[max(env(safe-area-inset-left),1.5rem)] pr-[max(env(safe-area-inset-right),1.5rem)] md:grid-cols-[1.05fr_0.95fr] md:px-16 lg:px-24">
             <div className="max-w-3xl">
               <p className="mb-4 font-mono text-[0.7rem] uppercase tracking-[0.32em] text-white/70">
                 {chapter.roman} / {chapter.eyebrow}

@@ -13,11 +13,16 @@ import { ChapterScene } from '@/components/ChapterScene';
  * This file stays small on purpose — extend chapters in `editions-manifest.ts`.
  */
 // Without JavaScript the scroll layers keep their server-rendered pre-entrance state
-// (inline opacity:0 and offset transforms), so every chapter would stay invisible.
-// This style applies only when scripts are off and shows the settled composition.
+// (inline opacity:0 and offset transforms), so every chapter would stay invisible, and
+// a long title or summary would be clipped by the one-viewport chapter box. This style
+// applies only when scripts are off: it shows the settled composition and lets the text
+// layer size its chapter in normal flow, so nothing is cut off.
 const NO_SCRIPT_CSS =
   '<style>[data-editions] [style*="opacity:0"]{opacity:1!important}' +
-  '[data-editions] [style*="transform"]{transform:none!important}</style>';
+  '[data-editions] [style*="transform"]{transform:none!important}' +
+  '[data-editions] .editions-clip{height:auto!important;min-height:100vh;overflow:visible!important}' +
+  '[data-editions] .editions-clip>:has(>.editions-text){position:relative!important;inset:auto!important}' +
+  '[data-editions] .editions-text{height:auto!important;min-height:100vh;padding-bottom:4rem}</style>';
 
 export function EditionsPage() {
   const [activeId, setActiveId] = React.useState(editionChapters[0]?.id ?? null);
