@@ -112,18 +112,17 @@ function PosterFallback() {
                     <span key={i} className="block" style={t.accent ? { color: chapter.accent } : undefined}>
                       {t.line}
                     </span>
-                    );
-      })}
-              </Heading>
-              <p className="mt-6 max-w-xl text-balance text-fluid-body leading-relaxed text-white/80">
-                {chapter.lede}
-              </p>
-              {chapter.cta && (
-                <a className="mt-6 inline-block underline" href={chapter.cta.href}>{chapter.cta.label}</a>
-              )}
+                  ))}
+                </Heading>
+                <p className="mt-6 max-w-xl text-balance text-fluid-body leading-relaxed text-white/80">
+                  {chapter.lede}
+                </p>
+                {chapter.cta && (
+                  <a className="mt-6 inline-block underline" href={chapter.cta.href}>{chapter.cta.label}</a>
+                )}
+              </div>
             </div>
-          </div>
-        </section>
+          </section>
         );
       })}
     </div>
