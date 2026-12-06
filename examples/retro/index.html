@@ -790,16 +790,16 @@ const bar = document.getElementById('scrollbar');
       const copy=sec.querySelector('.copytext');
       if(copy){
         copy.style.transform=`translateY(${(drift*84).toFixed(1)}px) rotateX(${(drift*5).toFixed(2)}deg)`;
-        copy.style.opacity=(0.06+0.94*live).toFixed(3);
+        // Hold chapter copy through release; only the device fades away.
         /* WORD-STAGGER reveal — title lines rise from a clipping mask */
         const lines=copy.querySelectorAll('h2 .ln .t'); const n=lines.length;
         lines.forEach((t,k)=>{
-          const t0=0.06+(k/n)*0.20; const wp=smooth(t0,t0+0.18,T);
+          const t0=(k/n)*0.04; const wp=smooth(t0-0.12,t0+0.025,T);
           t.style.transform=`translate3d(0, ${((1-wp)*100).toFixed(1)}%, 0)`;
-          t.style.opacity=(0.15+0.85*wp).toFixed(3);
+          t.style.opacity=(0.8+0.2*wp).toFixed(3);
         });
         const rev=copy.querySelectorAll('.reveal');
-        rev.forEach((el,k)=>{ el.style.opacity=(smooth(0.16+k*0.03,0.40+k*0.03,T)*exit).toFixed(3); });
+        rev.forEach((el,k)=>{ el.style.opacity=(0.85+0.15*smooth(0.02+k*0.02,0.18+k*0.02,T)).toFixed(3); });
       }
 
       const cue=sec.querySelector('.cuewrap');

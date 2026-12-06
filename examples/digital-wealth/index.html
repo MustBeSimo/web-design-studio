@@ -485,7 +485,7 @@
       /* Depth 1.00 — eyebrow lifts fastest */
       heroTL.to('.hero-eyebrow', { yPercent: -180, opacity: 0, ease: 'power1.in' }, 0);
       /* Depth 0.80 — title lifts at medium speed */
-      heroTL.to('.hero-title', { yPercent: -120, opacity: 0, ease: 'power1.in' }, 0.05);
+      heroTL.to('.hero-title', { yPercent: -120, ease: 'power1.in' }, 0.05);
       /* Depth 0.60 — subtitle slower */
       heroTL.to('.hero-sub', { yPercent: -80, opacity: 0, ease: 'power1.in' }, 0.1);
       /* Depth 0.40 — buttons slowest */
@@ -499,16 +499,16 @@
     gsap.from('.hero-eyebrow, .hero-sub, .hero-row', { opacity: 0, y: 26, duration: 1, ease: 'power3.out', stagger: 0.08, delay: 0.3 });
 
     /* ────────────────────────────────────────────────────────────
-       STATEMENT — Pin 200vh: scale from 0.7 + opacity 0 → full,
-       then the words stagger in, then hold, then exit
+       STATEMENT — Keep the words readable as the hero releases;
+       the words enter on approach and the scale change continues through the pin.
        ──────────────────────────────────────────────────────────── */
     if (canPin) {
       const stTL = gsap.timeline({
         scrollTrigger: { trigger: '.statement', start: 'top top', end: 'bottom top', pin: '.statement-pin', scrub: 0.5 }
       });
-      stTL.fromTo('.st-title', { scale: 0.65, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.4, ease: 'power2.out' }, 0);
-      stTL.from('.st-title .wd-inner', { yPercent: 80, opacity: 0, stagger: 0.04, duration: 0.3, ease: 'power3.out' }, 0.1);
-      stTL.to('.st-title', { scale: 1.08, opacity: 0, duration: 0.3, ease: 'power1.in' }, 0.7);
+      stTL.fromTo('.st-title', { scale: 0.65 }, { scale: 1, duration: 0.4, ease: 'power2.out' }, 0);
+      gsap.from('.st-title .wd-inner', { yPercent: 80, stagger: 0.04, duration: 0.3, ease: 'power3.out', scrollTrigger: { trigger: '.statement', start: 'top bottom' } });
+      stTL.to('.st-title', { scale: 1.08, duration: 0.3, ease: 'power1.in' }, 0.7);
     } else {
       gsap.from('.st-title .wd-inner', { yPercent: 118, duration: 0.9, ease: 'power3.out', stagger: 0.04, scrollTrigger: { trigger: '.statement', start: 'top 80%' } });
     }
