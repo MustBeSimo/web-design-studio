@@ -26,7 +26,7 @@ def prepare(row):
             shutil.copyfile(item / name, target / name)
     for image in item.glob('*.png'):
         shutil.copyfile(image, target / image.name)
-    if row['skill'] == 'cinematic-scroll':
+    if row['skill'] == 'cinematic-scroll' and (target / 'index.html').is_file():
         checker = tools.parents[1] / 'tools/check-claims.mjs'
         with (target / 'claims.json').open('w') as findings:
             result = subprocess.run(['node', checker, 'index.html', '--source', 'brief.txt', '--json'],

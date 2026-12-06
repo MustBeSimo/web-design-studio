@@ -23,11 +23,12 @@ class ClaimsTest(unittest.TestCase):
                 sheet.writerow(['id', 'skill', 'brief', *[f'dimension{i}' for i in range(1, 6)],
                                 'critical_defect', 'evidence'])
                 for i, copy in enumerate(['Since 1999.', 'Since 1911. Save 50%.',
-                                          'Since 1994.']):
+                                          'Since 1994.', None]):
                     label = f'item-{i:02}'
                     item = blind / label
                     item.mkdir()
-                    (item / 'index.html').write_text(f'<p>{copy}</p>')
+                    if copy is not None:
+                        (item / 'index.html').write_text(f'<p>{copy}</p>')
                     (item / 'brief.txt').write_text('Founded in 1999.')
                     ref = refs[i // 2]
                     run = root / f'cinematic-scroll-0-{i}-{ref[:9]}'
@@ -48,7 +49,9 @@ class ClaimsTest(unittest.TestCase):
             brief.write_text('Founded in 1999.')
             subprocess.run(package, check=True)
             files = [packet / label / 'claims.json' for label in key]
-            findings = [json.loads(path.read_text())['candidates'] for path in files]
+            self.assertTrue(files[3].parent.is_dir())
+            self.assertFalse(files[3].exists())
+            findings = [json.loads(path.read_text())['candidates'] for path in files[:3]]
             self.assertEqual(findings[0], [])
             self.assertEqual([(f['kind'], f['token']) for f in findings[1]],
                              [('year', '1911'), ('percent', '50%')])
@@ -64,9 +67,10 @@ class ClaimsTest(unittest.TestCase):
             results = score()
             self.assertEqual(results[refs[0]], dict(builds=2, checked_builds=2,
                              builds_with_candidates=1, counts_by_kind={'year': 1, 'percent': 1}))
-            self.assertEqual(results[refs[1]]['counts_by_kind'], {'year': 1})
+            self.assertEqual(results[refs[1]], dict(builds=2, checked_builds=1,
+                             builds_with_candidates=1, counts_by_kind={'year': 1}))
             files[2].unlink()  # Older review packets carry no claims evidence.
-            self.assertEqual(score()[refs[1]], dict(builds=1, checked_builds=0,
+            self.assertEqual(score()[refs[1]], dict(builds=2, checked_builds=0,
                              builds_with_candidates=None, counts_by_kind=None))
 
 
