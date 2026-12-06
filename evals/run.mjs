@@ -95,5 +95,5 @@ console.log(`Holdout set: ${holdout.cases.length} cases (${holdout.cases.filter(
 console.log(`Build specs: ${golden.buildSpecs.length} (run via an agent, score with --target/--spec).`);
 
 if (failed) { console.error(`\n✗ evals: ${failed} golden fixture(s) failed.`); process.exit(1); }
-console.log(`\n✓ evals: all ${golden.goldenFixtures.length} golden fixtures pass; trigger and holdout sets well-formed.`);
+console.log(`\n✓ evals: all ${golden.goldenFixtures.length} golden fixtures pass; isolated labels and explicit collection routes validated for both sets.`);
 process.exit(0);

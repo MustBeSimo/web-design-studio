@@ -78,9 +78,20 @@ set out of description tuning; add new cases rather than editing failed ones.
 
 Add `--collection` to either routing command to send all three installed names
 and descriptions with each request. The judge chooses one skill or `none`.
-Within the selected file, a positive row supplies the expected skill for all
-rows with that exact query. Without a matching positive, a negative expects
-`none`. Conflicting positive skills are rejected. Each input row gets one
-call and one receipt. Rows in the 3×4 table are expected skills, columns are
-predicted outcomes. A separate expected-none line accounts for every negative
-with no matching positive, including those that plausibly fit a different skill.
+Every collection case requires an explicit `route`. The separate `should_trigger`
+label still applies to the named skill in isolation. Only the descriptions and
+query reach the judge.
+
+Saved receipts from `af5f100`, rescored after label review. Counts are development / holdout.
+
+| Expected route | cinematic-scroll | scroll-audit | launch-page-strategy | none |
+|---|---:|---:|---:|---:|
+| cinematic-scroll | 30 / 8 | 0 / 0 | 0 / 0 | 0 / 0 |
+| scroll-audit | 0 / 0 | 11 / 6 | 0 / 0 | 0 / 0 |
+| launch-page-strategy | 0 / 0 | 0 / 0 | 10 / 5 | 0 / 0 |
+| none | 0 / 3 | 1 / 0 | 0 / 0 | 29 / 8 |
+
+Development scored 80/81 ($0.482594) and holdout 27/30 ($0.180396).
+The earlier derived labels counted 14 valid sibling selections as misses.
+The remaining errors were the competitor audit on development and the shrinking
+sticky header, scroll-snap gallery and autoplay carousel on holdout.

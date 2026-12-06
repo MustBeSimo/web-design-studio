@@ -40,9 +40,9 @@ class RouteSmokeTest(unittest.TestCase):
 
     def test_collection_with_shared_query_and_negative(self):
         cases = [
-            dict(skill='cinematic-scroll', query='audit this', should_trigger=False),
-            dict(skill='scroll-audit', query='audit this', should_trigger=True),
-            dict(skill='scroll-audit', query='write an email', should_trigger=False),
+            dict(skill='cinematic-scroll', query='audit this', should_trigger=True, route='scroll-audit'),
+            dict(skill='scroll-audit', query='audit this', should_trigger=True, route='scroll-audit'),
+            dict(skill='scroll-audit', query='write an email', should_trigger=False, route='none'),
         ]
         with tempfile.TemporaryDirectory() as tmp:
             source, out = Path(tmp) / 'cases.json', Path(tmp) / 'out'
@@ -60,6 +60,11 @@ class RouteSmokeTest(unittest.TestCase):
             self.assertIn('scroll-audit\t0\t1\t0\t1', printed.getvalue())
             self.assertIn('Expected none (same column order): 0 0 0 1', printed.getvalue())
             self.assertIn('USD 0.009000', printed.getvalue())
+
+    def test_collection_requires_valid_route(self):
+        for case in [{}, {'route': 'unknown'}]:
+            with self.assertRaisesRegex(ValueError, 'explicit collection route'):
+                route.collection_labels([case])
 
     def test_case_file_inside_checkout_is_relative(self):
         self.assertEqual(route.cases_label(route.ROOT / 'evals' / 'trigger.json'),

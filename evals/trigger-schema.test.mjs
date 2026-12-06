@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { validateTriggerCases } from './trigger-schema.mjs';
 
 const skills = ['cinematic-scroll', 'scroll-audit', 'launch-page-strategy'];
-const valid = { skill: 'scroll-audit', query: 'why does my page feel stuck?', should_trigger: true };
+const valid = { skill: 'scroll-audit', query: 'why does my page feel stuck?', should_trigger: true, route: 'scroll-audit' };
 
 test('accepts skill-specific labels, including the same query routed differently', () => {
   assert.deepEqual(validateTriggerCases([
@@ -22,4 +22,11 @@ test('rejects malformed cases and empty datasets', () => {
   for (const cases of [undefined, {}, [], [null], [{ ...valid, query: ' ' }], [{ ...valid, query: 7 }], [{ ...valid, should_trigger: 'false' }]]) {
     assert.ok(validateTriggerCases(cases, skills).length > 0);
   }
+});
+
+test('requires a collection route even when the isolated skill label is valid', () => {
+  for (const route of [undefined, 'skip', null]) {
+    assert.match(validateTriggerCases([{ ...valid, route }], skills)[0], /explicit route/);
+  }
+  assert.deepEqual(validateTriggerCases([{ ...valid, route: 'none' }], skills), []);
 });

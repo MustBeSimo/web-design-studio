@@ -36,14 +36,10 @@ COLLECTION_SYSTEM = ('Choose the single best installed skill for the request bas
 
 
 def collection_labels(cases):
-    positives = {}
-    for case in cases:
-        query, skill = case['query'], case['skill']
-        if skill not in SKILLS or type(case['should_trigger']) is not bool:
-            raise ValueError(f'Invalid collection case: {case}')
-        if case['should_trigger'] and positives.setdefault(query, skill) != skill:
-            raise ValueError(f'Multiple positive skills for {query!r}')
-    return [positives.get(case['query'], 'none') for case in cases]
+    for index, case in enumerate(cases, 1):
+        if case.get('route') not in CHOICES:
+            raise ValueError(f'Case {index} requires an explicit collection route from {CHOICES}')
+    return [case['route'] for case in cases]
 
 
 def classify(index, case, descriptions, out, collection):
