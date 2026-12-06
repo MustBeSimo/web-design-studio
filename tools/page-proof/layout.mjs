@@ -1,5 +1,5 @@
 // Self-contained: serialized into the browser by Playwright's page.evaluate.
-export function inspectLayout({ checkHeadings = false } = {}) {
+export function inspectLayout({ checkHeadings = false, showcase = false } = {}) {
   const findings = [];
   if (document.documentElement.scrollWidth > document.documentElement.clientWidth + 2) {
     findings.push('horizontal document overflow');
@@ -24,7 +24,17 @@ export function inspectLayout({ checkHeadings = false } = {}) {
       }
       return false;
     });
-    if (headings.length && !readable) findings.push('no readable primary heading in static/reduced-motion mode');
+    if ((showcase || headings.length) && !readable) findings.push('no readable primary heading in static/reduced-motion mode');
+  }
+  if (showcase) {
+    const links = [...document.querySelectorAll('a[href]')].filter(visible);
+    if (!links.length) findings.push('no visible action link');
+    for (const link of links) {
+      const href = link.getAttribute('href');
+      if (href.startsWith('#') && link.hash && !document.getElementById(decodeURIComponent(link.hash.slice(1)))) {
+        findings.push('missing fragment destination: ' + href);
+      }
+    }
   }
   for (const img of document.images) {
     const rect = img.getBoundingClientRect();

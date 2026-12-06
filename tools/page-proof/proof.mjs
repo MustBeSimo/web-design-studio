@@ -314,7 +314,7 @@ try {
       if (motion.visible && !explained) pushMotion(f, 'pixels changed while idle (animated image, SVG or canvas)');
     }
     if (args.includes('--check-layout')) {
-      const findings = await page.evaluate(inspectLayout, { checkHeadings: NO_JS || REDUCED });
+      const findings = await page.evaluate(inspectLayout, { checkHeadings: NO_JS || REDUCED, showcase: args.includes('--check-showcase') });
       for (const finding of findings) push('layout', `scroll=${f}: ${finding}`);
     }
     const file = path.join(OUT, `shot-${String(Math.round(f * 100)).padStart(3, '0')}.png`);
