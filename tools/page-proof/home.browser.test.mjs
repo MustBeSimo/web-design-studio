@@ -38,6 +38,36 @@ test('all galleries have linked proximity previews, autoplay and reduced-motion 
  await mkdir('.verify/gallery-motion',{recursive:true});await page.goto(base);await page.screenshot({path:'.verify/gallery-motion/home.png'});
 });
 test('every gallery destination has a local video clip',async()=>{const manifest=JSON.parse(await readFile('assets/previews/manifest.json','utf8'));assert.equal(Object.keys(manifest).length,28);for(const path of Object.values(manifest))await access(path);});
+test('the opening playback control and no-script Explore destination are reachable', async t => {
+ const browser = await chromium.launch({executablePath: process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'});
+ t.after(() => browser.close());
+ for (const width of [390, 1440]) {
+  const viewport = {width, height: width === 390 ? 844 : 900};
+  const page = await browser.newPage({viewport});
+  await page.goto(base);
+  const pause = page.locator('[data-gallery-pause]');
+  const box = await pause.boundingBox();
+  assert.ok(box && box.y >= 0 && box.y + box.height <= viewport.height);
+  await page.keyboard.press('Tab'); // Skip link
+  await page.keyboard.press('Tab'); // Brand
+  await page.keyboard.press('Tab');
+  assert.ok(await pause.evaluate(el => el === document.activeElement));
+  await page.keyboard.press('Space');
+  await page.waitForFunction(() => [...document.querySelectorAll('video')].every(v => v.paused));
+  assert.equal(await pause.getAttribute('aria-pressed'), 'true');
+  await page.close();
+
+  const plain = await browser.newPage({viewport, javaScriptEnabled: false});
+  await plain.goto(base);
+  await plain.locator('.studio-directory summary').click();
+  await plain.locator('.directory-link[href="#worlds"]').click();
+  assert.ok(await plain.locator('#worlds h2').evaluate(el => {
+   const r = el.getBoundingClientRect();
+   return el.contains(document.elementFromPoint(r.left + 2, r.top + r.height / 2));
+  }), 'destination heading must be exposed after native anchor navigation');
+  await plain.close();
+ }
+});
 test('the architectural reveal reverses and falls back without duplicate film downloads',async t=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true});t.after(()=>browser.close());
  const page=await browser.newPage({viewport:{width:1440,height:900},colorScheme:'light'});await page.goto(base);

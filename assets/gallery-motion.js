@@ -622,7 +622,6 @@
     }
     headings.forEach((el, i) => {
       const r = headingRects[i], p = allowed ? clamp((r.top - innerHeight * 0.6) / (innerHeight * 0.4)) : 0;
-      el.style.transform = `translate3d(0,${p * 28}px,0)`;
       el.style.opacity = String(1 - p * 0.45);
     });
     const art = document.querySelector(".studio-art-plane");
