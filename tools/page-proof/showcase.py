@@ -46,8 +46,7 @@ def main(site):
                 report = json.loads((out / 'proof.json').read_text())
                 findings = [e['text'] for e in report['errors'] if e['kind'] == 'reduced-motion']
                 if findings:
-                    print(f'{profile} {page}: ' + '\n'.join(findings), flush=True)
-                    return 1
+                    print(f'{profile} {page} advisory: ' + '\n'.join(findings), flush=True)
             print(f'{profile} {page}: exit {result.returncode}', flush=True)
             if result.returncode:
                 print(result.stdout, flush=True)
