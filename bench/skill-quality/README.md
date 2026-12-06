@@ -73,3 +73,25 @@ us what to fix first", which the cinematic-scroll description invites through
 "scroll audits", and which the development set deliberately labels as a
 cinematic-scroll positive for installs without scroll-audit. Keep the holdout
 set out of description tuning; add new cases rather than editing failed ones.
+
+### Collection routing
+
+Add `--collection` to either routing command to send all three installed names
+and descriptions with each request. The judge chooses one skill or `none`.
+Every collection case requires an explicit `route`. The separate `should_trigger`
+label still applies to the named skill in isolation. Only the descriptions and
+query reach the judge.
+
+Saved receipts from `af5f100`, rescored after label review. Counts are development / holdout.
+
+| Expected route | cinematic-scroll | scroll-audit | launch-page-strategy | none |
+|---|---:|---:|---:|---:|
+| cinematic-scroll | 30 / 8 | 0 / 0 | 0 / 0 | 0 / 0 |
+| scroll-audit | 0 / 0 | 11 / 6 | 0 / 0 | 0 / 0 |
+| launch-page-strategy | 0 / 0 | 0 / 0 | 10 / 5 | 0 / 0 |
+| none | 0 / 3 | 1 / 0 | 0 / 0 | 29 / 8 |
+
+Development scored 80/81 ($0.482594) and holdout 27/30 ($0.180396).
+The earlier derived labels counted 14 valid sibling selections as misses.
+The remaining errors were the competitor audit on development and the shrinking
+sticky header, scroll-snap gallery and autoplay carousel on holdout.
