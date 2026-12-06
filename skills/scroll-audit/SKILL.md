@@ -101,10 +101,11 @@ Use the [report template](references/report-template.md). Put critical issues
 first, with the affected chapter, evidence, practical repair and estimated effort.
 Distinguish measured results from rubric judgments and projected improvements.
 Do not invent timings, source filenames or before/after scores. Record unavailable
-checks explicitly. Use the user's requested destination, including a PR body. A temporary Markdown
-file can be used to validate a report delivered elsewhere. When this
-repository's toolkit is present, run `node tools/check-audit-report.mjs
-remediation-plan.md` and fix every inconsistency it reports before presenting.
+checks explicitly. Write to the user's requested destination, default
+`remediation-plan.md`; to validate a report delivered elsewhere, such as a pull
+request, run the checker on a temporary copy. When this repository's toolkit is
+present, run `node tools/check-audit-report.mjs remediation-plan.md` with the
+report's file path and fix every inconsistency it reports before presenting.
 
 See the [fictional remediation plan](references/example-remediation-plan.md) for a completed example with a deduction ledger and unavailable checks.
 
@@ -154,7 +155,7 @@ score is not certification of accessibility, device performance or conversion.
 
 ## Output contract
 
-Deliver the linked template in the requested location (default: `remediation-plan.md`). Return a short chat
-summary with the overall score, grade, the single most impactful fix and remaining
-unknowns. If a complete score is unsupported, say so instead of filling the gap.
+Deliver the report using the linked template. Return a short chat summary with
+the overall score, grade, the single most impactful fix and remaining unknowns.
+If a complete score is unsupported, say so instead of filling the gap.
 Offer to implement critical fixes with the `cinematic-scroll` skill if installed.
