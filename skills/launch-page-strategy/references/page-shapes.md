@@ -2,6 +2,10 @@
 
 Choose the shape that answers the visitor's next question with available evidence.
 Keep one primary action. The sequences below are starting structures, not quotas.
+A visually subordinate link that serves the same decision, such as one to the
+work that proves the headline, is not a competing action. Actions compete when
+they carry equal weight and lead to different decisions, such as a trial button
+beside a booking button.
 A review can establish clarity and completeness; improved conversion requires
 separate measurement under stated conditions.
 
