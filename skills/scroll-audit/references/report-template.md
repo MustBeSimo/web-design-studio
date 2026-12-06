@@ -7,11 +7,16 @@ name and sentence case headings. These are audit fields, not design defaults.
 Replace placeholders only with supported findings. Use "not assessed" where a
 number or pass/fail result is unavailable. In the executive summary, name the
 route, browser, device or emulation, motion preference, scope and missing checks.
-Explain the observation and deduction ledger behind each score. Include all
-seventeen taste checks from [scoring](scoring.md), extending the summary table as
-needed. Label effort estimates and projected scores as estimates. A projected
-score is not a measured repair result. If the audit is incomplete, replace the
-overall score and grade placeholders with "not assessed" and give the reason.
+Explain the observation and deduction ledger behind each score, writing each
+result as arithmetic another reviewer can recompute. Keep all seventeen taste
+checks from [scoring](scoring.md). Each status is exactly one of PASS (the check
+ran and found no violation), FAIL, not applicable (the page has nothing the rule
+covers) or not assessed (evidence unavailable). For a combined rule, use FAIL if
+any part fails, otherwise not assessed if any part is unavailable. Never qualify
+a PASS as inferred or tentative. Label effort estimates and projected scores as
+estimates. A projected score is not a measured repair result. If any dimension is
+provisional or not assessed, replace the overall score and grade placeholders
+with "not assessed" and give the reason; otherwise grade the unrounded mean.
 
 ```markdown
 # Web Design Studio scroll audit report
@@ -43,19 +48,34 @@ overall score and grade placeholders with "not assessed" and give the reason.
 - Scroll jank (10s test): [X]%
 - Event listeners: [N] scroll listeners, [N] passive
 
+### Deduction ledger
+| Dimension | Evidence and count | Formula deduction | Taste deduction / cap | Result |
+|---|---|---|---|---|
+| Pacing | [evidence] | [−N (cap N)] | [−N or none] | [100 − N − N = XX] |
+| Performance | [evidence] | [−N (cap N)] | [−N or none] | [100 − N − N = XX] |
+| Accessibility | [evidence] | [−N (cap N)] | [−N, critical cap or none] | [min(100 − N − N, 29) = XX] |
+| Emotional Arc | [evidence] | [−N (cap N)] | [−N or none] | [100 − N − N = XX] |
+
 ### Taste guardrail check
 | Rule | Status | Notes |
 |------|--------|-------|
-| No blur animation | [PASS/FAIL] | |
-| No scroll-jacking <800px | [PASS/FAIL] | |
-| Pin breathing room >=80vh | [PASS/FAIL] | |
-| Max 7 layers per chapter | [PASS/FAIL] | |
-| 3D disabled on touch | [PASS/FAIL] | |
-| No auto-play | [PASS/FAIL] | |
-| Reduced motion support | [PASS/FAIL] | |
-| Varied title treatments | [PASS/FAIL] | |
-| Varied transitions | [PASS/FAIL] | |
-| Varied depth ratios | [PASS/FAIL] | |
+| Blur animation | [status] | |
+| Scroll-jacking on narrow screens | [status] | |
+| Consecutive pins without breathing room | [status] | |
+| Parallax on small text | [status] | |
+| setState in scroll handler | [status] | |
+| Layout-property animation | [status] | |
+| Excess depth layers | [status] | |
+| Raw scroll listener without rAF | [status] | |
+| 3D on touch / reduced motion | [status] | |
+| Auto-playing scroll motion | [status] | |
+| Same easing for all chapter animations | [status] | |
+| Default easing | [status] | |
+| All text centre-aligned | [status] | |
+| Repeated depth multipliers | [status] | |
+| Repeated adjacent transitions | [status] | |
+| Repeated adjacent titles | [status] | |
+| Same palette temperature across chapters | [status] | |
 
 ### Critical issues (fix first)
 1. **[Issue Title]** -- Impact: [Dimension -X points] -- Fix: [Specific, actionable fix with estimated effort]
