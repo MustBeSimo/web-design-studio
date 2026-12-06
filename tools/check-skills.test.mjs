@@ -23,6 +23,21 @@ test('a text-only, self-contained skill with matching name and version is valid'
   assert.deepEqual(validateSkillDir(skill(root, 'good'), { version: '3.0.0' }), []);
 });
 
+test('follows Markdown links transitively and rejects a disconnected cycle', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'skills-links-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const dir = skill(root, 'graph', { extra: {
+    'references/a.md': '[next](b.md#details)',
+    'references/b.md': '[back](../SKILL.md)',
+    'references/c.md': '[peer](d.md)',
+    'references/d.md': '[peer](c.md)',
+  } });
+  assert.deepEqual(validateSkillDir(dir, { version: '3.0.0' }).sort(), [
+    'unreachable from SKILL.md: references/c.md',
+    'unreachable from SKILL.md: references/d.md',
+  ]);
+});
+
 test('rejects non-text files but allows .clawhubignore', () => {
   const root = mkdtempSync(join(tmpdir(), 'skills-'));
   const dir = skill(root, 'bin', { extra: { '.clawhubignore': '*.log\n', '.DS_Store': 'x' } });
@@ -34,7 +49,7 @@ test('rejects non-text files but allows .clawhubignore', () => {
 test('reports version mismatch, name mismatch and a broken link', () => {
   const root = mkdtempSync(join(tmpdir(), 'skills-'));
   const dir = skill(root, 'other', { version: '2.9.9' });
-  writeFileSync(join(dir, 'SKILL.md'), fm('wrong-name', '2.9.9').replace('references/a.md', 'references/missing.md'));
+  writeFileSync(join(dir, 'SKILL.md'), fm('wrong-name', '2.9.9') + '[missing](references/missing.md)');
   const errors = validateSkillDir(dir, { version: '3.0.0' });
   assert.equal(errors.length, 3, errors.join('\n'));
 });

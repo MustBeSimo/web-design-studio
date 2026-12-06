@@ -11,12 +11,13 @@
  *   - SKILL.md at most 10,240 bytes: agents load it on every activation, so
  *     detail belongs in references/ that a route opens only when needed
  *   - every relative markdown link resolves inside the folder
+ *   - every Markdown file is reachable by relative links from SKILL.md
  *
  *   node tools/check-skills.mjs                      # validate skills/*
  *   node tools/check-skills.mjs --forbid-root-skill  # also fail when a root SKILL.md exists
  */
 import { existsSync, readdirSync, readFileSync, statSync, realpathSync } from 'node:fs';
-import { basename, dirname, extname, join, relative, resolve } from 'node:path';
+import { basename, dirname, extname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const TEXT_EXTENSIONS = new Set(['.md', '.json', '.yaml', '.yml', '.toml', '.txt']);
@@ -85,7 +86,10 @@ export function validateSkillDir(dir, { version }) {
   if (bytes > MAX_BYTES) errors.push(`folder is ${bytes} bytes; limit is ${MAX_BYTES} bytes`);
 
   const folderRoot = resolve(dir);
-  for (const file of files.filter((f) => f.endsWith('.md'))) {
+  const markdownLinks = new Map();
+  for (const file of files.filter((f) => extname(f).toLowerCase() === '.md')) {
+    const links = [];
+    markdownLinks.set(resolve(file), links);
     for (const match of readFileSync(file, 'utf8').matchAll(/\[[^\]]*\]\(([^)\s]+)\)/gu)) {
       const target = match[1].split('#')[0];
       if (!target || /^(?:https?:|mailto:)/u.test(target)) continue;
@@ -94,8 +98,18 @@ export function validateSkillDir(dir, { version }) {
         errors.push(`link leaves the skill folder: ${target} (in ${relative(dir, file)})`);
       } else if (!existsSync(resolved)) {
         errors.push(`missing local reference: ${target} (in ${relative(dir, file)})`);
+      } else if (!isAbsolute(target) && extname(resolved).toLowerCase() === '.md') {
+        links.push(resolved);
       }
     }
+  }
+  const reachable = new Set([resolve(skillPath)]);
+  // Set iteration visits newly added links once, including in cyclic graphs.
+  for (const file of reachable) {
+    for (const target of markdownLinks.get(file) ?? []) reachable.add(target);
+  }
+  for (const file of markdownLinks.keys()) {
+    if (!reachable.has(file)) errors.push(`unreachable from SKILL.md: ${relative(dir, file)}`);
   }
   return errors;
 }
