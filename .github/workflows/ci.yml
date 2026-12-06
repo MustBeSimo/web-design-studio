@@ -32,7 +32,7 @@ jobs:
       - name: Doctor self-test
         run: node tools/cinematic-doctor/cli.mjs --selftest
 
-      # Design-contract invariants (all zero-dependency — pure node + git).
+      # Design-contract checks. The skill validator uses the YAML parser installed below.
       - name: Design-token contract
         run: node tools/check-tokens.mjs
       - name: Theme contract (11 systems)
