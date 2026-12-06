@@ -251,7 +251,7 @@ function MobileChapter({ chapter, eager, primary, reduced }: { chapter: EditionC
       </div>
 
       <motion.div
-        className="relative -mt-12 px-[max(env(safe-area-inset-left),1.25rem)] pr-[max(env(safe-area-inset-right),1.25rem)] pb-12"
+        className="editions-chapter-copy relative -mt-12 px-[max(env(safe-area-inset-left),1.25rem)] pr-[max(env(safe-area-inset-right),1.25rem)] pb-12"
         variants={reduced ? undefined : container}
         initial={reduced ? false : 'hidden'}
         whileInView={reduced ? undefined : 'show'}
