@@ -15,6 +15,7 @@
  *     --wait <ms>               settle time per shot (default 1200; use
  *                               6000+ for WebGL pages under software GL)
  *     --viewport 1440x900       viewport size
+ *     --sweep                   sample readable story copy at 5% stops; consecutive gaps are advisory.
  *     --fps                     measure scroll smoothness: drives a steady
  *                               6s scroll on rAF and reports avg fps + the
  *                               share of dropped frames (>34ms). DOM pages
@@ -45,6 +46,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { blankRuns, sweep } from './sweep.mjs';
 import { inspectLayout } from './layout.mjs';
 import { classifyRequestFailure } from './request-failure.mjs';
 
@@ -285,6 +287,7 @@ const pushMotion = (fraction, message) => {
 
 const shots = [];
 let fps = null;
+let sweepSamples;
 try {
   await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 });
   if (args.includes('--require-webgl-frame')) {
@@ -299,6 +302,14 @@ try {
     console.log('Rendered WebGL frame confirmed');
   }
   await page.waitForTimeout(Math.max(WAIT, 1200));
+
+  if (args.includes('--sweep')) {
+    sweepSamples = await sweep(page, OUT);
+    for (const run of blankRuns(sweepSamples)) {
+      push('story-copy', `No readable story copy at ${run[0]}–${run.at(-1)}% (${run.length} stops); inspect sweep screenshots.`);
+    }
+    await page.evaluate(() => window.scrollTo({top:0, behavior:'instant'}));
+  }
 
   if (MEASURE_FPS) {
     // Drive a steady real-time scroll for ~6s and sample rAF deltas — the
@@ -367,15 +378,15 @@ try {
 } catch (e) {
   push('navigation', e.message);
 }
-await browser.close();
-
-const hard = errors.filter((e) => !['media','disabled-script','reduced-motion'].includes(e.kind));
+const hard = errors.filter((e) => !['media','disabled-script','reduced-motion','story-copy'].includes(e.kind));
 const verdict = hard.length === 0 ? 'CLEAN' : 'ERRORS';
 const report = { url, viewport: `${VW}x${VH}`, reducedMotion: REDUCED, mobile: MOBILE,
-  javaScript: !NO_JS, verdict, errors, shots, ...(fps ? { fps } : {}) };
+  javaScript: !NO_JS, verdict, errors, shots, ...(sweepSamples ? {sweep:sweepSamples} : {}), ...(fps ? { fps } : {}) };
 fs.writeFileSync(path.join(OUT, 'proof.json'), JSON.stringify(report, null, 2));
 
 console.log(`\npage-proof: ${verdict} — ${hard.length} runtime error(s), ${errors.length - hard.length} advisories, ${shots.length} shot(s)`);
 for (const e of hard.slice(0, 10)) console.log(`  [${e.kind}] ${e.text}`);
+for (const finding of errors.filter(e => e.kind === 'story-copy')) console.log(`  [story-copy] ${finding.text}`);
 console.log(`report → ${path.join(OUT, 'proof.json')}`);
+await browser.close();
 process.exit(hard.length ? 1 : 0);

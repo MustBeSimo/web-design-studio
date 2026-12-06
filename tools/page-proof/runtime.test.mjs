@@ -115,3 +115,43 @@ test('reduced-motion proof reports motion that keeps running while the page is i
   assert.match(noJs, /changed while idle: div\.dial/, 'element identity persists across snapshots without page scripts');
   assert.equal(motion(await run('/loop')), '', 'only the reduced-motion profile is checked');
 });
+
+test('story sweep recognises plain text, a delayed reveal and consecutive ghosted chapters', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'page-proof-sweep-'));
+  t.after(() => rmSync(dir, {recursive: true, force: true}));
+  const markup = `<!doctype html><title>Story sweep</title>
+    <style>
+      body { margin: 0; font: 24px sans-serif; }
+      section { height: 100vh; display: grid; place-content: center; }
+      #intro { opacity: 0; }
+      .ghost { opacity: .07; }
+      nav { position: fixed; }
+    </style>
+    <nav>Always-visible chapter links</nav>
+    <header style="height:100vh"><div style="position:fixed;top:0" id="pin"><h1 id="intro">The delayed hero</h1></div></header>
+    <section><div>Benchmark results <span>for the collection</span></div></section>
+    <section class="ghost"><h2>The faint chapter</h2></section>
+    <section class="ghost"><p>Still too faint to read</p></section>
+    <section><div><b>The ritual is patience</b><span>Nothing here was hurried</span></div></section>
+    <script>
+      addEventListener('scroll', () => { document.querySelector('#pin').hidden = scrollY >= innerHeight; });
+      setTimeout(() => document.querySelector('#intro').style.opacity = 1, 2600);
+    </script>`;
+  const server = createServer((req, res) => {
+    res.writeHead(200, {'Content-Type': 'text/html'});
+    res.end(markup);
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  await execute(process.execPath, [tool, 'http://127.0.0.1:' + server.address().port,
+    '--out', dir, '--sweep', '--wait', '0', '--shots', '0'], {timeout: 150000});
+  const report = JSON.parse(readFileSync(join(dir, 'proof.json'), 'utf8'));
+  assert.equal(report.verdict, 'CLEAN');
+  assert.deepEqual(report.sweep.map(s => s.percent), Array.from({length:21}, (_,i) => i * 5));
+  const copyAt = percent => report.sweep.find(s => s.percent === percent).copy;
+  assert.match(copyAt(0), /delayed hero/);
+  assert.match(copyAt(25), /Benchmark/);
+  assert.match(copyAt(100), /ritual/);
+  assert.equal(copyAt(50), null);
+  assert.equal(report.errors.filter(e => e.kind === 'story-copy').length, 1);
+});
