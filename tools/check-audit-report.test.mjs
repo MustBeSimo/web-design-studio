@@ -140,6 +140,14 @@ test('reports an out-of-range score instead of throwing', () => {
   assert.ok(errors.some((e) => /Pacing score -1 is outside 0-100/.test(e)), errors.join('\n'));
 });
 
+test('a dimension marked provisional in its Status column withholds the overall', () => {
+  const marked = complete
+    .replace('| Performance | 85 | B | Warning | 25% | 21.25 |', '| Performance | 85 | B | Provisional | 25% | 21.25 |')
+    .replace('| Accessibility | 29 | F | Critical | 25% | 7.25 |', '| Accessibility | 29 | F | Provisional | 25% | 7.25 |');
+  const errors = checkAuditReport(marked);
+  assert.ok(errors.some((e) => /overall must be not assessed while Performance, Accessibility are provisional/.test(e)), errors.join('\n'));
+});
+
 test('rejects a missing dimension', () => {
   const errors = checkAuditReport(swap('| Emotional Arc | 76 | B | Warning; narrative judgment | 25% | 19 |\n', ''));
   assert.ok(errors.some((e) => /missing dimension Emotional Arc/.test(e)), errors.join('\n'));

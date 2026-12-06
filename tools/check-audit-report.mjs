@@ -123,12 +123,13 @@ export function checkAuditReport(markdown) {
   const dimensionRows = tableAfter(lines, '### Dimension scores');
   if (!dimensionRows) return ['missing "### Dimension scores" table'];
   const dims = new Map();
-  for (const [name = '', scoreCell = '', gradeCell = '', , weightCell = '', weightedCell = ''] of dimensionRows) {
+  for (const [name = '', scoreCell = '', gradeCell = '', statusCell = '', weightCell = '', weightedCell = ''] of dimensionRows) {
     const dim = canonical(name);
     if (!dim) { errors.push(`unknown dimension ${JSON.stringify(name)}`); continue; }
     const raw = number(scoreCell);
     const score = raw === undefined ? undefined : Number(raw);
-    const provisional = score === undefined || /provisional/i.test(scoreCell + gradeCell);
+    // Provisional may be stated in the score, grade or Status cell.
+    const provisional = score === undefined || /provisional|not assessed/i.test(`${scoreCell} ${gradeCell} ${statusCell}`);
     dims.set(dim, { score, provisional });
     if (score === undefined) continue;
     if (gradeFor(score) === undefined) { errors.push(`${dim} score ${fmt(score)} is outside 0-100`); continue; }
