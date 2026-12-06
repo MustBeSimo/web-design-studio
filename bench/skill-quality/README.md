@@ -121,3 +121,15 @@ categories and a fresh holdout written before tuning.
 The scorer reads the first line of a reply. That line must be exactly one
 allowed choice; extra text after it is reported on stderr. Before `72656b5`,
 one correct `none` followed by an explanation aborted a whole run.
+
+### Second holdout
+
+`evals/trigger-holdout-2.json` holds 30 cases written and merged before the next
+boundary change, with no routing run against it yet. Sixteen cases are cinematic-scroll:
+eight positives and eight ordinary scroll or gallery widgets, none in an earlier set.
+The other fourteen are fresh scroll-audit and launch-page-strategy cases. The first holdout is now
+a regression set. Protocol for the next change:
+
+1. Add development cases for the categories being fixed.
+2. Tune the description on the development set only, naming only development examples.
+3. Run the second holdout once in each mode and record the result, good or bad.

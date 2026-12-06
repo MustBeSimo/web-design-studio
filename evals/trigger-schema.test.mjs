@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validateTriggerCases } from './trigger-schema.mjs';
+import { validateTriggerCases, holdoutLeaks } from './trigger-schema.mjs';
 
 const skills = ['cinematic-scroll', 'scroll-audit', 'launch-page-strategy'];
 const valid = { skill: 'scroll-audit', query: 'why does my page feel stuck?', should_trigger: true, route: 'scroll-audit' };
@@ -44,4 +44,17 @@ test('rejects one query carrying two different collection routes', () => {
   ], skills);
   assert.equal(errors.length, 1);
   assert.match(errors[0], /case 2 .*route none.*case 1 .*scroll-audit/);
+});
+
+test('flags a holdout query that repeats development or an earlier holdout', () => {
+  const dev = [{ query: 'Build a pinned hero' }];
+  const holdouts = [
+    { name: 'trigger-holdout.json', cases: [{ query: 'Add a carousel' }, { query: ' build a PINNED hero ' }] },
+    { name: 'trigger-holdout-2.json', cases: [{ query: 'add a carousel' }, { query: 'Pull to refresh' }] },
+  ];
+  assert.deepEqual(holdoutLeaks(dev, holdouts), [
+    'trigger-holdout.json repeats a development query: build a PINNED hero',
+    'trigger-holdout-2.json repeats trigger-holdout.json: add a carousel',
+  ]);
+  assert.deepEqual(holdoutLeaks(dev, [holdouts[1]].map((h) => ({ ...h, cases: [h.cases[1]] }))), []);
 });

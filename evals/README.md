@@ -45,6 +45,12 @@ in isolation: cinematic-scroll precision 0.857 (one audit request fired), the
 other two skills 1.00. Isolated scoring cannot separate the intended solo-install
 audit fallback from a collection routing error.
 
+`trigger-holdout-2.json` was committed before the next cinematic-scroll boundary
+change, once the first holdout had been read twice for that boundary. It covers
+ordinary scroll and gallery UI absent from both earlier sets. The runner rejects
+a query repeated from the development set or an earlier holdout. A description
+may name only examples that appear in the development set.
+
 ## What needs an LLM judge (not deterministic)
 
 - **Triggering accuracy** — run the 89 cases in `trigger.json` against each named
