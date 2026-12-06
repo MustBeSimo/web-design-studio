@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import sys
 import tempfile
 
 
@@ -42,6 +43,15 @@ def collection_labels(cases):
     return [case['route'] for case in cases]
 
 
+def parse_answer(reply, allowed):
+    """Return (choice, had_extra_text). The first line must be exactly one allowed choice."""
+    lines = reply.strip().splitlines()
+    choice = lines[0].strip() if lines else ''
+    if choice not in allowed:
+        raise ValueError(f'first line {choice!r} is not one of {allowed}')
+    return choice, len(lines) > 1
+
+
 def classify(index, case, descriptions, out, collection):
     receipt = out / f'case-{index:03}.json'
     context = {'installed_skills': descriptions} if collection else {'description': descriptions[case['skill']]}
@@ -58,9 +68,14 @@ def classify(index, case, descriptions, out, collection):
         receipt.with_suffix('.stderr').write_text(result.stderr)
     result.check_returncode()
     record = json.loads(receipt.read_text(), parse_float=Decimal)
-    answer = record.get('result', '').strip()
-    if record.get('subtype') != 'success' or record.get('is_error') or answer not in (CHOICES if collection else ('activate', 'skip')):
+    if record.get('subtype') != 'success' or record.get('is_error'):
         raise ValueError(f'Unscorable response in {receipt}')
+    try:
+        answer, extra = parse_answer(record.get('result', ''), CHOICES if collection else ('activate', 'skip'))
+    except ValueError as error:
+        raise ValueError(f'Unscorable response in {receipt}: {error}') from None
+    if extra:
+        print(f'note: {receipt.name} answered {answer} with extra text after it', file=sys.stderr)
     return (answer if collection else answer == 'activate'), Decimal(record['total_cost_usd'])
 
 

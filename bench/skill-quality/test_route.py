@@ -66,6 +66,15 @@ class RouteSmokeTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'explicit collection route'):
                 route.collection_labels([case])
 
+    def test_parse_answer_takes_an_exact_first_line_and_flags_extra_text(self):
+        self.assertEqual(route.parse_answer('none', route.CHOICES), ('none', False))
+        self.assertEqual(route.parse_answer(' skip \n', ('activate', 'skip')), ('skip', False))
+        self.assertEqual(route.parse_answer('none\n\nThis is an ordinary dashboard.', route.CHOICES),
+                         ('none', True))
+        for reply in ['', 'I would pick none', 'none.', 'None', 'maybe\nnone']:
+            with self.assertRaisesRegex(ValueError, 'first line'):
+                route.parse_answer(reply, route.CHOICES)
+
     def test_case_file_inside_checkout_is_relative(self):
         self.assertEqual(route.cases_label(route.ROOT / 'evals' / 'trigger.json'),
                          str(Path('evals') / 'trigger.json'))

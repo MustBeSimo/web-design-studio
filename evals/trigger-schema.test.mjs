@@ -30,3 +30,18 @@ test('requires a collection route even when the isolated skill label is valid', 
   }
   assert.deepEqual(validateTriggerCases([{ ...valid, route: 'none' }], skills), []);
 });
+
+test('rejects a negative label whose collection route picks that same skill', () => {
+  const errors = validateTriggerCases([{ ...valid, should_trigger: false, route: 'scroll-audit' }], skills);
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /case 1 .*should not fire.*routes to it/);
+});
+
+test('rejects one query carrying two different collection routes', () => {
+  const errors = validateTriggerCases([
+    valid,
+    { ...valid, skill: 'cinematic-scroll', query: 'Why does my page feel stuck?', should_trigger: false, route: 'none' },
+  ], skills);
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /case 2 .*route none.*case 1 .*scroll-audit/);
+});
