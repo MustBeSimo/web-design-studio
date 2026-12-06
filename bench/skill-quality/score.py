@@ -44,6 +44,8 @@ for batch_path in args.batch_sheet:
                     target[field] = value
 
 outputs = []
+audit_contract = {ref: dict(reports=0, checked_reports=0, clean_reports=0, error_count=0)
+                 for ref in manifest['refs']}
 timings = {ref: [] for ref in manifest['refs']}
 costs = {ref: [] for ref in manifest['refs']}
 measures = {name: {ref: [] for ref in manifest['refs']} for name in
@@ -73,10 +75,27 @@ for row in rows:
     total = sum(map(int, values))
     outputs.append(dict(id=row['id'], skill=skill, brief=index, attempt=attempt, ref=ref,
                         score=total, passed=total >= 9 and critical == 'no'))
+    if skill == 'scroll-audit':
+        summary = audit_contract[ref]
+        summary['reports'] += 1
+        findings = args.sheet.parent / row['id'] / 'audit-contract.json'
+        if findings.exists():
+            errors = json.loads(findings.read_text())['errors']
+            if not isinstance(errors, list) or not all(isinstance(e, str) for e in errors):
+                raise SystemExit(f'Invalid audit contract findings for {row["id"]}')
+            summary['checked_reports'] += 1
+            summary['error_count'] += len(errors)
+            summary['clean_reports'] += int(not errors)
     if skill == 'cinematic-scroll':
         result = json.loads((run / 'result.json').read_text())
         costs[ref].append(result['total_cost_usd'])
         timings[ref].append(metrics['seconds'])
+
+for summary in audit_contract.values():
+    checked = summary['checked_reports']
+    summary['clean_share'] = summary['clean_reports'] / checked if checked else None
+    if not checked:
+        summary['error_count'] = None
 
 ratios = {}
 if costs[baseline]:
@@ -93,5 +112,5 @@ for name, values in measures.items():
     status = 'no positive baseline' if before == 0 else ('met' if after <= before / 10 else 'missed')
     targets[name] = dict(baseline=before, candidate=after, status=status)
 print(json.dumps(dict(tenfold_targets=targets, attempts=outputs, median_build_ratios=ratios,
-                      reviewed_scope_passed=passed), indent=2))
+                      scroll_audit_contract=audit_contract, reviewed_scope_passed=passed), indent=2))
 raise SystemExit(0 if passed else 1)
