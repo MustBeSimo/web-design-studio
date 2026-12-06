@@ -36,6 +36,9 @@ fail, including missing media. Only an intentionally aborted media request
 (`ERR_ABORTED`, common during seeking) is advisory. Verify codecs in branded Chrome.
 A web font that has not finished loading after 10 s does not fail the run: the shot
 is captured without waiting for it and reported as a `fonts` advisory.
+A page that declares no icon makes the browser request `/favicon.ico` on its own; a 404
+there is reported as a `favicon` advisory, not a runtime error. An icon the page declares
+is an authored asset, so a missing one still fails.
 
 The sweep compares viewport frames up to about three seconds per stop. A blank
 stop gets the full reveal window. Each entry in `proof.json` records a copy

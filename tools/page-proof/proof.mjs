@@ -171,7 +171,20 @@ const push = (kind, text) => {
   if (errors.some(e => e.kind === entry.kind && e.text === entry.text)) return;
   errors.push(entry);
 };
-page.on('console', (m) => { if (m.type() === 'error') push('console', m.text()); });
+// Chrome fetches /favicon.ico for a page that declares no icon, outside the page's own
+// requests. A 404 there (any single-file page on a static server) is not a runtime error,
+// but an icon the page declares is an authored asset: decide once the document is known.
+let faviconFailure = null;
+page.on('console', (m) => {
+  if (m.type() !== 'error') return;
+  let source = '';
+  try { source = new URL(m.location().url).pathname; } catch {}
+  if (source === '/favicon.ico' && /^Failed to load resource/.test(m.text())) {
+    faviconFailure = m.text();
+    return;
+  }
+  push('console', m.text());
+});
 page.on('pageerror', (e) => push('pageerror', e.message));
 page.on('requestfailed', (r) => {
   const errorText=r.failure()?.errorText ?? '';
@@ -397,7 +410,13 @@ try {
 } catch (e) {
   push('navigation', e.message);
 }
-const hard = errors.filter((e) => !['media','disabled-script','reduced-motion','story-copy','sweep-incomplete','fonts'].includes(e.kind));
+if (faviconFailure) {
+  const declared = await page.evaluate(() => [...document.querySelectorAll('link[rel~="icon" i]')]
+    .some(link => new URL(link.href, location.href).pathname === '/favicon.ico')).catch(() => false);
+  if (declared) push('console', `declared icon /favicon.ico: ${faviconFailure}`);
+  else push('favicon', 'no icon declared, and the browser\'s automatic /favicon.ico request failed');
+}
+const hard = errors.filter((e) => !['media','disabled-script','reduced-motion','story-copy','sweep-incomplete','fonts','favicon'].includes(e.kind));
 const verdict = hard.length === 0 ? 'CLEAN' : 'ERRORS';
 const report = { url, viewport: `${VW}x${VH}`, reducedMotion: REDUCED, mobile: MOBILE,
   javaScript: !NO_JS, verdict, errors, shots, ...(sweepSamples ? {sweep:sweepSamples} : {}), ...(fps ? { fps } : {}) };
@@ -405,7 +424,7 @@ fs.writeFileSync(path.join(OUT, 'proof.json'), JSON.stringify(report, null, 2));
 
 console.log(`\npage-proof: ${verdict} — ${hard.length} runtime error(s), ${errors.length - hard.length} advisories, ${shots.length} shot(s)`);
 for (const e of hard.slice(0, 10)) console.log(`  [${e.kind}] ${e.text}`);
-for (const finding of errors.filter(e => ['story-copy', 'sweep-incomplete', 'fonts'].includes(e.kind))) console.log(`  [${finding.kind}] ${finding.text}`);
+for (const finding of errors.filter(e => ['story-copy', 'sweep-incomplete', 'fonts', 'favicon'].includes(e.kind))) console.log(`  [${finding.kind}] ${finding.text}`);
 console.log(`report → ${path.join(OUT, 'proof.json')}`);
 await browser.close();
 process.exit(hard.length ? 1 : 0);
