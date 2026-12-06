@@ -538,6 +538,42 @@
       "query": "As visitors scroll, pull the camera back from the watch dial to reveal the whole watch",
       "should_trigger": true,
       "route": "cinematic-scroll"
+    },
+    {
+      "skill": "cinematic-scroll",
+      "query": "Keep the Add to cart button stuck to the bottom of the screen on mobile product pages",
+      "should_trigger": false,
+      "route": "none"
+    },
+    {
+      "skill": "cinematic-scroll",
+      "query": "Add scroll snapping to the horizontal pricing cards on mobile",
+      "should_trigger": false,
+      "route": "none"
+    },
+    {
+      "skill": "cinematic-scroll",
+      "query": "Build an image slider for the product photos with dots and swipe support",
+      "should_trigger": false,
+      "route": "none"
+    },
+    {
+      "skill": "cinematic-scroll",
+      "query": "Rotate the hero banner between three promotions every five seconds",
+      "should_trigger": false,
+      "route": "none"
+    },
+    {
+      "skill": "cinematic-scroll",
+      "query": "Pin the hero while three product benefits slide in one after another as you scroll",
+      "should_trigger": true,
+      "route": "cinematic-scroll"
+    },
+    {
+      "skill": "cinematic-scroll",
+      "query": "Snap the story into full-screen chapters, each with its own image transition as you scroll",
+      "should_trigger": true,
+      "route": "cinematic-scroll"
     }
   ]
 }
