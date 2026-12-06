@@ -54,9 +54,10 @@ content and the requested scope intact.
 ## Establish the inputs
 
 Read the project brief, existing page, supplied copy and available proof. Identify
-one audience, one offer and one primary action. Competing actions above the fold
-are a defect: choose the intended next step and explain where secondary navigation
-belongs without removing necessary access or legal information.
+one audience, one offer and one primary action. Competing actions of equal weight
+above the fold are a defect: choose the intended next step and explain where
+secondary navigation belongs without removing necessary access or legal
+information.
 
 Ask only for missing information, in one batch. Prioritise the intended action,
 traffic source, offer details and evidence that would change the message. Continue
@@ -120,6 +121,8 @@ orders for different traffic. Do not bury a decisive condition in an FAQ.
 Use an existing trial, cancellation term, guarantee or other documented commitment
 only when the source documents it. Preserve its conditions. Record missing
 evidence in the decision note and describe the supplied service in visitor copy.
+For a free or open-source tool, the deciding terms are its licence, cost, what
+installing changes, data it sends and how to remove it.
 
 ## Choose the page shape
 
@@ -172,6 +175,5 @@ unresolved claims using only the brief and supplied assets? Repair any ambiguity
 Return the brief's location, the chosen page shape and any unresolved facts.
 The deliverable is the story brief, handed to `cinematic-scroll` for design and
 motion if that skill is installed and implementation is requested. Otherwise,
-leave a complete brief that another builder can use. Strategy first, then design,
-then motion. The brief does not authorise publication, invented proof or a claim
-of improved conversion.
+leave a complete brief that another builder can use. The brief does not authorise
+publication, invented proof or a claim of improved conversion.
