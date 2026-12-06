@@ -73,3 +73,14 @@ us what to fix first", which the cinematic-scroll description invites through
 "scroll audits", and which the development set deliberately labels as a
 cinematic-scroll positive for installs without scroll-audit. Keep the holdout
 set out of description tuning; add new cases rather than editing failed ones.
+
+### Collection routing
+
+Add `--collection` to either routing command to send all three installed names
+and descriptions with each request. The judge chooses one skill or `none`.
+Within the selected file, a positive row supplies the expected skill for all
+rows with that exact query. Without a matching positive, a negative expects
+`none`. Conflicting positive skills are rejected. Each input row gets one
+call and one receipt. Rows in the 3×4 table are expected skills, columns are
+predicted outcomes. A separate expected-none line accounts for every negative
+with no matching positive, including those that plausibly fit a different skill.
