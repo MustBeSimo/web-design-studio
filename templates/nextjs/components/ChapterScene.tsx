@@ -7,12 +7,11 @@ import {
   useScroll,
   useTransform,
   useSpring,
-  useReducedMotion as useFMReducedMotion,
   type Variants,
 } from 'framer-motion';
 import { ScrollChoreography, ScrollLayer } from 'choreo-3d';
 import type { EditionChapter } from '@/lib/editions-manifest';
-import { useIsMobile } from '@/lib/use-device';
+import { useIsMobile, useMediaQuery } from '@/lib/use-device';
 import { ChapterDemoVisual } from './ChapterDemoVisual';
 
 /**
@@ -54,10 +53,10 @@ function ChapterSceneImpl({
   primary?: boolean;
 }) {
   const isMobile = useIsMobile();
-  const reduced = useFMReducedMotion() ?? false;
+  const reduced = useMediaQuery('(prefers-reduced-motion: reduce)');
 
   if (isMobile || reduced) {
-    return <MobileChapter chapter={chapter} eager={eager} primary={primary} />;
+    return <MobileChapter reduced={reduced} chapter={chapter} eager={eager} primary={primary} />;
   }
   return <DesktopChapter chapter={chapter} eager={eager} primary={primary} />;
 }
@@ -195,10 +194,9 @@ function DesktopChapter({ chapter, eager, primary }: { chapter: EditionChapter; 
 // iOS Safari reports `animation-timeline` support but doesn't drive native
 // scroll-driven animations, so all motion here is JS-driven via framer-motion.
 
-function MobileChapter({ chapter, eager, primary }: { chapter: EditionChapter; eager: boolean; primary: boolean }) {
+function MobileChapter({ chapter, eager, primary, reduced }: { chapter: EditionChapter; eager: boolean; primary: boolean; reduced: boolean }) {
   const Title = primary ? motion.h1 : motion.h2;
   const ref = React.useRef<HTMLElement>(null);
-  const reduced = useFMReducedMotion() ?? false;
 
   // Lerped vertical image parallax — drifts as the section crosses the viewport.
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end start'] });
