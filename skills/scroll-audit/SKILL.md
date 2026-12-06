@@ -98,7 +98,9 @@ Use the [report template](references/report-template.md). Put critical issues
 first, with the affected chapter, evidence, practical repair and estimated effort.
 Distinguish measured results from rubric judgments and projected improvements.
 Do not invent timings, source filenames or before/after scores. Record unavailable
-checks explicitly. Write in the user's requested output directory.
+checks explicitly. Write in the user's requested output directory. When this
+repository's toolkit is present, run `node tools/check-audit-report.mjs
+remediation-plan.md` and fix every inconsistency it reports before presenting.
 
 See the [fictional remediation plan](references/example-remediation-plan.md) for a completed example with a deduction ledger and unavailable checks.
 
