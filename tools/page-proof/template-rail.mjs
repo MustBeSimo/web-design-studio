@@ -22,6 +22,15 @@ try {
       const box = await rail.boundingBox();
       assert.ok(box && box.width > 0, 'desktop chapter rail must be visible');
       const ids = await rail.getByRole('link').evaluateAll(links => links.map(link => link.hash));
+      // Each rail row is numeral then label: the numeral must end before its label starts.
+      const collisions = await rail.getByRole('link').evaluateAll(links => links.flatMap(link => {
+        const [numeral, label] = link.children;
+        if (!numeral || !label) return [];
+        const extent = el => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); };
+        const end = extent(numeral).right, start = extent(label).left;
+        return end > start ? [`${numeral.textContent} ends at ${end}, label starts at ${start}`] : [];
+      }));
+      assert.deepEqual(collisions, [], `${width}px ${profile}: rail numerals overlap their labels`);
       assert.ok(ids.length > 0, 'chapter rail must link to headings');
       for (const id of ids) {
         const title = page.locator(id).locator('h1, h2');
