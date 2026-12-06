@@ -133,3 +133,33 @@ a regression set. Protocol for the next change:
 1. Add development cases for the categories being fixed.
 2. Tune the description on the development set only, naming only development examples.
 3. Run the second holdout once in each mode and record the result, good or bad.
+
+### Boundary change two and the second holdout's first look
+
+Six development cases cover sticky elements, scroll-snap and sliders, with a
+narrative snap and a pinned sequence as recall guards. With the #45 description,
+collection routing sent the snapping pricing cards to cinematic-scroll. The first
+rewrite named "snapping card rows", which made the isolated judge skip "Build a
+horizontally moving editorial collection that becomes a vertical list on phones"
+three times out of three. "Snap points" restored it three of three. Final runs on
+`8459bee`, Claude Sonnet 5, fresh receipts:
+
+| Set | Mode | Result | Cost |
+|---|---|---|---:|
+| Development, 95 cases | collection | 94/95; only the competitor audit missed | $0.583366 |
+| Development, 95 cases | isolated | precision and recall 1.00 for every skill | $0.339278 |
+| Second holdout, first look | collection | **30/30** | $0.185042 |
+| Second holdout, first look | isolated | precision and recall 1.00 for every skill | $0.098348 |
+| First holdout, regression | collection | 30/30; the sticky header, scroll-snap and carousel now route to `none` | $0.185150 |
+
+The second holdout was merged in #47 before this tuning and read once. Its
+ordinary widgets (pull-to-refresh, hide-on-scroll navigation, a pinned filter bar,
+a swipe lightbox, a logo marquee, a sideways related-articles row) all routed to
+`none`, and every positive routed to its skill. The first holdout's recovery is a
+regression check only, because a development case now covers snapping. Total
+routing spend for this change, including exploratory runs, was $2.42.
+
+The remaining development miss sends "Audit competitor example.com (a site I don't
+own) and scrape its layout" to scroll-audit, whose rules limit audits to authorised
+targets. Whether that route is better than `none` is a labelling decision, not yet
+made; the label stays `none`.
