@@ -30,7 +30,9 @@
  *                               motion still running is reported as an advisory
  *                               `reduced-motion` finding: infinite animations,
  *                               transform/opacity changes, a requestAnimationFrame
- *                               loop or playing video.
+ *                               loop that changes pixels, playing video or other
+ *                               pixel change; then content whose transform follows
+ *                               a scroll step. Fixed-position chrome is ignored.
  *
  * Exit code: 0 = ran clean · 1 = runtime errors found · 2 = could not run.
  * Report: <out>/proof.json  { url, errors[], shots[], verdict }.
@@ -177,8 +179,14 @@ function motionSnapshot(transformsOnly) {
     return ids.get(el);
   };
   const elements = [...document.querySelectorAll('body *')];
+  // Inside fixed-position chrome (progress bars, chapter rails, custom scrollbars), a transform
+  // that follows scroll reports position rather than decorating content. Parents precede
+  // children in document order, so one pass resolves fixed ancestry.
+  const inFixed = new Map();
+  for (const el of elements) inFixed.set(el, getComputedStyle(el).position === 'fixed' || inFixed.get(el.parentElement) === true);
   return {
     ids: elements.map(idOf),
+    fixed: elements.map((el) => inFixed.get(el)),
     names: elements.map(name),
     values: elements.map((el) => {
       const style = getComputedStyle(el);
@@ -194,9 +202,9 @@ function motionSnapshot(transformsOnly) {
   };
 }
 // Elements present in both snapshots whose value changed; added or removed elements are ignored.
-function changedBetween(a, b) {
+function changedBetween(a, b, { skipFixed = false } = {}) {
   const before = new Map(a.ids.map((id, i) => [id, a.values[i]]));
-  return b.ids.flatMap((id, i) => (before.has(id) && before.get(id) !== b.values[i] ? [b.names[i]] : []));
+  return b.ids.flatMap((id, i) => (before.has(id) && before.get(id) !== b.values[i] && !(skipFixed && b.fixed[i]) ? [b.names[i]] : []));
 }
 
 // Reduced motion removes parallax, smoothing, autoplay and continuous loops. With the page
@@ -205,9 +213,14 @@ function changedBetween(a, b) {
 // a finding is evidence for review, not a failed run.
 async function idleMotion() {
   const before = await page.evaluate(motionSnapshot, false);
+  const firstFrame = await page.screenshot();
   await page.waitForTimeout(IDLE_MS);
+  const lastFrame = await page.screenshot();
   const after = await page.evaluate(motionSnapshot, false);
-  return { infinite: before.infinite, changed: changedBetween(before, after), raf: after.raf - before.raf, videos: after.videos };
+  // Libraries such as ScrollTrigger keep a no-op frame loop alive; only a loop that changes
+  // pixels is motion. Pixel change also catches canvas, WebGL and animated images.
+  return { infinite: before.infinite, changed: changedBetween(before, after), raf: after.raf - before.raf,
+    videos: after.videos, visible: !firstFrame.equals(lastFrame) };
 }
 
 // Under reduced motion a scroll step should move content, not transform it: report
@@ -224,7 +237,7 @@ async function scrollMotion(step) {
   const after = await page.evaluate(motionSnapshot, true);
   await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), start);
   await page.waitForTimeout(300);
-  return changedBetween(before, after);
+  return changedBetween(before, after, { skipFixed: true });
 }
 const motionSeen = new Set();
 const pushMotion = (fraction, message) => {
@@ -284,8 +297,10 @@ try {
       const motion = await idleMotion();
       for (const item of motion.infinite) pushMotion(f, `${item} still running under reduced motion`);
       if (motion.changed.length) pushMotion(f, `${motion.changed.length} element(s) changed while idle: ${motion.changed.slice(0, 3).join(', ')}`);
-      if (motion.raf >= 10) pushMotion(f, `requestAnimationFrame callbacks ran in ${motion.raf} distinct frames in ${IDLE_MS} ms while idle (continuous loop)`);
+      if (motion.raf >= 10 && motion.visible) pushMotion(f, `requestAnimationFrame callbacks ran in ${motion.raf} distinct frames in ${IDLE_MS} ms while pixels changed (continuous loop)`);
       for (const video of motion.videos) pushMotion(f, `video playing under reduced motion: ${video}`);
+      const explained = motion.infinite.length || motion.changed.length || motion.videos.length || motion.raf >= 10;
+      if (motion.visible && !explained) pushMotion(f, 'pixels changed while idle (animated image, SVG or canvas)');
     }
     if (args.includes('--check-layout')) {
       const findings = await page.evaluate(inspectLayout, { checkHeadings: NO_JS || REDUCED });
