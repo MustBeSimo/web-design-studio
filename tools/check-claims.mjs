@@ -19,18 +19,19 @@ const UNITS = [
   'minutes', 'minute', 'mins', 'min', 'seconds', 'second', 'secs', 'sec', 'hours', 'hour', 'hrs', 'hr',
   'days', 'day', 'weeks', 'week', 'months', 'month', 'years', 'year', 'yrs', 'ms', 'fps',
   'users', 'customers', 'teams', 'people', 'members', 'countries', 'cities', 'stars', 'reviews',
-  'downloads', 'installs', 'times', 'km/h', 'mph', 'km', 'kg', 'mm', 'cm', 'ml', 'gb', 'tb', 'mb',
+  'downloads', 'installs', 'times', 'km/h', 'mph', 'km', 'kg', 'mm', 'cm', 'ml', 'gb', 'tb', 'mb', 'GB', 'TB', 'MB',
   'sq ft', 'm²', '°c', '°f', 'bn', 'k', 'x', 'm', 'g', 'l',
 ].map((unit) => unit.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')).join('|');
 
 // An attributed name: capitalised words on one line, stopping before a word that starts a sentence.
 const NAME = String.raw`[A-Z][\w.'’-]*(?:[ \t ]+(?![A-Z][\w.'’-]*\s+[a-z])[A-Z][\w.'’-]*){0,3}`;
+const QUANTITY = String.raw`\b(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?`;
 const PATTERN = new RegExp([
   String.raw`(?<currency>[$€£¥]\s?\d[\d,]*(?:\.\d+)?(?:\s?(?:[kKmM]|[bB][nN]|[tT]housand|[mM]illion|[bB]illion)\b)?)`,
-  // A number followed by a unit is a measure even when it has thousands separators.
-  String.raw`(?<measure>\b(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?\s?(?:${UNITS})(?![\w²°]))`,
+  // Match the unit or percent sign before considering a bare count.
+  String.raw`(?<measure>${QUANTITY}\s?(?:${UNITS})(?![\w²°]))`,
+  String.raw`(?<percent>${QUANTITY}\s?%)`,
   String.raw`(?<count>\b\d{1,3}(?:,\d{3})+(?:\.\d+)?\b|\b\d{5,}(?:\.\d+)?\b)`,
-  String.raw`(?<percent>\b\d+(?:\.\d+)?\s?%)`,
   String.raw`(?<year>\b(?:1[5-9]\d\d|20\d\d)\b)`,
   String.raw`(?<attribution>[“"][^”"]{12,}[”"]\s*[—–]\s*${NAME})`,
 ].join('|'), 'g');
@@ -126,7 +127,7 @@ export function unsourcedSpecifics(text, sources) {
     return { match, kind, value };
   });
   // A run of three or more same-unit measures with no words between them is a scale, not a claim.
-  const unit = (m) => m.kind === 'measure' && m.value.replace(/^[\d.]+\s?/, '').toLowerCase();
+  const unit = (m) => m.kind === 'measure' && m.value.replace(/^[\d,.]+\s?/, '').toLowerCase();
   const ticks = new Set();
   for (let start = 0; start < matches.length;) {
     let end = start;
