@@ -61,7 +61,11 @@ A complete scene has:
 - a permanent poster or equivalent static composition;
 - disposal of created GPU resources;
 - visibility gating for off-screen work;
-- reduced-motion behavior that removes automatic camera travel and loops.
+- reduced-motion behavior that removes automatic camera travel and loops, and
+  holds a still idle frame: drop effects that change every frame (film grain or
+  noise passes, shader time uniforms, idle particle drift), remove scroll
+  damping, and render on demand (React Three Fiber `frameloop="demand"`) so
+  nothing repaints until input changes the view.
 
 Virtual or augmented reality starts only after an explicit visitor action and must
 have a conventional page fallback.
@@ -90,6 +94,10 @@ Verify the poster before renderer initialization and after a simulated failure.
 Exercise resize, restored scroll position, context recovery, page visibility, and
 cleanup. Use a real device for performance claims; software rendering can prove
 layout and error handling but not GPU speed.
+
+Under emulated reduced motion, wait for a frame drawn to the visible canvas
+(the poster alone proves nothing), let the scene settle, then compare two
+idle screenshots a second apart at the same scroll position. They must match.
 
 Block both the viewer module and model URL. Each failure must expose the poster,
 all supplied copy/actions outside replaceable loader UI, and the project's explicit
