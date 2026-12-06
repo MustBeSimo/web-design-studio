@@ -36,6 +36,20 @@ test('an attributed quotation needs its full name and its words in a source', ()
   assert.deepEqual(unsourcedSpecifics(page, ['Approved quote: "This changed how our week runs." Alice Jones, ops lead.']), []);
 });
 
+test('currency keeps its magnitude and a measure keeps its unit', () => {
+  assert.deepEqual(tokens(unsourcedSpecifics('Raised $29m.', ['Raised $29.'])), ['currency:$29m']);
+  assert.deepEqual(unsourcedSpecifics('Raised $29m.', ['We raised $29 million.']), []);
+  assert.deepEqual(tokens(unsourcedSpecifics('Ships in 14 days.', ['Weighs 14 kg.'])), ['measure:14 days']);
+  assert.deepEqual(unsourcedSpecifics('Ships in 14 days, set up in 3 hrs.', ['Delivery: 14 days. Setup: 3 hours.']), []);
+});
+
+test('a quotation must match its speaker as a pair', () => {
+  const source = 'Approved quote from Bob Smith: "It changed our workflow." Project lead: Alice Jones.';
+  assert.deepEqual(tokens(unsourcedSpecifics('“It changed our workflow.” — Alice Jones', [source])), ['attribution:Alice Jones']);
+  assert.deepEqual(unsourcedSpecifics('“It changed our workflow.” — Bob Smith', [source]), []);
+  assert.deepEqual(unsourcedSpecifics('“Between two tides, nothing is late.” — A.H.', ['A.H. wrote: "Between two tides, nothing is late."']), []);
+});
+
 test('flags a bare large number such as a coordinate', () => {
   assert.deepEqual(tokens(unsourcedSpecifics('Station at 187654 east.', [])), ['count:187654']);
 });

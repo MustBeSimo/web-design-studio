@@ -26,7 +26,7 @@ const UNITS = [
 // An attributed name: capitalised words on one line, stopping before a word that starts a sentence.
 const NAME = String.raw`[A-Z][\w.'’-]*(?:[ \t ]+(?![A-Z][\w.'’-]*\s+[a-z])[A-Z][\w.'’-]*){0,3}`;
 const PATTERN = new RegExp([
-  String.raw`(?<currency>[$€£¥]\s?\d[\d,]*(?:\.\d+)?(?:\s?(?:k|m|bn)\b)?)`,
+  String.raw`(?<currency>[$€£¥]\s?\d[\d,]*(?:\.\d+)?(?:\s?(?:k|m|bn|thousand|million|billion)\b)?)`,
   String.raw`(?<count>\b\d{1,3}(?:,\d{3})+(?:\.\d+)?\b|\b\d{5,}(?:\.\d+)?\b)`,
   String.raw`(?<percent>\b\d+(?:\.\d+)?\s?%)`,
   String.raw`(?<measure>\b\d+(?:\.\d+)?\s?(?:${UNITS})(?![\w²°]))`,
@@ -51,31 +51,61 @@ export function visibleText(html) {
 
 const canonical = (digits) => String(parseFloat(digits.replace(/,/g, '')));
 const words = (text) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const MAGNITUDE = { k: 'k', thousand: 'k', m: 'm', million: 'm', bn: 'bn', billion: 'bn' };
+const UNIT_ALIASES = { hrs: 'hour', hr: 'hour', hours: 'hour', mins: 'min', minute: 'min', minutes: 'min',
+  secs: 'sec', second: 'sec', seconds: 'sec', yrs: 'year', years: 'year', days: 'day', weeks: 'week', months: 'month' };
+const unitKey = (unit) => {
+  const u = unit.trim().toLowerCase().replace(/\s+/g, ' ');
+  return UNIT_ALIASES[u] ?? (/^[a-z]{4,}s$/.test(u) ? u.slice(0, -1) : u);
+};
+const UNIT_AFTER = new RegExp(String.raw`^\s?(${UNITS})(?![\w²°])`, 'i');
+const MAGNITUDE_AFTER = /^\s?(k|m|bn|thousand|million|billion)\b/i;
+const SENTENCE_BREAK = /[.!?]\s+(?=[A-Z“"])|\n/g;
 
-/** Whole numbers in the sources, with the currency and percent forms they appear in. */
+/** Whole numbers in the sources, with the currency, percent and unit forms they appear in. */
 function sourceIndex(sources) {
   const text = sources.join('\n');
-  const index = { numbers: new Set(), money: new Set(), percents: new Set(), words: ` ${words(text)} ` };
+  const index = { text, numbers: new Set(), money: new Set(), percents: new Set(), measures: new Set() };
   for (const match of text.matchAll(/(?<![\d.,])\d[\d,]*(?:\.\d+)?(?!\d)/g)) {
     const value = canonical(match[0]);
+    const after = text.slice(match.index + match[0].length, match.index + match[0].length + 12);
     index.numbers.add(value);
     const symbol = text.slice(Math.max(0, match.index - 2), match.index).match(/([$€£¥])\s?$/)?.[1];
-    if (symbol) index.money.add(symbol + value);
-    if (/^\s?(?:%|per ?cent)/i.test(text.slice(match.index + match[0].length, match.index + match[0].length + 9))) index.percents.add(value);
+    if (symbol) index.money.add(symbol + value + (MAGNITUDE[after.match(MAGNITUDE_AFTER)?.[1].toLowerCase()] ?? ''));
+    if (/^\s?(?:%|per ?cent)/i.test(after)) index.percents.add(value);
+    const unit = after.match(UNIT_AFTER)?.[1];
+    if (unit) index.measures.add(`${value}|${unitKey(unit)}`);
   }
   return index;
 }
 
+/** True when a source quotes these words and credits them to this speaker, before or right after the quotation. */
+function quoteCredited(text, quote, name) {
+  const said = ` ${words(quote)} `;
+  const who = ` ${words(name)} `;
+  for (const match of text.matchAll(/[“"]([^”"]+)[”"]/g)) {
+    if (!` ${words(match[1])} `.includes(said)) continue;
+    const before = text.slice(0, match.index);
+    const start = Math.max(0, ...[...before.matchAll(SENTENCE_BREAK)].map((b) => b.index + b[0].length));
+    if (` ${words(before.slice(start))} `.includes(who)) return true;
+    const lead = text.slice(match.index + match[0].length)
+      .match(/^\s*[,;:]?\s*(?:[—–-]\s*)?(?:(?:said|says|wrote)\s+)?([^\n.,;:()]*)/i)?.[1] ?? '';
+    if (` ${words(lead)} `.startsWith(who)) return true;
+  }
+  return false;
+}
+
 function sourced(kind, value, index) {
   if (kind === 'attribution') {
-    // The full name and the quotation's own words must both be supplied.
     const quote = value.match(/[“"]([^”"]+)[”"]/)[1];
     const name = value.slice(value.search(/[—–]\s*\S/) + 1);
-    return index.words.includes(` ${words(name)} `) && index.words.includes(` ${words(quote)} `);
+    return quoteCredited(index.text, quote, name);
   }
   const digits = value.match(/\d[\d,]*(?:\.\d+)?/)[0];
-  if (kind === 'currency') return index.money.has(value.trim()[0] + canonical(digits));
+  const rest = value.slice(value.indexOf(digits) + digits.length);
+  if (kind === 'currency') return index.money.has(value.trim()[0] + canonical(digits) + (MAGNITUDE[rest.match(MAGNITUDE_AFTER)?.[1].toLowerCase()] ?? ''));
   if (kind === 'percent') return index.percents.has(canonical(digits));
+  if (kind === 'measure') return index.measures.has(`${canonical(digits)}|${unitKey(rest)}`);
   return index.numbers.has(canonical(digits));
 }
 
