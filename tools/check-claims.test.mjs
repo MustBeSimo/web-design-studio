@@ -101,3 +101,20 @@ test('the CLI exits 0 when clean, 1 with findings and 2 on bad usage', (t) => {
   // A source that cannot be read is invalid usage, never a list of findings.
   assert.equal(run(join(dir, 'page.html'), '--source', dir).status, 2);
 });
+
+test('large percentages require percentage evidence, including grouped and decimal forms', () => {
+  for (const token of ['12,000%', '12000.5%']) {
+    assert.deepEqual(tokens(unsourcedSpecifics(token, ['12,000 visitors and 12000.5 kg'])), ['percent:' + token]);
+    assert.deepEqual(unsourcedSpecifics(token, ['12,000 percent and 12,000.5%']), []);
+  }
+});
+
+test('sources match established uppercase storage units on the page', () => {
+  assert.deepEqual(tokens(unsourcedSpecifics('Includes 20 GB.', ['20 hours'])), ['measure:20 GB']);
+  assert.deepEqual(unsourcedSpecifics('Includes 20 GB.', ['Includes 20 gb.']), []);
+});
+
+test('scale ticks with grouped values use the same unit throughout', () => {
+  assert.deepEqual(unsourcedSpecifics('Gauge: 1,000 m · 2,000 m · 3,000 m.', []), []);
+  assert.deepEqual(tokens(unsourcedSpecifics('Gauge: 1,000 m · 2,100 m · 3,200 m.', [])), []);
+});

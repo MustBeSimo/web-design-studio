@@ -55,7 +55,7 @@ its sign, a measurement its unit. A quotation counts as sourced only when a sour
 quotes the same words and credits them to the same full name, either as the nearest
 name before the quotation in its sentence or directly after it. Known limits: names
 are found by capitalisation; a supplied quotation without quotation marks is not
-matched; units in the page are matched case-sensitively; spelled-out numbers are not
+matched; units in the page are matched case-sensitively (MB, GB and TB also accept lowercase); spelled-out numbers are not
 read. Treat a clean result as the absence of these candidates, not proof of accuracy.
 
 `--min 0..100` sets the doctor threshold. `--browser <path>` chooses Chrome.
