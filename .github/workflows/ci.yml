@@ -96,6 +96,11 @@ jobs:
         with:
           node-version: 20
 
+      - name: Load sharp from a production-only template install
+        run: |
+          npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+          node -e "require('sharp')"
+
       - name: Install
         run: npm install --no-audit --no-fund
 
