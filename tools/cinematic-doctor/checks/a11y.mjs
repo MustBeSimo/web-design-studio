@@ -2,7 +2,7 @@
    checks/a11y.mjs — accessibility floor.
 
    Requires:
-     • a prefers-reduced-motion block — performance-budget §3 Tier 4 + guardrails
+     • a prefers-reduced-motion block on pages with motion — performance-budget §3 Tier 4 + guardrails
        §1.9 / §5.5: "Include a reduced-motion fallback for every scroll-driven
        effect." This is the single most load-bearing a11y rule for this skill;
      • alt attributes on every <img>;
@@ -12,16 +12,43 @@
 
 import { countMatches } from '../lib/doc.mjs';
 
+// Static evidence, using the doctor's comment-stripped styles and inline scripts.
+function hasMotion(doc) {
+  const inlineStyles = [...doc.markup.matchAll(/<[^>]+?\sstyle\s*=\s*(["'])(.*?)\1/gis)]
+    .map((match) => match[2]);
+  const css = [doc.cssText, ...inlineStyles].join('\n');
+  for (const [, property, value] of css.matchAll(/(?:^|[;{\n])\s*(animation(?:-name)?|transition(?:-property)?)\s*:\s*([^;}]+)/gi)) {
+    if (property.toLowerCase().startsWith('animation')) {
+      if (!/^\s*(?:none|initial|unset)(?:\s*!important)?\s*$/i.test(value)) return true;
+    } else {
+      // In shorthand, omitting the property means "all". Remove timing tokens
+      // before splitting the list so commas inside cubic-bezier() stay together.
+      const properties = value.replace(/(?:cubic-bezier|steps|linear)\([^)]*\)/gi, ' ')
+        .replace(/(?:^|(?<=[\s,]))(?:[\d.]+m?s|ease(?:-in-out|-in|-out)?|linear|step-start|step-end|normal|allow-discrete)(?=[\s,]|$)/gi, ' ')
+        .replace(/\s*!important\s*$/i, '').split(',');
+      if (properties.some((item) => /^(?:transform|translate|rotate|scale|opacity|all)?$/i.test(item.trim()))) return true;
+    }
+  }
+  if (/\bscroll-behavior\s*:\s*smooth\b/i.test(css)) return true;
+  const scrollOrAnimation = /\b(?:requestAnimationFrame|scrollTo|scrollBy|scrollIntoView|animate)\s*\(|\baddEventListener\s*\(\s*['"]scroll['"]|\bonscroll\s*=/i;
+  const library = /\b(?:gsap|ScrollTrigger|Lenis|animejs|framer-motion|motion-one|lottie(?:-web)?)\b|\b(?:from|import)\s*['"]motion(?:\/[^'"]*)?['"]/i;
+  const scriptSources = [...doc.markup.matchAll(/<script\b[^>]*?\ssrc\s*=\s*["']([^"']+)/gi)];
+  return scrollOrAnimation.test(doc.jsText) || library.test(doc.jsText) ||
+    scriptSources.some(([, src]) => (library.test(src) || /(?:^|\/)motion(?:\.min)?\.[cm]?js(?:[?#]|$)/i.test(src)));
+}
+
 export function analyze(doc) {
   const findings = [];
   let score = 100;
 
   // ── 1. prefers-reduced-motion block (heaviest weight) ─────────────────
-  const prmCss = /@media[^{]*prefers-reduced-motion\s*:\s*reduce/i;
-  const prmJs = /matchMedia\(\s*['"`]\(prefers-reduced-motion\s*:\s*reduce\)/i;
+  const prmCss = /@media[^{]*prefers-reduced-motion\s*:\s*(?:reduce|no-preference)\b/i;
+  const prmJs = /matchMedia\(\s*['"`]\(prefers-reduced-motion\s*:\s*(?:reduce|no-preference)\s*\)/i;
   const hasPrmCss = prmCss.test(doc.cssText);
   const hasPrmJs = prmJs.test(doc.jsText);
-  if (!hasPrmCss && !hasPrmJs) {
+  if (!hasPrmCss && !hasPrmJs && !hasMotion(doc)) {
+    findings.push({ level: 'info', msg: 'no motion detected in analyzed sources — reduced-motion check N/A' });
+  } else if (!hasPrmCss && !hasPrmJs) {
     score -= 35;
     findings.push({
       level: 'error',
