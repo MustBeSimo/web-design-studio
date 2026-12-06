@@ -120,7 +120,7 @@ function ChapterIndex({ activeId }: { activeId: string | null }) {
             <a
               key={chapter.id}
               href={`#${chapter.id}`}
-              className="grid min-h-[36px] grid-cols-[24px_1fr] items-baseline gap-2 font-mono text-[11px] uppercase tracking-[0.16em]"
+              className="grid min-h-[36px] grid-cols-[2.25rem_1fr] items-baseline gap-2 font-mono text-[11px] uppercase tracking-[0.16em]"
               aria-current={isActive ? 'true' : undefined}
             >
               <span className={isActive ? 'text-white' : 'text-white/35'}>{chapter.roman}</span>
