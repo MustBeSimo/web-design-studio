@@ -20,6 +20,8 @@ import { existsSync, readdirSync, readFileSync, statSync, realpathSync } from 'n
 import { basename, dirname, extname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { parse } from 'yaml';
+
 export const TEXT_EXTENSIONS = new Set(['.md', '.json', '.yaml', '.yml', '.toml', '.txt']);
 export const MAX_BYTES = 300_000;
 export const MAX_SKILL_MD_BYTES = 10_240;
@@ -36,42 +38,37 @@ function walk(dir, errors, base = dir) {
   });
 }
 
-function frontmatterOf(text) {
-  return text.match(/^---\n([\s\S]*?)\n---/u)?.[1] ?? '';
-}
+// Agent Skills field limits: https://agentskills.io/specification#frontmatter-required
+// The spec's reference validator normalizes names with NFKC and accepts Unicode alphanumerics.
+const NAME_PATTERN = /^[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*$/u;
+const DESCRIPTION_LIMIT = 1024;
 
-/** Read only the direct version child of the top-level metadata block. */
-function metadataVersion(frontmatter) {
-  const lines = frontmatter.split('\n');
-  const start = lines.findIndex((line) => /^metadata:[ \t]*(?:#.*)?$/.test(line));
-  if (start === -1) return undefined;
-  for (const line of lines.slice(start + 1)) {
-    if (!line.trim() || line.trimStart().startsWith('#')) continue;
-    if (/^\S/.test(line)) break;
-    const match = line.match(/^ {2}version:[ \t]*([^\n]+)$/);
-    if (match) return match[1].trim();
-  }
-  return undefined;
-}
-
-/**
- * @param {string} dir absolute path of one skill folder
- * @param {{version: string}} options
- * @returns {string[]} errors; empty when valid
- */
-export function validateSkillDir(dir, { version }) {
+function inspectSkill(dir, { version }) {
   const errors = [];
   const folder = basename(dir);
   const skillPath = join(dir, 'SKILL.md');
-  if (!existsSync(skillPath)) return ['SKILL.md is missing'];
+  if (!existsSync(skillPath)) return { errors: ['SKILL.md is missing'] };
 
-  const frontmatter = frontmatterOf(readFileSync(skillPath, 'utf8'));
-  const name = frontmatter.match(/^name:\s*([^\n]+)$/mu)?.[1]?.trim();
-  if (name !== folder) errors.push(`frontmatter name ${JSON.stringify(name)} must match folder ${folder}`);
-  if (!/^description:\s*\S+/mu.test(frontmatter)) errors.push('frontmatter description is required');
-  const found = metadataVersion(frontmatter);
+  const source = readFileSync(skillPath, 'utf8').match(/^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/u)?.[1];
+  let fields;
+  try {
+    fields = parse(source ?? '', { schema: 'failsafe' });
+  } catch (error) {
+    return { errors: [`invalid YAML frontmatter: ${error.message}`] };
+  }
+  const name = typeof fields?.name === 'string' ? fields.name.normalize('NFKC') : '';
+  if ([...name].length > 64 || name !== name.toLowerCase() || !NAME_PATTERN.test(name)) {
+    errors.push('frontmatter name must be 1–64 lowercase alphanumeric characters with optional single hyphens between groups');
+  }
+  if (name !== folder.normalize('NFKC')) errors.push(`frontmatter name ${JSON.stringify(name)} must match folder ${folder}`);
+  const description = fields?.description;
+  const descriptionLength = typeof description === 'string' ? [...description].length : 0;
+  if (!descriptionLength || !description.trim() || descriptionLength > DESCRIPTION_LIMIT) {
+    errors.push(`frontmatter description must be non-empty and at most ${DESCRIPTION_LIMIT} characters (found ${descriptionLength})`);
+  }
+  const found = fields?.metadata?.version;
   if (found !== version) errors.push(`frontmatter metadata.version ${JSON.stringify(found)} must match package.json ${version}`);
-  if (/^license:/mu.test(frontmatter)) errors.push('remove the license: frontmatter key (ClawHub assigns MIT-0; the repository LICENSE governs)');
+  if (fields && Object.hasOwn(fields, 'license')) errors.push('remove the license: frontmatter key (ClawHub assigns MIT-0; the repository LICENSE governs)');
   const entryBytes = statSync(skillPath).size;
   if (entryBytes > MAX_SKILL_MD_BYTES) errors.push(`SKILL.md is ${entryBytes} bytes; limit is ${MAX_SKILL_MD_BYTES} (move detail into references/)`);
 
@@ -111,36 +108,39 @@ export function validateSkillDir(dir, { version }) {
   for (const file of markdownLinks.keys()) {
     if (!reachable.has(file)) errors.push(`unreachable from SKILL.md: ${relative(dir, file)}`);
   }
-  return errors;
+  return { errors, descriptionLength, fileCount: files.length, bytes };
+}
+
+export function validateSkillDir(dir, options) {
+  return inspectSkill(dir, options).errors;
 }
 
 /**
  * @param {string} root repository root
  * @param {{version: string, forbidRootSkill?: boolean}} options
- * @returns {{skills: string[], errors: string[]}}
  */
 export function validateCollection(root, { version, forbidRootSkill = false }) {
   const errors = [];
   const skills = [];
+  const passed = [];
   if (forbidRootSkill && existsSync(join(root, 'SKILL.md'))) errors.push(ROOT_SKILL_ERROR);
   const skillsDir = join(root, 'skills');
   const entries = existsSync(skillsDir) ? readdirSync(skillsDir, { withFileTypes: true }) : [];
   for (const entry of entries.filter((e) => e.isDirectory()).sort((a, b) => a.name.localeCompare(b.name))) {
     skills.push(entry.name);
-    for (const error of validateSkillDir(join(skillsDir, entry.name), { version })) errors.push(`${entry.name}: ${error}`);
+    const report = inspectSkill(join(skillsDir, entry.name), { version });
+    for (const error of report.errors) errors.push(`${entry.name}: ${error}`);
+    if (!report.errors.length) passed.push({ name: entry.name, ...report });
   }
-  return { skills, errors };
+  return { skills, passed, errors };
 }
 
 function main(argv) {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
   const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
-  const { skills, errors } = validateCollection(root, { version, forbidRootSkill: argv.includes('--forbid-root-skill') });
-  for (const name of skills) {
-    if (errors.some((error) => error.startsWith(`${name}: `))) continue;
-    const files = walk(join(root, 'skills', name), []);
-    const bytes = files.reduce((sum, file) => sum + statSync(file).size, 0);
-    console.log(`PASS ${name}: ${files.length} text files, ${(bytes / 1024).toFixed(1)} KiB, version ${version}`);
+  const { passed, errors } = validateCollection(root, { version, forbidRootSkill: argv.includes('--forbid-root-skill') });
+  for (const { name, fileCount, bytes, descriptionLength } of passed) {
+    console.log(`PASS ${name}: ${fileCount} text files, ${(bytes / 1024).toFixed(1)} KiB, version ${version}, description ${descriptionLength}/${DESCRIPTION_LIMIT} chars`);
   }
   if (errors.length) {
     console.error(`FAIL skills\n- ${errors.join('\n- ')}`);

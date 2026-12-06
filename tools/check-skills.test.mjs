@@ -108,5 +108,31 @@ test('runs the skill checker through a bin symlink', (t) => {
   symlinkSync(fileURLToPath(new URL('./check-skills.mjs', import.meta.url)), entry);
   const result = spawnSync(process.execPath, [entry, '--forbid-root-skill'], { encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /PASS cinematic-scroll/);
+  for (const line of result.stdout.trim().split('\n')) assert.match(line, /^PASS .*description [1-9]\d*\/1024 chars/);
+});
+
+test('name follows the skill identifier grammar and 64-character limit', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'skills-spec-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  for (const name of ['a', 'a1-b2', '設計-2', '𐐨'.repeat(63) + 'a', 'a'.repeat(64)]) {
+    assert.deepEqual(validateSkillDir(skill(root, name), { version: '3.0.0' }), []);
+  }
+  for (const name of ['A1', 'a_b', '-a', 'b-', 'a--b', 'a'.repeat(65)]) {
+    assert.match(validateSkillDir(skill(root, name), { version: '3.0.0' }).join(' '), /frontmatter name/, name);
+  }
+});
+
+test('description checks the decoded YAML string in Unicode characters', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'skills-spec-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const dir = skill(root, 'desc');
+  const validate = (value) => {
+    writeFileSync(join(dir, 'SKILL.md'), fm('desc').replace('Does a thing.', value));
+    return validateSkillDir(dir, { version: '3.0.0' });
+  };
+  assert.deepEqual(validate('"🚀' + 'a'.repeat(1023) + '" # comment'), []);
+  assert.deepEqual(validate('>-\n  First line\n  second line'), []);
+  for (const value of ['', '"   "', '# only a comment', 'a'.repeat(1025), '>-\n  ' + 'a'.repeat(1025)]) {
+    assert.match(validate(value).join(' '), /frontmatter description/);
+  }
 });

@@ -99,6 +99,7 @@
   },
   "devDependencies": {
     "esbuild": "0.28.2",
-    "playwright-core": "1.60.0"
+    "playwright-core": "1.60.0",
+    "yaml": "2.9.1"
   }
 }
