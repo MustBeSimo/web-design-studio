@@ -45,8 +45,9 @@ Prefer supplied assets and installed packages. Do not publish, deploy, install
 packages, or send project content to a service unless that action is within the
 user's request.
 
-Keep the first pass lean: project instructions -> brief/assets -> catalog -> one
-recipe -> build. The recipes are self-contained. Do not explore optional references
+Keep the first pass lean: project instructions -> brief/assets -> one recipe ->
+build. Open the catalog only for a named effect, as above. The recipes are
+self-contained. Do not explore optional references
 or create process documents before a concrete gap requires them. Spend iteration on
 the rendered output, not on accumulating context.
 

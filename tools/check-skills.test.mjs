@@ -49,6 +49,15 @@ test('rejects a license key and an oversized folder', () => {
   assert.ok(errors.some((e) => /300,?000|bytes/.test(e)));
 });
 
+test('rejects a SKILL.md over the entry-file budget', () => {
+  const root = mkdtempSync(join(tmpdir(), 'skills-'));
+  const dir = skill(root, 'wordy');
+  writeFileSync(join(dir, 'SKILL.md'), fm('wordy') + 'x'.repeat(10_240));
+  const errors = validateSkillDir(dir, { version: '3.0.0' });
+  assert.equal(errors.length, 1, errors.join('\n'));
+  assert.match(errors[0], /SKILL\.md is \d+ bytes; limit is 10240/);
+});
+
 test('collection fails when a root SKILL.md exists and the flag is set', () => {
   const root = mkdtempSync(join(tmpdir(), 'skills-'));
   skill(root, 'good');

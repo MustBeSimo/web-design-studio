@@ -8,6 +8,8 @@
  *   - no `license:` frontmatter key (registries assign the license)
  *   - only .md .json .yaml .yml .toml .txt files (plus .clawhubignore), no symlinks
  *   - under 300,000 bytes
+ *   - SKILL.md at most 10,240 bytes: agents load it on every activation, so
+ *     detail belongs in references/ that a route opens only when needed
  *   - every relative markdown link resolves inside the folder
  *
  *   node tools/check-skills.mjs                      # validate skills/*
@@ -19,6 +21,7 @@ import { fileURLToPath } from 'node:url';
 
 export const TEXT_EXTENSIONS = new Set(['.md', '.json', '.yaml', '.yml', '.toml', '.txt']);
 export const MAX_BYTES = 300_000;
+export const MAX_SKILL_MD_BYTES = 10_240;
 export const ROOT_SKILL_ERROR = 'root SKILL.md must not exist (installer would treat the whole repo as one skill)';
 
 function walk(dir, errors, base = dir) {
@@ -68,6 +71,8 @@ export function validateSkillDir(dir, { version }) {
   const found = metadataVersion(frontmatter);
   if (found !== version) errors.push(`frontmatter metadata.version ${JSON.stringify(found)} must match package.json ${version}`);
   if (/^license:/mu.test(frontmatter)) errors.push('remove the license: frontmatter key (ClawHub assigns MIT-0; the repository LICENSE governs)');
+  const entryBytes = statSync(skillPath).size;
+  if (entryBytes > MAX_SKILL_MD_BYTES) errors.push(`SKILL.md is ${entryBytes} bytes; limit is ${MAX_SKILL_MD_BYTES} (move detail into references/)`);
 
   const files = walk(dir, errors);
   let bytes = 0;
