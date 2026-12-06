@@ -220,18 +220,21 @@ function changedBetween(a, b, { skipFixed = false } = {}) {
 // idle at one scroll position, report motion that keeps running: infinite animations,
 // transform/opacity changes, a requestAnimationFrame loop and playing video. Advisory:
 // a finding is evidence for review, not a failed run.
+// Probe frames only support an advisory, so a slow font or GPU must not turn them into a failed
+// run: a capture that does not finish quickly leaves visibility unknown (no pixel finding).
+const probeFrame = () => page.screenshot({ timeout: 5000 }).catch(() => null);
 async function idleMotion() {
   const before = await page.evaluate(motionSnapshot, false);
-  const firstFrame = await page.screenshot();
+  const firstFrame = await probeFrame();
   await page.waitForTimeout(IDLE_MS);
-  const lastFrame = await page.screenshot();
+  const lastFrame = await probeFrame();
   const after = await page.evaluate(motionSnapshot, false);
   // Libraries such as ScrollTrigger keep a no-op frame loop alive; only a loop that changes
   // pixels is motion. Pixel change also catches canvas, WebGL and animated images. When the
   // page's text changed too (a live price or clock), the pixels are not attributed to animation.
   const textChanged = before.text !== after.text;
   return { infinite: before.infinite, changed: changedBetween(before, after), raf: after.raf - before.raf,
-    videos: after.videos, visible: !firstFrame.equals(lastFrame) && !textChanged };
+    videos: after.videos, visible: Boolean(firstFrame && lastFrame) && !firstFrame.equals(lastFrame) && !textChanged };
 }
 
 // Under reduced motion a scroll step should move content, not transform it: report
