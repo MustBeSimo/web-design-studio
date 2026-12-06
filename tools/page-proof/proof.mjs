@@ -25,6 +25,7 @@
  *                               $CHROME_PATH, Playwright/Puppeteer caches, and
  *                               common system locations.
  *
+ *     --require-webgl-frame    require a visible WebGL canvas with a non-uniform rendered frame.
  *     --reduced-motion          emulate prefers-reduced-motion: reduce. At each
  *                               shot the page is left idle for 800 ms and any
  *                               motion still running is reported as an advisory
@@ -267,6 +268,31 @@ const shots = [];
 let fps = null;
 try {
   await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 });
+  if (args.includes('--require-webgl-frame')) {
+    // Sample only the canvas bitmap, so the poster and HTML overlay cannot supply the proof.
+    const sample = await page.evaluateHandle(() => {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 32;
+      return canvas.getContext('2d', { willReadFrequently: true });
+    });
+    try {
+      await page.waitForFunction((ctx) => [...document.querySelectorAll('canvas')].some(canvas => {
+        if (!canvas.checkVisibility({ opacityProperty: true, visibilityProperty: true }) ||
+            !canvas.getBoundingClientRect().width || !canvas.getBoundingClientRect().height) return false;
+        // Calling getContext on a fresh canvas would create a context. A linked shader
+        // program and pixels from the drawing buffer require the application to have drawn.
+        const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
+        if (!gl || gl.isContextLost() || !gl.getParameter(gl.CURRENT_PROGRAM)) return false;
+        ctx.clearRect(0, 0, 32, 32);
+        ctx.drawImage(canvas, 0, 0, 32, 32);
+        const pixels = ctx.getImageData(0, 0, 32, 32).data;
+        return pixels.some((value, i) => i % 4 !== 3 && value !== pixels[i % 4]);
+      }), sample, { timeout: 30000 });
+    } catch (error) {
+      throw new Error('No visible rendered WebGL frame: ' + error.message);
+    }
+    console.log('Rendered WebGL frame confirmed');
+  }
   await page.waitForTimeout(Math.max(WAIT, 1200));
 
   if (MEASURE_FPS) {

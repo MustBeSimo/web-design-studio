@@ -145,14 +145,22 @@ jobs:
             heading=()
             if [[ "$route" == / ]]; then heading=(--single-h1); fi
             out="$RUNNER_TEMP/template-proof${route%/}"
-            for profile in no-js mobile; do
+            for profile in no-js mobile reduced-motion; do
+              wait_ms=300
               if [[ "$profile" == no-js ]]; then
                 flags=(--no-js --check-showcase)
-              else
+              elif [[ "$profile" == mobile ]]; then
                 flags=(--viewport 390x844 --mobile)
+              else
+                wait_ms=5000
+                flags=(--reduced-motion)
+                if [[ "$route" == /flagship ]]; then flags+=(--require-webgl-frame); fi
               fi
-              node ../../tools/page-proof/proof.mjs "$base$route" --check-layout --shots 0,1 --wait 300 \
+              node ../../tools/page-proof/proof.mjs "$base$route" --check-layout --shots 0,1 --wait "$wait_ms" \
                 --out "$out/$profile" "${flags[@]}" "${heading[@]}"
+              if [[ "$profile" == reduced-motion ]]; then
+                jq -er '[.errors[] | select(.kind == "reduced-motion") | .text] | .[], length == 0' "$out/$profile/proof.json"
+              fi
             done
           done
 
