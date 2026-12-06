@@ -64,8 +64,8 @@
   .why p strong{color:var(--ink)}
   footer{margin-top:80px;padding-top:26px;border-top:1px solid var(--line);color:var(--dim);font-size:14px;display:flex;gap:18px;flex-wrap:wrap}
   footer a{color:var(--accent);text-decoration:none}
-  .reveal{opacity:0;transform:translateY(14px);transition:opacity .6s var(--e-soft),transform .6s var(--e-soft)}
-  .reveal.in{opacity:1;transform:none}
+  .reveals-enabled .reveal{opacity:0;transform:translateY(14px);transition:opacity .6s var(--e-soft),transform .6s var(--e-soft)}
+  .reveals-enabled .reveal.in{opacity:1;transform:none}
   @media (max-width:760px){
     body{padding:0 14px 64px}
     header.hero{padding:56px 0 40px}
@@ -185,6 +185,7 @@
   const io = new IntersectionObserver((es) => {
     for (const e of es) if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
   }, { threshold: 0.12 });
+  document.documentElement.classList.add("reveals-enabled");
   for (const el of document.querySelectorAll(".reveal")) io.observe(el);
 </script>
 </body>
