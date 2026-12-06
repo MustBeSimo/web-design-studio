@@ -137,7 +137,7 @@ The skills are small on purpose. The rest of the repository is the craft around 
 
 - **Interaction toolkit.** Six text treatments, magnetic and depth surfaces, four original shader families and a shared scroll, pointer and proximity runtime, all MIT. React and Three.js adapters add demand rendering, adaptive quality, asset cleanup and context recovery. Start with [FIELD](./examples/v3-flagship/index.html), the [effects lab](./examples/effects-lab/index.html) and the [runtime guide](./references/interaction-runtime.md).
 - **Design system.** A DTCG token contract ([`design.md`](./design.md) and [`tokens/`](./tokens/)), eleven one-file visual systems in [`themes/`](./themes/) and nine named components in [`components/`](./components/).
-- **Verification.** `cinematic-doctor` scores static craft and exits non-zero below the threshold; the verifier adds browser evidence across desktop, mobile, reduced motion and no-JavaScript profiles. Given the brief and approved copy, it also lists dates, figures, names and quotes that no source supplies. A scroll-audit report can be checked for grade bands, weights, recomputed deductions and all seventeen taste checks.
+- **Verification.** `cinematic-doctor` scores static craft and exits non-zero below the threshold; the verifier adds browser evidence across desktop, mobile, reduced motion and no-JavaScript profiles. Given the brief and approved copy, it also lists dates, figures and attributed quotes that no source supplies. A scroll-audit report can be checked for grade bands, weights, recomputed deductions and all seventeen taste checks.
 - **Templates and 3D.** An optional [Next.js starter](./templates/nextjs/) for full release sites and [`ASSETS-3D.md`](./ASSETS-3D.md) for GLB/USDZ hand-off. Generated media through fal.ai is optional; demo mode and local assets work without a key.
 - **Benchmark.** [CinematicBench](https://mustbesimo.github.io/web-design-studio/bench/) is the companion passive benchmark for pacing, performance, accessibility and motion craft.
 
@@ -145,8 +145,8 @@ The skills are small on purpose. The rest of the repository is the craft around 
 npm run doctor -- examples/flagship/index.html                # static quality gate
 node tools/verify/verify-build.mjs ./index.html --phase polish  # contract checks + browser evidence
 node tools/page-proof/matrix.mjs ./index.html --out .verify/page-proof   # desktop, mobile, reduced motion, no-JS
-node tools/verify/verify-build.mjs ./index.html --scope output --sources brief.md,page-copy.md  # + unsourced facts (advisory)
-node tools/check-audit-report.mjs remediation-plan.md           # scroll-audit grades and arithmetic
+node tools/verify/verify-build.mjs bench/skill-ab/builds/B/index.html --scope output --sources bench/skill-ab/builds/B/brief.md  # + unsourced facts (advisory)
+node tools/check-audit-report.mjs skills/scroll-audit/references/example-remediation-plan.md  # scroll-audit grades and arithmetic
 ```
 
 A requested check that cannot run reports `INCOMPLETE`; a failed check reports `FAIL`. Neither is dressed up as success. Install browser-tool dependencies once with `npm install`; Chrome or Chromium is needed only for screenshot proof.
