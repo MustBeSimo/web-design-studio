@@ -47,6 +47,9 @@ test('reduced-motion proof reports motion that keeps running while the page is i
     (guard ? 'if(!matchMedia("(prefers-reduced-motion: reduce)").matches)' : '') +
     'addEventListener("scroll",()=>{document.getElementById("layer").style.transform="translateY("+scrollY*0.4+"px)"})</script>';
   const pages = {
+    '/batched': '<p>Still</p><script>setInterval(()=>{for(let i=0;i<12;i++)requestAnimationFrame(()=>{})},400)</script>',
+    '/short-parallax': '<div style="height:calc(100vh + 100px)"><div id="near" style="width:40px;height:40px;background:#333"></div></div><script>' +
+      'addEventListener("scroll",()=>{document.getElementById("near").style.transform="translateY("+scrollY*0.5+"px)"})</script>',
     '/parallax': parallax(false),
     '/parallax-guarded': parallax(true),
     '/loop': `<style>${spin}</style><div class="dial"></div>`,
@@ -74,5 +77,10 @@ test('reduced-motion proof reports motion that keeps running while the page is i
   assert.equal(motion(await run('/guarded', ['--reduced-motion'])), '');
   assert.match(motion(await run('/parallax', ['--reduced-motion'])), /moved with scroll under reduced motion: div#layer/);
   assert.equal(motion(await run('/parallax-guarded', ['--reduced-motion'])), '');
+  assert.doesNotMatch(motion(await run('/batched', ['--reduced-motion'])), /continuous loop/, 'batched one-shot callbacks are not a loop');
+  assert.match(motion(await run('/short-parallax', ['--reduced-motion'])), /moved with scroll under reduced motion: div#near/);
+  const dir = join(out, 'loop-nojs');
+  await execute(process.execPath, [tool, base + '/loop', '--out', dir, '--wait', '300', '--shots', '0', '--reduced-motion', '--no-js'], { timeout: 90000 });
+  assert.match(motion(JSON.parse(readFileSync(join(dir, 'proof.json'), 'utf8'))), /infinite animation spin on div\.dial/, 'CSS motion is probed without page scripts');
   assert.equal(motion(await run('/loop')), '', 'only the reduced-motion profile is checked');
 });
