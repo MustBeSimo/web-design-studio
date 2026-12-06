@@ -490,6 +490,54 @@
       "query": "Export this Lottie animation for the mobile app's loading screen",
       "should_trigger": false,
       "route": "none"
+    },
+    {
+      "skill": "cinematic-scroll",
+      "query": "Load more products automatically when the shopper reaches the bottom of the listing",
+      "should_trigger": false,
+      "route": "none"
+    },
+    {
+      "skill": "cinematic-scroll",
+      "query": "Highlight the current section in the docs sidebar as the reader scrolls",
+      "should_trigger": false,
+      "route": "none"
+    },
+    {
+      "skill": "cinematic-scroll",
+      "query": "Lazy-load the blog images that sit below the fold",
+      "should_trigger": false,
+      "route": "none"
+    },
+    {
+      "skill": "cinematic-scroll",
+      "query": "Keep the support chat window scrolled to the newest message",
+      "should_trigger": false,
+      "route": "none"
+    },
+    {
+      "skill": "cinematic-scroll",
+      "query": "Remember the scroll position when people go back to the search results",
+      "should_trigger": false,
+      "route": "none"
+    },
+    {
+      "skill": "cinematic-scroll",
+      "query": "Add a thin reading-progress bar to the top of our articles",
+      "should_trigger": false,
+      "route": "none"
+    },
+    {
+      "skill": "cinematic-scroll",
+      "query": "Pin the product photo while the feature list scrolls past, swapping the photo at each feature",
+      "should_trigger": true,
+      "route": "cinematic-scroll"
+    },
+    {
+      "skill": "cinematic-scroll",
+      "query": "As visitors scroll, pull the camera back from the watch dial to reveal the whole watch",
+      "should_trigger": true,
+      "route": "cinematic-scroll"
     }
   ]
 }
