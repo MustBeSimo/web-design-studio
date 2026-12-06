@@ -179,15 +179,18 @@ function motionSnapshot(transformsOnly) {
     return ids.get(el);
   };
   const elements = [...document.querySelectorAll('body *')];
-  // Inside small fixed-position chrome (progress bars, chapter rails, custom scrollbars), a
+  // Inside small fixed or sticky chrome (progress bars, chapter rails, custom scrollbars), a
   // transform that follows scroll reports position rather than decorating content. A fixed
   // container covering a quarter of the viewport or more (a pinned hero) is content.
-  // Parents precede children in document order, so one pass resolves the nearest fixed root.
-  const fixedRoot = new Map();
-  for (const el of elements) fixedRoot.set(el, getComputedStyle(el).position === 'fixed' ? el : fixedRoot.get(el.parentElement));
+  // Parents precede children in document order, so one pass resolves the nearest fixed or sticky root.
+  const chromeRoot = new Map();
+  for (const el of elements) {
+    const position = getComputedStyle(el).position;
+    chromeRoot.set(el, position === 'fixed' || position === 'sticky' ? el : chromeRoot.get(el.parentElement));
+  }
   const viewport = window.innerWidth * window.innerHeight;
   const indicator = (el) => {
-    const root = fixedRoot.get(el);
+    const root = chromeRoot.get(el);
     if (!root) return false;
     const box = root.getBoundingClientRect();
     return (box.width * box.height) / viewport < 0.25;

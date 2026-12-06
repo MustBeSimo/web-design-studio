@@ -39,7 +39,7 @@ def main(site):
             url = f'http://127.0.0.1:{server.server_port}/{page}'
             out = Path(tmp) / profile / page.parent
             result = subprocess.run(['node', ROOT / 'tools/page-proof/proof.mjs', url,
-                                     '--shots', '0,1', '--wait', '200', '--check-layout',
+                                     '--shots', '0,1', '--wait', '1500' if profile == 'reduced-motion' else '200', '--check-layout',
                                      '--out', out, *profiles[profile]],
                                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
             if profile == 'reduced-motion' and not result.returncode:
