@@ -72,6 +72,8 @@ test('a quoted question answered after a dash is not an attribution', () => {
   const brief = '"Does it cost anything?" — Not supplied; do not publish an answer until pricing is confirmed.\n' +
     '"Is there a warranty on this information?" — No warranty is supplied.';
   assert.deepEqual(unsourcedSpecifics(brief, []), []);
+  assert.deepEqual(unsourcedSpecifics('“Does it cost anything?” — Yes, shipping is included.', []), []);
+  assert.deepEqual(unsourcedSpecifics('“Does it cost anything?” — Not supplied.', []), []);
   assert.deepEqual(tokens(unsourcedSpecifics('“This changed how our week runs.” — Alice Jones, ops lead', [])), ['attribution:Alice Jones']);
 });
 
