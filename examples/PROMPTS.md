@@ -101,7 +101,7 @@ current bundled model/adapter instructions and specify the desired assets and bu
 
 ## Audit and verification
 
-> Use cinematic-scroll to audit [LOCAL BUILD / URL]. Inspect the opening, signature
+> Use scroll-audit to audit [LOCAL BUILD / URL]. Inspect the opening, signature
 > moment, transition midpoint, and closing action on desktop and narrow screens.
 > Check keyboard interaction, reduced motion, missing enhancement, reverse scroll,
 > and resize where relevant. Separate observed defects from design suggestions.
