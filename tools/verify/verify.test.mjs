@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { parseArgs, verify, summarize } from './verify-build.mjs';
 
 const clean = () => ({ status: 0, stdout: 'passed', stderr: '' });
@@ -154,6 +155,15 @@ test('--sources runs the claims check as an advisory with every source resolved 
   assert.deepEqual(claims.slice(1), [join(cwd, 'index.html'), '--source', join(cwd, 'brief.md'), '--source', join(cwd, 'copy/page-copy.md')]);
   assert.equal(report.exitCode, 0);
   assert.deepEqual(report.advisories.map(a => a.name), ['unsourced specifics (advisory)']);
+});
+
+test('an unreadable source makes the real claims check incomplete, not a pass', t => {
+  const cwd = fixture(t);
+  mkdirSync(join(cwd, 'brief-dir'));
+  const execute = (cmd, args, config) => args[0].endsWith('check-claims.mjs') ? spawnSync(cmd, args, config) : clean();
+  const report = verify(parseArgs(['index.html', '--scope', 'output', '--sources', 'brief-dir']), { cwd, execute });
+  assert.equal(report.verdict, 'INCOMPLETE');
+  assert.equal(report.advisories.length, 0);
 });
 
 test('--sources without a local HTML target is incomplete, and package scope rejects it', t => {

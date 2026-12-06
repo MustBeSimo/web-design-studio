@@ -24,6 +24,22 @@ test('flags figures by kind and accepts the ones the sources supply', () => {
   assert.deepEqual(unsourcedSpecifics(page, sources), []);
 });
 
+test('matches whole numbers, never a number inside a larger one', () => {
+  assert.deepEqual(tokens(unsourcedSpecifics('Only $29. Save 5%.', ['Price $299. Save 15%.'])), ['currency:$29', 'percent:5%']);
+  assert.deepEqual(unsourcedSpecifics('Only $29. Save 5%.', ['Price $29. Save 5 percent: 5%.']), []);
+});
+
+test('an attributed quotation needs its full name and its words in a source', () => {
+  const page = '“This changed how our week runs.” — Alice Jones';
+  assert.deepEqual(tokens(unsourcedSpecifics(page, ['Contact Alice Smith for details.'])), ['attribution:Alice Jones']);
+  assert.deepEqual(tokens(unsourcedSpecifics(page, ['Testimonial from Alice Jones (no wording supplied).'])), ['attribution:Alice Jones']);
+  assert.deepEqual(unsourcedSpecifics(page, ['Approved quote: "This changed how our week runs." Alice Jones, ops lead.']), []);
+});
+
+test('flags a bare large number such as a coordinate', () => {
+  assert.deepEqual(tokens(unsourcedSpecifics('Station at 187654 east.', [])), ['count:187654']);
+});
+
 test('ignores chapter numerals, small plain numbers and copyright years', () => {
   const page = 'Chapter 01 · 02 / 05. Step 3 of 5. © 2026 Studio. Read the log.';
   assert.deepEqual(unsourcedSpecifics(page, ['Build a story']), []);
@@ -41,7 +57,7 @@ test('ignores a scale of three or more ticks in one unit but keeps a lone figure
 
 test('reads only visible HTML text', () => {
   const html = '<style>.a{width:1200px}</style><script>const year = 1999;</script><svg><text>1888</text></svg>' +
-    '<!-- 1777 --><p data-year="1666">Founded in <b>1955</b> &amp; still going</p>';
+    '<!-- 1777 --><p hidden>Since 1911</p><div hidden="">1922</div><p data-year="1666">Founded in <b>1955</b> &amp; still going</p>';
   assert.equal(visibleText(html).replace(/\s+/g, ' ').trim(), 'Founded in 1955 & still going');
   assert.deepEqual(tokens(unsourcedSpecifics(visibleText(html), [])), ['year:1955']);
 });
@@ -59,4 +75,6 @@ test('the CLI exits 0 when clean, 1 with findings and 2 on bad usage', (t) => {
   assert.equal(run(join(dir, 'page.html'), '--source', join(dir, 'brief.md'), '--source', join(dir, 'facts.md')).status, 0);
   assert.equal(run(join(dir, 'page.html')).status, 2);
   assert.equal(run(join(dir, 'missing.html'), '--source', join(dir, 'brief.md')).status, 2);
+  // A source that cannot be read is invalid usage, never a list of findings.
+  assert.equal(run(join(dir, 'page.html'), '--source', dir).status, 2);
 });

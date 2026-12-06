@@ -12,7 +12,7 @@
  *
  * Exit 0 no candidates, 1 candidates listed, 2 invalid usage or unreadable file.
  */
-import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const UNITS = [
@@ -27,7 +27,7 @@ const UNITS = [
 const NAME = String.raw`[A-Z][\w.'’-]*(?:[ \t ]+(?![A-Z][\w.'’-]*\s+[a-z])[A-Z][\w.'’-]*){0,3}`;
 const PATTERN = new RegExp([
   String.raw`(?<currency>[$€£¥]\s?\d[\d,]*(?:\.\d+)?(?:\s?(?:k|m|bn)\b)?)`,
-  String.raw`(?<count>\b\d{1,3}(?:,\d{3})+(?:\.\d+)?\b)`,
+  String.raw`(?<count>\b\d{1,3}(?:,\d{3})+(?:\.\d+)?\b|\b\d{5,}(?:\.\d+)?\b)`,
   String.raw`(?<percent>\b\d+(?:\.\d+)?\s?%)`,
   String.raw`(?<measure>\b\d+(?:\.\d+)?\s?(?:${UNITS})(?![\w²°]))`,
   String.raw`(?<year>\b(?:1[5-9]\d\d|20\d\d)\b)`,
@@ -40,6 +40,7 @@ const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', 
 export function visibleText(html) {
   return html
     .replace(/<(script|style|svg|noscript|template)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, ' ')
+    .replace(/<(\w+)\b[^>]*\shidden(?=[\s=>/])[^>]*>[\s\S]*?<\/\1\s*>/gi, ' ')
     .replace(/<!--[\s\S]*?-->/g, ' ')
     .replace(/<[^>]+>/g, ' ')
     .replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (entity, code) => {
@@ -48,7 +49,35 @@ export function visibleText(html) {
     });
 }
 
-const normal = (text) => text.toLowerCase().replace(/[\s,]/g, '');
+const canonical = (digits) => String(parseFloat(digits.replace(/,/g, '')));
+const words = (text) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+/** Whole numbers in the sources, with the currency and percent forms they appear in. */
+function sourceIndex(sources) {
+  const text = sources.join('\n');
+  const index = { numbers: new Set(), money: new Set(), percents: new Set(), words: ` ${words(text)} ` };
+  for (const match of text.matchAll(/(?<![\d.,])\d[\d,]*(?:\.\d+)?(?!\d)/g)) {
+    const value = canonical(match[0]);
+    index.numbers.add(value);
+    const symbol = text.slice(Math.max(0, match.index - 2), match.index).match(/([$€£¥])\s?$/)?.[1];
+    if (symbol) index.money.add(symbol + value);
+    if (/^\s?(?:%|per ?cent)/i.test(text.slice(match.index + match[0].length, match.index + match[0].length + 9))) index.percents.add(value);
+  }
+  return index;
+}
+
+function sourced(kind, value, index) {
+  if (kind === 'attribution') {
+    // The full name and the quotation's own words must both be supplied.
+    const quote = value.match(/[“"]([^”"]+)[”"]/)[1];
+    const name = value.slice(value.search(/[—–]\s*\S/) + 1);
+    return index.words.includes(` ${words(name)} `) && index.words.includes(` ${words(quote)} `);
+  }
+  const digits = value.match(/\d[\d,]*(?:\.\d+)?/)[0];
+  if (kind === 'currency') return index.money.has(value.trim()[0] + canonical(digits));
+  if (kind === 'percent') return index.percents.has(canonical(digits));
+  return index.numbers.has(canonical(digits));
+}
 
 /**
  * @param {string} text visible text of the page or copy
@@ -56,7 +85,7 @@ const normal = (text) => text.toLowerCase().replace(/[\s,]/g, '');
  * @returns {{kind: string, token: string, context: string}[]} in reading order, one per kind and token
  */
 export function unsourcedSpecifics(text, sources) {
-  const haystack = normal(sources.join('\n'));
+  const index = sourceIndex(sources);
   const seen = new Set();
   const found = [];
   const matches = [...text.matchAll(PATTERN)].map((match) => {
@@ -76,15 +105,10 @@ export function unsourcedSpecifics(text, sources) {
   for (const entry of matches) {
     if (ticks.has(entry)) continue;
     const { match, kind, value } = entry;
-    let token = value.trim();
-    let probe = token;
     if (kind === 'year' && /(?:©|\(c\)|copyright)\s*$/i.test(text.slice(Math.max(0, match.index - 12), match.index))) continue;
-    if (kind === 'attribution') {
-      token = value.slice(value.search(/[—–]\s*\S/) + 1).trim();
-      probe = token.split(/\s+/)[0];
-    }
+    const token = kind === 'attribution' ? value.slice(value.search(/[—–]\s*\S/) + 1).trim() : value.trim();
     const key = `${kind}:${token}`;
-    if (seen.has(key) || haystack.includes(normal(probe))) continue;
+    if (seen.has(key) || sourced(kind, value, index)) continue;
     seen.add(key);
     const context = text.slice(Math.max(0, match.index - 40), match.index + match[0].length + 30).replace(/\s+/g, ' ').trim();
     found.push({ kind, token, context });
@@ -104,8 +128,10 @@ function main(argv) {
     console.error('usage: node tools/check-claims.mjs page.html --source brief.md [--source page-copy.md …]');
     return 2;
   }
-  const missing = [target, ...sources].filter((file) => !existsSync(file));
-  if (missing.length) { console.error(`cannot read: ${missing.join(', ')}`); return 2; }
+  // Exit 1 means "findings"; anything that stops a full read must be 2 so a verifier
+  // records the check as incomplete instead of an advisory pass.
+  const unreadable = [target, ...sources].filter((file) => !existsSync(file) || !statSync(file).isFile());
+  if (unreadable.length) { console.error(`cannot read: ${unreadable.join(', ')}`); return 2; }
   const raw = readFileSync(target, 'utf8');
   const text = /\.html?$/i.test(target) ? visibleText(raw) : raw;
   const found = unsourcedSpecifics(text, sources.map((file) => readFileSync(file, 'utf8')));
@@ -127,4 +153,8 @@ function isMain() {
   }
 }
 
-if (isMain()) process.exit(main(process.argv.slice(2)));
+if (isMain()) {
+  let code;
+  try { code = main(process.argv.slice(2)); } catch (error) { console.error(`check-claims: ${error.message}`); code = 2; }
+  process.exit(code);
+}
