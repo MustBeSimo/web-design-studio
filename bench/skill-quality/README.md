@@ -45,3 +45,12 @@ Median seconds across 18 attempts per revision, six per skill:
 
 Both candidates exceeded the build-time ceiling. These runs predate the
 restored lean first-pass guidance. Human ratings and repair times are pending.
+
+## Trigger routing
+
+Run `python3 bench/skill-quality/route.py --out /tmp/wds-routing` with a fresh
+directory. Each Claude Sonnet 5 call receives one skill description and one
+query. The runner retains the labelled manifest and individual CLI receipts.
+On main revision `55bb03e`, all 81 labels matched (49 cinematic-scroll, 16
+launch-page-strategy, 16 scroll-audit). Each skill had precision and recall
+of 1.00 on this set. Total reported cost was $0.268802.
