@@ -330,6 +330,8 @@
     .drop-rows .vrow{ font-size:13vw; white-space:normal; transform:none!important; }
     .drop-stamp{ transform:none!important; }
   }
+  .static-story { max-width: 65ch; margin: auto; padding: 7rem 1.5rem 2rem; }
+  .static-story section { min-height: 0; margin-bottom: 2rem; scroll-margin-top: 6rem; }
 </style>
 <style>
   /* BLOOM art direction: a pocket-sized editorial activity kit. The phones stay
@@ -423,17 +425,36 @@
       <a href="#focus">focus</a>
       <a href="#flow">flow</a>
       <a href="#crew">crew</a>
-      <a class="pill" href="#start">get the app</a>
+      <a class="pill" href="#start">Explore the demo</a>
     </nav>
   </header>
 
   <nav class="rail" id="rail" aria-label="Chapters"></nav>
 
-  <main id="app"></main>
+  <main id="app">
+    <article class="static-story">
+      <section id="hero">
+        <h1>your day, but make it fun.</h1>
+        <p>BLOOM is the productivity app that doesn’t feel like homework. Plan it, track it, share the wins — and actually want to open it tomorrow.</p>
+      </section>
+      <section id="focus">
+        <h2>lock in. blooms follow.</h2>
+        <p>Start a Focus Bloom and a little plant grows while you work. Phone face-down, brain on. Bail early and… well, it wilts. Gentle pressure, big payoff.</p>
+      </section>
+      <section id="flow">
+        <h2>plans that actually flow.</h2>
+        <p>Drag, drop, done. BLOOM reshuffles your day the second life happens — meeting moved, energy dipped, vibe shifted. Your schedule keeps up with you, not the other way round.</p>
+      </section>
+      <section id="crew">
+        <h2>better together.</h2>
+        <p>Add your crew, share streaks, send a little nudge when someone’s slacking (lovingly). Productivity is way more fun when it’s a group chat that gets stuff done.</p>
+      </section>
+    </article>
+  </main>
 
   <footer id="start">
     <div class="big">your day,<br><span class="grad">but make it bloom.</span></div>
-    <a class="fcta" href="#" aria-label="Download BLOOM (demo link)">Download free → it&rsquo;s giving productive</a>
+    <a class="fcta" href="../../">Explore more Web Design Studio examples →</a>
     <p class="meta">
       By Simone Leonelli · built with the <a href="https://github.com/MustBeSimo/web-design-studio">cinematic-scroll</a>
       Agent Skill · BLOOM is a fictional brand for demo purposes · one of many possible aesthetics.
@@ -511,6 +532,7 @@ const isTouch = matchMedia('(hover: none) and (pointer: coarse)').matches;
 const isMobile = () => innerWidth <= 680;
 
 const app = document.getElementById('app');
+app.querySelector('.static-story').remove();
 const rail = document.getElementById('rail');
 const wash = document.getElementById('wash');
 
