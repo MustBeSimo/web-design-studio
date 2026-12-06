@@ -38,3 +38,41 @@ test('browser proof fails HTTP errors, overflow and hidden no-JS heading, while 
     else assert.equal(report.verdict, 'CLEAN');
   }
 });
+
+test('reduced-motion proof reports motion that keeps running while the page is idle', async t => {
+  const out = mkdtempSync(join(tmpdir(), 'cinematic-reduced-motion-'));
+  t.after(() => rmSync(out, { recursive: true, force: true }));
+  const spin = '@keyframes spin{to{transform:rotate(1turn)}} .dial{width:40px;height:40px;background:#333;animation:spin 2s linear infinite}';
+  const parallax = (guard) => '<div style="height:300vh"><div id="layer" style="width:40px;height:40px;background:#333"></div></div><script>' +
+    (guard ? 'if(!matchMedia("(prefers-reduced-motion: reduce)").matches)' : '') +
+    'addEventListener("scroll",()=>{document.getElementById("layer").style.transform="translateY("+scrollY*0.4+"px)"})</script>';
+  const pages = {
+    '/parallax': parallax(false),
+    '/parallax-guarded': parallax(true),
+    '/loop': `<style>${spin}</style><div class="dial"></div>`,
+    '/raf': '<div id="drift" style="width:40px;height:40px;background:#333"></div><script>' +
+      'let t=0;(function f(){t++;document.getElementById("drift").style.transform="translateX("+(t%200)+"px)";requestAnimationFrame(f)})()</script>',
+    '/guarded': `<style>@media (prefers-reduced-motion: no-preference){${spin}} .dial{width:40px;height:40px;background:#333}</style><div class="dial"></div>`,
+  };
+  const server = createServer((req, res) => {
+    res.setHeader('Content-Type', 'text/html');
+    res.end('<!doctype html><meta name="viewport" content="width=device-width"><title>Motion test</title><h1>Motion</h1>' + (pages[req.url] ?? ''));
+  });
+  await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const base = 'http://127.0.0.1:' + server.address().port;
+  const run = async (route, extra = []) => {
+    const dir = join(out, route.slice(1) + (extra.length ? '-rm' : ''));
+    await execute(process.execPath, [tool, base + route, '--out', dir, '--wait', '300', '--shots', '0', ...extra], { timeout: 90000 });
+    return JSON.parse(readFileSync(join(dir, 'proof.json'), 'utf8'));
+  };
+  const motion = report => report.errors.filter(e => e.kind === 'reduced-motion').map(e => e.text).join('\n');
+  const loop = await run('/loop', ['--reduced-motion']);
+  assert.equal(loop.verdict, 'CLEAN', 'reduced-motion findings are advisory');
+  assert.match(motion(loop), /infinite animation spin on div\.dial/);
+  assert.match(motion(await run('/raf', ['--reduced-motion'])), /changed while idle: div#drift[\s\S]*requestAnimationFrame/);
+  assert.equal(motion(await run('/guarded', ['--reduced-motion'])), '');
+  assert.match(motion(await run('/parallax', ['--reduced-motion'])), /moved with scroll under reduced motion: div#layer/);
+  assert.equal(motion(await run('/parallax-guarded', ['--reduced-motion'])), '');
+  assert.equal(motion(await run('/loop')), '', 'only the reduced-motion profile is checked');
+});

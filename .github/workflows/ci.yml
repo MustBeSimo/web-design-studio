@@ -156,6 +156,7 @@ jobs:
           export CHROME_PATH
           test -n "$CHROME_PATH"
           npm run test:runtime:browser
+          node --test tools/page-proof/runtime.test.mjs
       - name: Runtime-proof the components (browser-gated)
         run: |
           CHROME_PATH="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium-browser || command -v chromium || true)"
