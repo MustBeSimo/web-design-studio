@@ -25,6 +25,13 @@
  *                               $CHROME_PATH, Playwright/Puppeteer caches, and
  *                               common system locations.
  *
+ *     --reduced-motion          emulate prefers-reduced-motion: reduce. At each
+ *                               shot the page is left idle for 800 ms and any
+ *                               motion still running is reported as an advisory
+ *                               `reduced-motion` finding: infinite animations,
+ *                               transform/opacity changes, a requestAnimationFrame
+ *                               loop or playing video.
+ *
  * Exit code: 0 = ran clean · 1 = runtime errors found · 2 = could not run.
  * Report: <out>/proof.json  { url, errors[], shots[], verdict }.
  *
@@ -115,6 +122,17 @@ try {
     viewport: { width: VW, height: VH }, hasTouch: MOBILE, isMobile: MOBILE,
     reducedMotion: REDUCED ? 'reduce' : 'no-preference', javaScriptEnabled: !NO_JS,
   });
+  // Count distinct frames in which a requestAnimationFrame callback ran, so an idle
+  // reduced-motion page can show a continuous loop; batched or cancelled requests do not count.
+  if (REDUCED && !NO_JS) await page.addInitScript(() => {
+    const raf = window.requestAnimationFrame.bind(window);
+    let last = -1;
+    window.__proofRaf = 0;
+    window.requestAnimationFrame = (callback) => raf((time) => {
+      if (time !== last) { last = time; window.__proofRaf++; }
+      return callback(time);
+    });
+  });
 } catch (error) {
   if (browser) await browser.close();
   const report = { url, verdict: 'INCOMPLETE', errors: [{ kind: 'environment', text: error.message }], shots: [] };
@@ -140,6 +158,80 @@ page.on('requestfailed', (r) => {
 page.on('response', (r) => { if (r.status() >= 400) push('http', `${r.status()} ${r.url()}`); });
 
 const MEASURE_FPS = args.includes('--fps');
+
+// Reduced motion removes parallax, smoothing, autoplay and continuous loops. With the page
+// idle at one scroll position, report motion that keeps running: infinite animations,
+// transform/opacity changes, a requestAnimationFrame loop and playing video. Advisory:
+// a finding is evidence for review, not a failed run.
+const IDLE_MS = 800;
+// One synchronous snapshot per call. All waiting happens in Node, because with page
+// scripts disabled in-page timers never fire; synchronous evaluation still works.
+function motionSnapshot(transformsOnly) {
+  const name = (el) => !el || !el.tagName ? 'element'
+    : el.tagName.toLowerCase() + (el.id ? '#' + el.id : el.classList.length ? '.' + el.classList[0] : '');
+  // Stable identity per element across snapshots, so additions, removals and reordering
+  // cannot shift which values are compared.
+  const ids = window.__proofIds || (window.__proofIds = new WeakMap());
+  const idOf = (el) => {
+    if (!ids.has(el)) ids.set(el, (window.__proofNextId = (window.__proofNextId || 0) + 1));
+    return ids.get(el);
+  };
+  const elements = [...document.querySelectorAll('body *')];
+  return {
+    ids: elements.map(idOf),
+    names: elements.map(name),
+    values: elements.map((el) => {
+      const style = getComputedStyle(el);
+      return transformsOnly ? style.transform : style.transform + '|' + style.opacity;
+    }),
+    infinite: [...new Set((document.getAnimations ? document.getAnimations() : [])
+      .filter((a) => a.playState === 'running' && a.effect && a.effect.getTiming().iterations === Infinity)
+      .map((a) => 'infinite animation ' + (a.animationName || a.id || 'unnamed') + ' on ' + name(a.effect.target)))],
+    videos: [...document.querySelectorAll('video')].filter((v) => !v.paused && !v.ended).map(name),
+    raf: window.__proofRaf || 0,
+    scrollY: window.scrollY,
+    maxScroll: document.documentElement.scrollHeight - window.innerHeight,
+  };
+}
+// Elements present in both snapshots whose value changed; added or removed elements are ignored.
+function changedBetween(a, b) {
+  const before = new Map(a.ids.map((id, i) => [id, a.values[i]]));
+  return b.ids.flatMap((id, i) => (before.has(id) && before.get(id) !== b.values[i] ? [b.names[i]] : []));
+}
+
+// Reduced motion removes parallax, smoothing, autoplay and continuous loops. With the page
+// idle at one scroll position, report motion that keeps running: infinite animations,
+// transform/opacity changes, a requestAnimationFrame loop and playing video. Advisory:
+// a finding is evidence for review, not a failed run.
+async function idleMotion() {
+  const before = await page.evaluate(motionSnapshot, false);
+  await page.waitForTimeout(IDLE_MS);
+  const after = await page.evaluate(motionSnapshot, false);
+  return { infinite: before.infinite, changed: changedBetween(before, after), raf: after.raf - before.raf, videos: after.videos };
+}
+
+// Under reduced motion a scroll step should move content, not transform it: report
+// elements whose computed transform changes after a jump of up to 240px (parallax,
+// slide-in reveals). Opacity fades remain acceptable, so only transforms are compared.
+async function scrollMotion(step) {
+  const before = await page.evaluate(motionSnapshot, true);
+  const start = before.scrollY;
+  // Jump within the reachable range, downward when possible, so short pages are probed too.
+  const target = before.maxScroll - start >= 1 ? Math.min(before.maxScroll, start + step) : Math.max(0, start - step);
+  if (Math.abs(target - start) < 1) return [];
+  await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), target);
+  await page.waitForTimeout(500);
+  const after = await page.evaluate(motionSnapshot, true);
+  await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), start);
+  await page.waitForTimeout(300);
+  return changedBetween(before, after);
+}
+const motionSeen = new Set();
+const pushMotion = (fraction, message) => {
+  if (motionSeen.has(message)) return;
+  motionSeen.add(message);
+  push('reduced-motion', `scroll=${fraction}: ${message}`);
+};
 
 const shots = [];
 let fps = null;
@@ -187,6 +279,14 @@ try {
       window.scrollTo(0, fr * Math.max(0, max));
     }, f);
     await page.waitForTimeout(WAIT);
+    // The probes run in Playwright's own context, so CSS motion is checked even with page scripts off.
+    if (REDUCED) {
+      const motion = await idleMotion();
+      for (const item of motion.infinite) pushMotion(f, `${item} still running under reduced motion`);
+      if (motion.changed.length) pushMotion(f, `${motion.changed.length} element(s) changed while idle: ${motion.changed.slice(0, 3).join(', ')}`);
+      if (motion.raf >= 10) pushMotion(f, `requestAnimationFrame callbacks ran in ${motion.raf} distinct frames in ${IDLE_MS} ms while idle (continuous loop)`);
+      for (const video of motion.videos) pushMotion(f, `video playing under reduced motion: ${video}`);
+    }
     if (args.includes('--check-layout')) {
       const findings = await page.evaluate(inspectLayout, { checkHeadings: NO_JS || REDUCED });
       for (const finding of findings) push('layout', `scroll=${f}: ${finding}`);
@@ -194,6 +294,10 @@ try {
     const file = path.join(OUT, `shot-${String(Math.round(f * 100)).padStart(3, '0')}.png`);
     await page.screenshot({ path: file });
     shots.push(file);
+    if (REDUCED) {
+      const moved = await scrollMotion(240);
+      if (moved.length) pushMotion(f, `${moved.length} element(s) moved with scroll under reduced motion: ${moved.slice(0, 3).join(', ')}`);
+    }
     console.log('shot', file);
   }
 } catch (e) {
@@ -201,7 +305,7 @@ try {
 }
 await browser.close();
 
-const hard = errors.filter((e) => !['media','disabled-script'].includes(e.kind));
+const hard = errors.filter((e) => !['media','disabled-script','reduced-motion'].includes(e.kind));
 const verdict = hard.length === 0 ? 'CLEAN' : 'ERRORS';
 const report = { url, viewport: `${VW}x${VH}`, reducedMotion: REDUCED, mobile: MOBILE,
   javaScript: !NO_JS, verdict, errors, shots, ...(fps ? { fps } : {}) };
