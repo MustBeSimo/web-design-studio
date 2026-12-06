@@ -142,6 +142,7 @@ jobs:
           curl --fail --silent --show-error --retry 15 --retry-connrefused --retry-delay 1 "$base/" -o /dev/null
 
           node ../../tools/page-proof/template-rail.mjs "$base/"
+          node ../../tools/page-proof/template-frames.mjs "$base/"
 
           for route in / /flagship /effects-lab /v3-flagship /webgpu-preview; do
             heading=()

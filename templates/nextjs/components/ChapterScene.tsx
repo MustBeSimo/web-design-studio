@@ -403,11 +403,13 @@ const layer4Subject = [
   { at: 1, y: '-8%', scale: 0.98, opacity: 0 },
 ];
 
+// Keep the outgoing copy readable through release and the incoming copy visible
+// before its pin starts. The word stagger still introduces the incoming title.
 const layer5UI = [
-  { at: 0, y: '14%', scale: 0.96, opacity: 0 },
+  { at: 0, y: '4%', scale: 0.99, opacity: 1 },
   { at: 0.25, y: '0%', scale: 1, opacity: 1 },
   { at: 0.78, y: '0%', scale: 1, opacity: 1 },
-  { at: 1, y: '-10%', scale: 0.98, opacity: 0 },
+  { at: 1, y: '-4%', scale: 0.99, opacity: 1 },
 ];
 
 const layer6Accent = [
