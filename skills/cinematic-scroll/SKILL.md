@@ -39,7 +39,9 @@ Companion skills: launch-page-strategy decides what the page must say and prove
 before motion; scroll-audit scores an existing page.
 
 For a repair, use the closest recipe only for the affected behavior. Do not tour
-other references unless the chosen recipe identifies a concrete need. Preserve the
+other references unless the chosen recipe identifies a concrete need. For repairs
+to scroll ownership, geometry refresh or scene setup and teardown, consult the
+[implementation guide](references/implementation.md). Preserve the
 host framework, routes, styling, dependencies, content, and working interactions.
 Prefer supplied assets and installed packages. Do not publish, deploy, install
 packages, or send project content to a service unless that action is within the
@@ -95,6 +97,9 @@ Adapt example mechanisms without importing another brand's styling.
 - Keep every supplied message/action available in normal, reduced-motion, failure,
   and no-JavaScript states. Never mark inactive story copy `hidden`, `inert`,
   `display:none`, or `visibility:hidden`; animate presentation, not availability.
+- When the visitor operates a control such as a drag, range input, or toggle, use
+  [interaction design](references/interaction-design.md) to define its visible consequence
+  and test keyboard operation at both endpoints.
 - Keep control semantics and computed presentation synchronized at activation
   boundaries. For disclosures, change `aria-expanded` and the controlled region's
   visible state together; animate an inner wrapper after that state change.
@@ -128,8 +133,8 @@ Check an approved CTA by its exact accessible name and destination. Keep decorat
 arrows out of the name. Compare approved text with both DOM text and visible casing. If they differ, inspect
 computed text-transform before changing the source copy. Exercise the signature
 interaction forward and backward in one normal browser view, then run focused checks
-after relevant repairs. At final polish inspect desktop, mobile, reduced motion,
-no-JS/failure fallback, keyboard order, reverse scroll, resize, and the real route.
+after relevant repairs. At final polish use the [browser matrix](references/verification.md#browser-matrix)
+on the real route, including keyboard order, reverse scroll, and resize.
 Review opening, midpoint, readable hold, and closing frames. Do not repeat an
 unchanged failure or present missing evidence as a pass.
 Run no-JavaScript checks in a browser with scripting disabled. Prove its exact
