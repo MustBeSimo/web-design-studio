@@ -116,6 +116,27 @@ test('reduced-motion proof reports motion that keeps running while the page is i
   assert.equal(motion(await run('/loop')), '', 'only the reduced-motion profile is checked');
 });
 
+test('a web font that never finishes loading is an advisory, not a failed capture', async t => {
+  const out = mkdtempSync(join(tmpdir(), 'cinematic-font-hang-'));
+  t.after(() => rmSync(out, { recursive: true, force: true }));
+  const hanging = new Set();
+  const server = createServer((req, res) => {
+    if (req.url === '/hang.woff2') { hanging.add(res); return; } // never answers, like a stalled font CDN
+    res.setHeader('Content-Type', 'text/html');
+    res.end('<!doctype html><meta name="viewport" content="width=device-width"><title>Font hang</title>' +
+      '<style>@font-face{font-family:Hang;src:url(/hang.woff2)} h1{font-family:Hang,serif}</style><h1>Stalled font</h1>');
+  });
+  await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
+  t.after(() => new Promise(resolve => { for (const res of hanging) res.destroy(); server.close(resolve); }));
+  const dir = join(out, 'hang');
+  await execute(process.execPath, [tool, 'http://127.0.0.1:' + server.address().port + '/', '--out', dir,
+    '--wait', '0', '--shots', '0'], { timeout: 90000 }).catch(() => {});
+  const report = JSON.parse(readFileSync(join(dir, 'proof.json'), 'utf8'));
+  assert.equal(report.verdict, 'CLEAN', 'a stalled font must not fail the run');
+  assert.equal(report.shots.length, 1, 'the shot is still captured');
+  assert.ok(report.errors.some(e => e.kind === 'fonts' && /still loading/.test(e.text)), 'the stalled font is reported');
+});
+
 test('story sweep recognises plain text, a delayed reveal and consecutive ghosted chapters', async t => {
   const dir = mkdtempSync(join(tmpdir(), 'page-proof-sweep-'));
   t.after(() => rmSync(dir, {recursive: true, force: true}));
