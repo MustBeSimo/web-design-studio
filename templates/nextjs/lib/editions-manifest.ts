@@ -49,7 +49,7 @@ export const editionChapters: EditionChapter[] = [
     features: ['Chapter taxonomy', 'Generated visual system', 'HTML overlay typography'],
     accent: '#ff4fc3',
     // background: '/generated/prologue.webp',   ← uncomment after running `node scripts/generate-chapter-assets.mjs`
-    foreground: '/generated/prologue-figure.webp',
+    // foreground: '/generated/prologue-figure.webp',   ← add your own cut-out figure; no script generates it
     atmosphere: {
       background: 'linear-gradient(to bottom, #0b0907 0%, #1a1410 60%, #2a1a14 100%)',
     },

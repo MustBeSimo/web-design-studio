@@ -12,6 +12,20 @@ import { ChapterScene } from '@/components/ChapterScene';
  * a perspective camera, word-stagger title reveal, and a mobile fallback.
  * This file stays small on purpose — extend chapters in `editions-manifest.ts`.
  */
+// Without JavaScript the scroll layers keep their server-rendered pre-entrance state
+// (inline opacity:0 and offset transforms), so every chapter would stay invisible, and
+// a long title or summary would be clipped by the one-viewport chapter box. This style
+// applies only when scripts are off: it shows the settled composition and lets the text
+// layer size its chapter in normal flow, so nothing is cut off.
+const NO_SCRIPT_CSS =
+  '<style>[data-editions] [style*="opacity:0"]{opacity:1!important}' +
+  '[data-editions] [style*="transform"]{transform:none!important}' +
+  '[data-editions] .editions-clip{height:auto!important;min-height:100vh;overflow:visible!important}' +
+  '[data-editions] .editions-clip>:has(>.editions-text){position:relative!important;inset:auto!important}' +
+  '[data-editions] .editions-text{height:auto!important;min-height:100vh;padding-bottom:4rem}' +
+  // Narrow screens get the desktop markup without scripts, so display titles scale with the viewport.
+  '@media (max-width:480px){[data-editions] .editions-text :is(h1,h2){font-size:11vw!important;overflow-wrap:anywhere}}</style>';
+
 export function EditionsPage() {
   const [activeId, setActiveId] = React.useState(editionChapters[0]?.id ?? null);
 
@@ -35,13 +49,17 @@ export function EditionsPage() {
   }, []);
 
   return (
-    <main className="relative min-h-screen overflow-x-hidden bg-[#0b0907] text-white selection:bg-white selection:text-black">
+    <main
+      data-editions=""
+      className="relative min-h-screen overflow-x-hidden bg-[#0b0907] text-white selection:bg-white selection:text-black"
+    >
+      <noscript dangerouslySetInnerHTML={{ __html: NO_SCRIPT_CSS }} />
       <ScrollBackgroundMorph activeId={activeId} themes={editionThemes} />
       <TopNav />
       <ChapterIndex activeId={activeId} />
 
       {editionChapters.map((chapter, i) => (
-        <ChapterScene key={chapter.id} chapter={chapter} eager={i === 0} />
+        <ChapterScene key={chapter.id} chapter={chapter} eager={i === 0} primary={i === 0} />
       ))}
     </main>
   );
