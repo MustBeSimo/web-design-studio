@@ -33,7 +33,8 @@ const PATTERN = new RegExp([
   String.raw`(?<percent>${QUANTITY}\s?%)`,
   String.raw`(?<count>\b\d{1,3}(?:,\d{3})+(?:\.\d+)?\b|\b\d{5,}(?:\.\d+)?\b)`,
   String.raw`(?<year>\b(?:1[5-9]\d\d|20\d\d)\b)`,
-  String.raw`(?<attribution>[“"][^”"]{12,}[”"]\s*[—–]\s*${NAME})`,
+  // A whole name not followed by lowercase prose: '"Does it cost?" — Not supplied' is an answer, not a speaker.
+  String.raw`(?<attribution>[“"][^”"]{12,}[”"]\s*[—–]\s*${NAME}(?![\w.'’-])(?![ \t]+[a-z]))`,
 ].join('|'), 'g');
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', mdash: '—', ndash: '–', ldquo: '“', rdquo: '”', copy: '©' };

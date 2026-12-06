@@ -162,7 +162,9 @@ Before releasing the page copy, compare each sentence with the original inputs.
 For every term about payment, registration or delivery, point to the exact
 source wording in the editorial brief. Delete the term from visitor copy when
 that wording is absent. A URL supports a link destination. A statement about
-what happens after navigation requires separate evidence.
+what happens after navigation requires separate evidence. With this repository's
+toolkit, `node tools/check-claims.mjs page-copy.md --source <input>` lists
+figures, dates and quotes that no input supplies.
 Read the brief once from the builder’s perspective. Can they identify the approved
 CTA destination, find each proof asset, and distinguish publishable copy from
 unresolved claims using only the brief and supplied assets? Repair any ambiguity.

@@ -68,6 +68,13 @@ test('ignores chapter numerals, small plain numbers and copyright years', () => 
   assert.deepEqual(unsourcedSpecifics(page, ['Build a story']), []);
 });
 
+test('a quoted question answered after a dash is not an attribution', () => {
+  const brief = '"Does it cost anything?" — Not supplied; do not publish an answer until pricing is confirmed.\n' +
+    '"Is there a warranty on this information?" — No warranty is supplied.';
+  assert.deepEqual(unsourcedSpecifics(brief, []), []);
+  assert.deepEqual(tokens(unsourcedSpecifics('“This changed how our week runs.” — Alice Jones, ops lead', [])), ['attribution:Alice Jones']);
+});
+
 test('an attributed name stops at the end of its line', () => {
   const page = '“Nothing is owed and nothing is late.” — A.H.\n\n  Afterword\nThe instrument.';
   assert.deepEqual(tokens(unsourcedSpecifics(page, [])), ['attribution:A.H.']);
