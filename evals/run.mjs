@@ -43,6 +43,7 @@ function assertFile(file, a) {
 
 const golden = JSON.parse(readFileSync(join(ROOT, "evals/golden.json"), "utf8"));
 const trigger = JSON.parse(readFileSync(join(ROOT, "evals/trigger.json"), "utf8"));
+const holdout = JSON.parse(readFileSync(join(ROOT, "evals/trigger-holdout.json"), "utf8"));
 
 // --- single-target mode (score an agent-built file against a buildSpec) ---
 const target = arg("target");
@@ -67,6 +68,11 @@ const skills = readdirSync(join(ROOT, "skills"), { withFileTypes: true })
   .map((entry) => entry.name).sort();
 const badShape = validateTriggerCases(trigger.cases, skills);
 if (badShape.length) { console.error(`✗ trigger.json:\n  ${badShape.join("\n  ")}`); process.exit(1); }
+const badHoldout = validateTriggerCases(holdout.cases, skills);
+if (badHoldout.length) { console.error(`✗ trigger-holdout.json:\n  ${badHoldout.join("\n  ")}`); process.exit(1); }
+const devQueries = new Set(trigger.cases.map((c) => c.query.trim().toLowerCase()));
+const leaked = holdout.cases.filter((c) => devQueries.has(c.query.trim().toLowerCase()));
+if (leaked.length) { console.error(`✗ trigger-holdout.json repeats development queries:\n  ${leaked.map((c) => c.query).join("\n  ")}`); process.exit(1); }
 const pos = trigger.cases.filter((c) => c.should_trigger).length;
 const neg = trigger.cases.length - pos;
 
@@ -85,8 +91,9 @@ for (const skill of skills) {
   const positives = cases.filter((c) => c.should_trigger).length;
   console.log(`  ${skill}: ${cases.length} cases (${positives} should-fire, ${cases.length - positives} near-miss negatives)`);
 }
+console.log(`Holdout set: ${holdout.cases.length} cases (${holdout.cases.filter((c) => c.should_trigger).length} should-fire); not used for description tuning.`);
 console.log(`Build specs: ${golden.buildSpecs.length} (run via an agent, score with --target/--spec).`);
 
 if (failed) { console.error(`\n✗ evals: ${failed} golden fixture(s) failed.`); process.exit(1); }
-console.log(`\n✓ evals: all ${golden.goldenFixtures.length} golden fixtures pass; trigger set well-formed.`);
+console.log(`\n✓ evals: all ${golden.goldenFixtures.length} golden fixtures pass; trigger and holdout sets well-formed.`);
 process.exit(0);

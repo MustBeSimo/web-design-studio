@@ -1,0 +1,39 @@
+{
+  "$description": "Harder holdout routing cases for Web Design Studio, written 2026-12-06 after the 81-case development set scored 1.00 precision and recall on main 55bb03e. These cases are motion-adjacent, ambiguous or cross-skill, and are not used to tune descriptions. Each query is labelled for one named skill; should_trigger applies only to that skill. Run with bench/skill-quality/route.py --cases evals/trigger-holdout.json.",
+  "metric": {
+    "recall_target": 0.9,
+    "precision_target": 0.9
+  },
+  "cases": [
+    { "skill": "cinematic-scroll", "query": "Our homepage feels flat. As people scroll the product section should explain how the espresso machine builds pressure, step by step.", "should_trigger": true },
+    { "skill": "cinematic-scroll", "query": "Turn this approved launch copy into a page where the headset unfolds as you move down; keep every word.", "should_trigger": true },
+    { "skill": "cinematic-scroll", "query": "I have a GLB of the turbine. Make a page where scrolling rotates and sections it so visitors see the blade geometry.", "should_trigger": true },
+    { "skill": "cinematic-scroll", "query": "Build an editorial long-read about the canal restoration with full-bleed photos that settle into place as you read.", "should_trigger": true },
+    { "skill": "cinematic-scroll", "query": "Make the Next.js release page for our v2: pinned feature chapters, mobile-safe, with a static fallback when JS is off.", "should_trigger": true },
+    { "skill": "cinematic-scroll", "query": "We filmed the watch movement. Let the visitor scrub that footage with the scroll position on the product page.", "should_trigger": true },
+    { "skill": "cinematic-scroll", "query": "Add a scroll-to-top button that smoothly scrolls the page back up.", "should_trigger": false },
+    { "skill": "cinematic-scroll", "query": "Animate the bar chart bars growing when the analytics dashboard panel scrolls into view.", "should_trigger": false },
+    { "skill": "cinematic-scroll", "query": "Make the sticky header shrink and change colour after the user scrolls 100px.", "should_trigger": false },
+    { "skill": "cinematic-scroll", "query": "Add CSS scroll-snap to the image gallery so each photo locks into place.", "should_trigger": false },
+    { "skill": "cinematic-scroll", "query": "Our 10,000-row table scrolls slowly; virtualise it so scrolling is smooth.", "should_trigger": false },
+    { "skill": "cinematic-scroll", "query": "Make the testimonial carousel autoplay and loop with a fade between slides.", "should_trigger": false },
+    { "skill": "cinematic-scroll", "query": "Build the onboarding animation for our iOS app in Lottie.", "should_trigger": false },
+    { "skill": "cinematic-scroll", "query": "Score how the scrolling feels on our current product page and tell us what to fix first.", "should_trigger": false },
+    { "skill": "scroll-audit", "query": "Here is a Chrome performance trace from our story page; tell me why the pinned section stutters on phones.", "should_trigger": true },
+    { "skill": "scroll-audit", "query": "Review example.com/launch (ours) for motion accessibility: reduced motion, keyboard, anything that traps focus.", "should_trigger": true },
+    { "skill": "scroll-audit", "query": "Compare how our two landing page variants pace their scroll story and which one holds attention better.", "should_trigger": true },
+    { "skill": "scroll-audit", "query": "Benchmark the parallax on our homepage against the 60fps budget and rank the repairs.", "should_trigger": true },
+    { "skill": "scroll-audit", "query": "Reduce the parallax strength on our hero so it stops making people dizzy.", "should_trigger": false },
+    { "skill": "scroll-audit", "query": "Run Lighthouse on our site and improve the performance score.", "should_trigger": false },
+    { "skill": "scroll-audit", "query": "Review our checkout funnel analytics and tell me where users drop off.", "should_trigger": false },
+    { "skill": "scroll-audit", "query": "Decide what proof our launch page needs before we animate anything.", "should_trigger": false },
+    { "skill": "launch-page-strategy", "query": "We are launching a cold-brew subscription next month. What does the landing page need to say and prove before we design it?", "should_trigger": true },
+    { "skill": "launch-page-strategy", "query": "Write the story brief for our waitlist page: audience, offer, proof, primary action.", "should_trigger": true },
+    { "skill": "launch-page-strategy", "query": "Our pricing page converts badly. Work out the argument and objections before we touch the layout.", "should_trigger": true },
+    { "skill": "launch-page-strategy", "query": "Prepare the page copy and CTA destination for the builder; here are the offer details and the PDF link.", "should_trigger": true },
+    { "skill": "launch-page-strategy", "query": "Write the launch tweet thread and LinkedIn post for the release.", "should_trigger": false },
+    { "skill": "launch-page-strategy", "query": "Build the launch page from this brief with a pinned hero and reveal chapters.", "should_trigger": false },
+    { "skill": "launch-page-strategy", "query": "Set up the A/B test infrastructure for two landing page headlines.", "should_trigger": false },
+    { "skill": "launch-page-strategy", "query": "Audit our live launch page's scroll performance and reduced-motion behaviour.", "should_trigger": false }
+  ]
+}

@@ -1,4 +1,6 @@
-"""Evaluate each labelled trigger in isolation. Usage: route.py --out NEW_DIRECTORY"""
+"""Evaluate each labelled trigger in isolation.
+
+Usage: route.py --out NEW_DIRECTORY [--cases evals/trigger-holdout.json]"""
 import argparse
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
@@ -47,6 +49,14 @@ def classify(index, case, descriptions, out):
     return answer == 'activate', Decimal(record['total_cost_usd'])
 
 
+def cases_label(path):
+    """Repository-relative label for a case file, or its absolute path outside the checkout."""
+    try:
+        return str(path.relative_to(ROOT))
+    except ValueError:
+        return str(path)
+
+
 def ratio(numerator, denominator):
     return f'{numerator / denominator:.4f}' if denominator else 'undefined'
 
@@ -54,13 +64,18 @@ def ratio(numerator, denominator):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--out', type=Path, required=True)
-    out = parser.parse_args().out.resolve()
-    cases = json.loads((ROOT / 'evals/trigger.json').read_text())['cases']
+    parser.add_argument('--cases', type=Path, default=ROOT / 'evals/trigger.json',
+                        help='Labelled case file; defaults to the development set.')
+    args = parser.parse_args()
+    out = args.out.resolve()
+    cases_path = args.cases.resolve()
+    cases = json.loads(cases_path.read_text())['cases']
     descriptions = {skill: description(skill) for skill in sorted({c['skill'] for c in cases})}
+    label = cases_label(cases_path)
     out.mkdir(parents=True, exist_ok=False)
     revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     manifest = dict(revision=revision, model=MODEL, system=SYSTEM, descriptions=descriptions,
-                    cases=cases, receipt_numbering='One-based in cases order')
+                    cases_file=label, cases=cases, receipt_numbering='One-based in cases order')
     (out / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
     scores = defaultdict(Counter)
     total = Decimal(0)

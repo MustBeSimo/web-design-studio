@@ -36,6 +36,15 @@ dashboard and app-animation negatives that belong to no skill here.
 | launch-page-strategy | 8 | 8 | 16 |
 | **Collection** | **43** | **38** | **81** |
 
+The development set scored 1.00 precision and recall for every skill on main
+`55bb03e` (`bench/skill-quality/route.py`), so it no longer separates good
+descriptions from bad ones. `trigger-holdout.json` adds 30 harder cases that are
+never used to tune descriptions; the runner validates their shape and rejects any
+query copied from the development set. First result on `bd898b3`, judging each description
+in isolation: cinematic-scroll precision 0.857 (one audit request fired), the
+other two skills 1.00. Isolated scoring cannot separate the intended solo-install
+audit fallback from a collection routing error.
+
 ## What needs an LLM judge (not deterministic)
 
 - **Triggering accuracy** — run the 81 cases in `trigger.json` against each named
