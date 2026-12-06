@@ -64,6 +64,8 @@ jobs:
         run: |
           npm run audit:check
           python3 bench/skill-quality/test_audit_contract.py
+      - name: Build claims evidence in benchmark packets
+        run: python3 bench/skill-quality/test_claims.py
       - name: Workflow tool tests (verifier, unsourced-claims check, page proof, doctor)
         run: npm run test:workflow
 

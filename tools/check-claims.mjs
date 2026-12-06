@@ -8,7 +8,7 @@
  * page's visible text but in no source. A finding is not a verdict: a live readout
  * derived from the scene is legitimate; a founding year nobody supplied is not.
  *
- *   node tools/check-claims.mjs page.html --source brief.md [--source page-copy.md …]
+ *   node tools/check-claims.mjs page.html --source brief.md [--source page-copy.md …] [--json]
  *
  * Exit 0 no candidates, 1 candidates listed, 2 invalid usage or unreadable file.
  */
@@ -155,13 +155,15 @@ export function unsourcedSpecifics(text, sources) {
 function main(argv) {
   const sources = [];
   let target;
+  let json = false;
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--source' && argv[i + 1]) sources.push(argv[++i]);
+    else if (argv[i] === '--json') json = true;
     else if (!argv[i].startsWith('--') && !target) target = argv[i];
     else { console.error(`unexpected argument: ${argv[i]}`); return 2; }
   }
   if (!target || !sources.length) {
-    console.error('usage: node tools/check-claims.mjs page.html --source brief.md [--source page-copy.md …]');
+    console.error('usage: node tools/check-claims.mjs page.html --source brief.md [--source page-copy.md …] [--json]');
     return 2;
   }
   // Exit 1 means "findings"; anything that stops a full read must be 2 so a verifier
@@ -171,6 +173,10 @@ function main(argv) {
   const raw = readFileSync(target, 'utf8');
   const text = /\.html?$/i.test(target) ? visibleText(raw) : raw;
   const found = unsourcedSpecifics(text, sources.map((file) => readFileSync(file, 'utf8')));
+  if (json) {
+    console.log(JSON.stringify({ candidates: found }, null, 2));
+    return found.length ? 1 : 0;
+  }
   if (!found.length) { console.log(`check-claims: no unsourced specifics in ${target}`); return 0; }
   // One line per finding, weakest signal first: verify-build keeps only the tail of a step's
   // output, so years and attributed quotations stay visible there.
