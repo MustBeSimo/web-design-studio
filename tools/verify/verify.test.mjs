@@ -142,6 +142,26 @@ test('focused runtime profiles are normalized and forwarded to page proof', t =>
   assert.equal(matrix[matrix.indexOf('--profiles') + 1], 'mobile,desktop');
 });
 
+test('--sources runs the claims check as an advisory with every source resolved from the caller', t => {
+  const cwd = fixture(t);
+  const calls = [];
+  const execute = (cmd, args) => {
+    calls.push(args);
+    return args[0].endsWith('check-claims.mjs') ? { status: 1, stdout: 'year 1911' } : clean();
+  };
+  const report = verify(parseArgs(['index.html', '--scope', 'output', '--sources', 'brief.md, copy/page-copy.md']), { cwd, execute });
+  const claims = calls.find(args => args[0].endsWith('check-claims.mjs'));
+  assert.deepEqual(claims.slice(1), [join(cwd, 'index.html'), '--source', join(cwd, 'brief.md'), '--source', join(cwd, 'copy/page-copy.md')]);
+  assert.equal(report.exitCode, 0);
+  assert.deepEqual(report.advisories.map(a => a.name), ['unsourced specifics (advisory)']);
+});
+
+test('--sources without a local HTML target is incomplete, and package scope rejects it', t => {
+  const report = verify(parseArgs(['https://example.com/', '--scope', 'output', '--sources', 'brief.md']), { cwd: fixture(t), execute: clean });
+  assert.equal(report.verdict, 'INCOMPLETE');
+  assert.throws(() => parseArgs(['--scope', 'package', '--sources', 'brief.md']), /--sources/);
+});
+
 test('failure takes precedence over skipped evidence', () => {
   assert.equal(summarize([{ ok: false }, { ok: false, skipped: true }]).exitCode, 1);
   assert.equal(summarize([{ ok: false, skipped: true }], true).exitCode, 1);

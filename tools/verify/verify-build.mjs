@@ -13,7 +13,7 @@ export function parseArgs(argv) {
     phase: 'build', runtime: false, fast: false, strict: false, json: false,
     scope: 'all', 'doctor-mode': 'required',
   };
-  const values = new Set(['phase', 'min', 'mode-b', 'report', 'browser', 'profiles', 'scope', 'doctor-mode']);
+  const values = new Set(['phase', 'min', 'mode-b', 'report', 'browser', 'profiles', 'scope', 'doctor-mode', 'sources']);
   const flags = new Set(['runtime', 'fast', 'strict', 'json']);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -33,8 +33,12 @@ export function parseArgs(argv) {
   options.min = Number(options.min ?? (options.phase === 'polish' ? 85 : 80));
   if (!Number.isFinite(options.min) || options.min < 0 || options.min > 100) throw new Error('--min must be 0–100');
   const includesOutput = options.scope !== 'package';
-  if (options.scope === 'package' && (options.target || options.runtime || options['mode-b'] || options.profiles)) {
-    throw new Error('--scope package cannot be combined with a target, --runtime, --profiles or --mode-b');
+  if (options.scope === 'package' && (options.target || options.runtime || options['mode-b'] || options.profiles || options.sources)) {
+    throw new Error('--scope package cannot be combined with a target, --runtime, --profiles, --mode-b or --sources');
+  }
+  if (options.sources !== undefined) {
+    options.sources = options.sources.split(',').map(value => value.trim()).filter(Boolean);
+    if (!options.sources.length) throw new Error('--sources needs at least one brief or approved-copy file');
   }
   options.runtime ||= includesOutput && options.phase === 'polish';
   if (options.runtime && !options.target) throw new Error('Runtime/polish requires an HTML target or running URL');
@@ -98,6 +102,12 @@ export function verify(options, { cwd = process.cwd(), root = ROOT, execute = sp
   if (includesOutput && preflightTarget) node('3d dependency preflight', 'tools/verify/preflight-3d.mjs', [preflightTarget, '--quiet'], { at: cwd });
   if (html) node('doctor (min ' + options.min + ')', 'tools/cinematic-doctor/cli.mjs', [html, '--min', String(options.min), '--quiet'],
     { advisory: options['doctor-mode'] === 'advisory' });
+  // Facts in the page that no brief or approved copy supplies: candidates for review, never a failure.
+  if (includesOutput && options.sources) {
+    if (!html) skip('unsourced specifics (advisory)', '--sources needs a local HTML target');
+    else node('unsourced specifics (advisory)', 'tools/check-claims.mjs',
+      [html, ...options.sources.flatMap(source => ['--source', resolve(cwd, source)])], { advisory: true });
+  }
   if (includesOutput && target && options.runtime) {
     if (options.fast) skip('page-proof matrix', '--fast omitted requested runtime evidence');
     else {

@@ -143,7 +143,8 @@ static status, poster, essential copy, action targets, and authored media
 alternatives are perceivable while conflicting loading UI is absent.
 When this repository's toolkit is present, run `tools/verify/verify-build.mjs
 --scope output --doctor-mode advisory --runtime` during repair and without
-`--profiles` at final polish.
+`--profiles` at final polish. Add `--sources` with the brief and approved copy;
+remove or label each unsourced date, figure, name or quote it lists.
 
 Hand off the working file or route, exact opening command, signature moment, checks
 passed, and material limitations. Do not add attribution, sales copy, tracking, or
