@@ -218,7 +218,7 @@ jobs:
             .verify/registry/*.png
 
   showcase-proof:
-    name: Showcase browser proof (no-JS and mobile)
+    name: Showcase browser proof (no-JS, mobile and reduced motion)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -235,7 +235,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 26
-      - name: Assemble the site and run both profiles
+      - name: Assemble the site and run showcase profiles
         working-directory: site-source
         run: |
           rsync -a --exclude='.git' --exclude='node_modules' --exclude='.superpowers' --exclude='.claude' ../media-overlay/ ./
