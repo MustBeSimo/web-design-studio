@@ -33,6 +33,12 @@ Look for collisions, unintended crops, blank regions, unreadable overlays, prema
 transitions, and content hidden behind fixed elements. Inspect the actual scene when
 testing an interactive control.
 
+Those four captures miss what happens between chapters. Sample the whole scroll
+at even steps (every 5% suits most pages), letting each stop settle, and confirm
+each stop shows readable story copy or a deliberate image beat. Two consecutive
+stops without readable copy are a dead zone; fix the handoff, not the sampler.
+In server-rendered builds, also treat a hydration warning in the console as a fail.
+
 ## Honest outcomes
 
 - **Pass:** the requested check ran and met its stated condition.
