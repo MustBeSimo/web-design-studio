@@ -60,6 +60,8 @@ overall score and grade placeholders with "not assessed" and give the reason.
 ### Critical issues (fix first)
 1. **[Issue Title]** -- Impact: [Dimension -X points] -- Fix: [Specific, actionable fix with estimated effort]
    - Evidence: [Detection evidence]
+   - Reproduce: [Starting state, input and observable failure]
+   - Verify the repair: [Same conditions and observable passing behavior]
    - Code hint: [File or pattern to change]
 
 ### Warnings (fix soon)

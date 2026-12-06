@@ -14,6 +14,33 @@ Decide what the visitor needs to understand, believe and do. This Web Design Stu
 skill produces the story brief that directs the page. Strategy first, then design,
 then motion. Do not begin a layout or animation merely to discover what to say.
 
+## Direct handoff for a settled offer
+
+When the brief already supplies one audience, one offer, the approved CTA and
+destination, and identifies the available proof, finish here. A missing price,
+testimonial or registration policy belongs in the editorial gaps.
+
+1. Write a decision note with the audience and arrival context, offer, evidence,
+   open questions, primary action, and indexing recommendation with its reason.
+2. Compose the visitor copy from the supplied offer and proof descriptions.
+   Keep their factual scope. A printable log can be described as “a printable
+   log.” A link to a file does not establish whether the file is free, what its
+   fields are, or what the visitor encounters after clicking. Put the approved
+   link on its own line. Keep undocumented terms in the decision note. For
+   example, if the brief supplies no refund policy, visitor copy must neither
+   promise refunds nor declare purchases final. Preserve explicit exclusions.
+3. Deliver the visitor text separately as `page-copy.md`. In chat use a heading
+   `## page-copy.md` followed by a fenced Markdown block. Tell the builder to
+   preserve each heading as one heading with the same visible text, casing
+   and punctuation. Keep link labels and destinations exact. Compare each material
+   promise, denial and disclaimer in this block to the original brief.
+   If its only source is a statement about missing information, delete the
+   clause. “No warranty information supplied” supports no public warranty
+   statement in either direction.
+
+For an offer that needs positioning, choices between actions, or a more
+complex proof sequence, continue below.
+
 ## When this fires
 
 - A launch, landing, product or waitlist page needs a clear argument.
@@ -91,12 +118,12 @@ orders for different traffic. Do not bury a decisive condition in an FAQ.
 ### State the actual risk reversal
 
 Use an existing trial, cancellation term, guarantee or other documented commitment
-only when supplied. Preserve its conditions. If none exists, record "none supplied"
-and clarify what the next step entails. Do not manufacture a guarantee.
+only when the source documents it. Preserve its conditions. Record missing
+evidence in the decision note and describe the supplied service in visitor copy.
 
 ## Choose the page shape
 
-Read [page shapes](references/page-shapes.md). Select proof-first,
+For a familiar audience with one supplied offer and destination, use the single-action shape. For other cases consult [page shapes](references/page-shapes.md). Select proof-first,
 education-first, single-action or comparison and give a reason tied to the visitor.
 Keep only sections that advance the decision. Set an observable acceptance check
 for the brief and identify any later outcome measurement separately. A sensible
@@ -112,13 +139,33 @@ does not establish that a page is excluded from indexing.
 
 ## Output and handoff
 
-Write `story-brief.md` using the
-[story brief template](references/story-brief-template.md). Include the audience,
-primary action, offer, traffic context, objections, adjacent proof, risk reversal,
-page shape, indexing decision, hero message and reading-order beats. Record exact
-copy and brand constraints that the builder must preserve.
+Choose the form of `story-brief.md` from the decision the visitor faces.
 
-See the [fictional waitlist story brief](references/example-story-brief.md) for a completed example with explicit evidence gaps.
+- **One offer and one supplied action:** write a short decision note directly.
+  In one paragraph identify the audience, arrival promise, offer and action.
+  List the available proof, unresolved objections or terms, and indexing decision
+  with its reason. Use the order of the approved copy below as the reading order.
+  This form is complete even when the source supplies no price or testimonial.
+- **Multiple offers, competing actions or a complex proof sequence:** use the
+  [story brief template](references/story-brief-template.md). The
+  [waitlist example](references/example-story-brief.md) illustrates how to
+  document unresolved evidence.
+
+When handing work to a builder, supply a separate `page-copy.md` containing only
+visitor-facing text in reading order and Markdown links to approved destinations
+or assets. Put the primary action in an actual link. Keep instructions, rationale,
+assumptions, unresolved facts and placeholder quotes in `story-brief.md`.
+Give the builder the page copy and approved assets with an explicit instruction to render the supplied wording and links verbatim. Check the rendered page for added or altered claims before accepting the handoff. Use the
+strategy brief for editorial review. If returning everything in chat, provide
+a heading `## page-copy.md` followed immediately by its own fenced Markdown block.
+Before releasing the page copy, compare each sentence with the original inputs.
+For every term about payment, registration or delivery, point to the exact
+source wording in the editorial brief. Delete the term from visitor copy when
+that wording is absent. A URL supports a link destination. A statement about
+what happens after navigation requires separate evidence.
+Read the brief once from the builder’s perspective. Can they identify the approved
+CTA destination, find each proof asset, and distinguish publishable copy from
+unresolved claims using only the brief and supplied assets? Repair any ambiguity.
 
 Return the brief's location, the chosen page shape and any unresolved facts.
 The deliverable is the story brief, handed to `cinematic-scroll` for design and

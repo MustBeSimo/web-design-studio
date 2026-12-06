@@ -8,7 +8,7 @@ Fill as `story-brief.md`. Label facts, proposed copy and assumptions; mark missi
 
 ## The one primary action
 
-[Verb, outcome and what happens after the action.]
+[Exact label, supplied destination and what happens after activation. Mark an unknown destination unresolved.]
 
 ## The offer in one sentence
 
@@ -53,7 +53,7 @@ Fill as `story-brief.md`. Label facts, proposed copy and assumptions; mark missi
 
 ## Beats in reading order
 
-[For each beat: visitor question, message, adjacent proof and route to the action.]
+[For each beat, give the visitor question, publishable wording, adjacent proof and route to the action. Keep editorial instructions in a separate builder note. When evidence is missing, omit the unsupported message from the page. For example, a missing testimonial requires no visitor-facing explanation.]
 
 ## Constraints to preserve verbatim
 

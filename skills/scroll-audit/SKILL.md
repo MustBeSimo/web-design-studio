@@ -1,6 +1,6 @@
 ---
 name: scroll-audit
-description: Audit a live website's or local page's scroll experience and return a scored remediation plan. Use for an audit, review, score or benchmark request about scroll performance, parallax, pinned sections, scroll-jacking, reduced motion or motion accessibility, including "why does this page feel janky". Inspect authorised targets, separate observed behavior from unavailable evidence, and prioritise repairs across pacing, performance, accessibility and emotional arc. This skill diagnoses existing pages; it does not build or publish them.
+description: Audit a live website's or local page's scroll experience and return a scored remediation plan. Use for an audit, review, score or benchmark request about scroll performance, parallax, pinned sections, scroll-jacking, reduced motion or motion accessibility, including "why does this page feel janky". Inspect authorised targets, separate observed behavior from unavailable evidence, and prioritise repairs across pacing, performance, accessibility and emotional arc. This skill diagnoses existing pages; it does not build or publish them. Select this skill when the requested deliverable is a diagnosis or review. For a direct request to change existing motion, route to the implementation skill.
 metadata:
   version: 3.0.1
   openclaw:
@@ -24,6 +24,24 @@ scanner. Scores describe the inspected page and conditions, not every visitor.
 
 Keep the review within the requested page, route and device scope. A general SEO
 review or a request to build a new site is outside this skill's purpose.
+
+## When the user supplies a trace
+
+If the request is confined to supplied measurements, answer directly from
+those measurements. Record the conditions and the observed consequence, then
+give the shortest reproduction and an observable repair check for each defect.
+When a control behaves correctly, identify the behavior that passed. Keep a
+possible cause explicitly provisional until evidence distinguishes it from
+other causes. Report differences between the measured endpoints. Equal
+coordinates at two samples establish zero net displacement; the element
+could have moved and returned. List a stall or overshoot as a finding only
+when the trace actually shows it. For a sparse trace, a short paragraph per
+observed problem and a sentence on missing evidence usually suffice.
+
+If the user requests a numeric score, consult the scoring reference and show
+only supported deductions; identify the coverage needed for a complete grade.
+For a trace diagnosis, finish with the material unknowns. Use the full report
+below for a page-wide audit or an explicitly requested full report.
 
 ## Before you fetch
 
@@ -51,7 +69,10 @@ viewport, motion preference and available tools. Follow
 opening, transitions, readable holds and exit, then reverse direction. Observe
 keyboard access and the reduced-motion version when the tools support them.
 
-Record evidence by chapter and selector. A missing browser, inaccessible source or
+Record evidence by chapter and selector. A pair of sampled positions supports a
+displacement, not its path between samples. If timing or causality matters, sample
+intermediate offsets and reverse direction. With only endpoints, report the
+observed delta and leave step, continuous and capped movement unresolved. A missing browser, inaccessible source or
 unavailable trace is missing evidence. Do not infer a frame rate from smooth-looking
 screenshots or infer accessibility from the presence of a media query.
 
