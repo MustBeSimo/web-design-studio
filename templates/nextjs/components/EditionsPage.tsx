@@ -22,7 +22,9 @@ const NO_SCRIPT_CSS =
   '[data-editions] [style*="transform"]{transform:none!important}' +
   '[data-editions] .editions-clip{height:auto!important;min-height:100vh;overflow:visible!important}' +
   '[data-editions] .editions-clip>:has(>.editions-text){position:relative!important;inset:auto!important}' +
-  '[data-editions] .editions-text{height:auto!important;min-height:100vh;padding-bottom:4rem}</style>';
+  '[data-editions] .editions-text{height:auto!important;min-height:100vh;padding-bottom:4rem}' +
+  // Narrow screens get the desktop markup without scripts, so display titles scale with the viewport.
+  '@media (max-width:480px){[data-editions] .editions-text :is(h1,h2){font-size:11vw!important;overflow-wrap:anywhere}}</style>';
 
 export function EditionsPage() {
   const [activeId, setActiveId] = React.useState(editionChapters[0]?.id ?? null);
