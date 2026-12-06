@@ -45,9 +45,9 @@ unlisted narrative penalties are zero in this scenario, not universal design adv
 |---|---|---|
 | Blur animation | PASS | None in illustrative source. |
 | Scroll-jacking on narrow screens | not assessed | Mobile unavailable. |
-| Consecutive pins without breathing room | PASS | One pin; separate pacing gap penalty above. |
-| Parallax on small text | PASS | No text parallax. |
-| setState in scroll handler | PASS | No React state in this source. |
+| Consecutive pins without breathing room | not applicable | One pin; separate pacing gap penalty above. |
+| Parallax on small text | not applicable | No text parallax. |
+| setState in scroll handler | not applicable | No React state in this source. |
 | Layout-property animation | FAIL | Width on `#route-reveal`. |
 | Excess depth layers | PASS | No parallax depth layers. |
 | Raw scroll listener without rAF | not assessed | Listener inspection unavailable. |
@@ -56,7 +56,7 @@ unlisted narrative penalties are zero in this scenario, not universal design adv
 | Same easing for all chapter animations | PASS | Treatments differ in source. |
 | Default easing | PASS | None in illustrative source. |
 | All text centre-aligned | PASS | Alignment follows content roles. |
-| Repeated depth multipliers | PASS | No parallax depth multipliers. |
+| Repeated depth multipliers | not applicable | No parallax depth multipliers. |
 | Repeated adjacent transitions | FAIL | Both use the same crossfade. |
 | Repeated adjacent titles | PASS | Titles have distinct reading roles. |
 | Same palette temperature across chapters | PASS | Journey shifts atmosphere with its subject. |

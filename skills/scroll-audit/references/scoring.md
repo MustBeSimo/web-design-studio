@@ -117,3 +117,21 @@ score = max(0, baseScore - deductions)
 - Scroll-jacking + auto-play: max Pacing score = 29 (F tier)
 - Filter animation during scroll: max Performance score = 29 (F tier)
 - No reduced-motion support + vestibular triggers: max Accessibility score = 29 (F tier)
+
+## Recording borderline findings
+
+- Record a real obstacle even when it has no matching deduction. Name the
+  affected task, prioritise by impact and leave the numeric formula unchanged.
+- Distinguish page-driven scroll travel from a video, canvas or sticker moving
+  while scroll position holds steady. Test reachability of the pause control for
+  the latter. Do not charge the auto-playing scroll rule for playback alone.
+- Apply the non-transform property penalty to scroll animation outside transform
+  and opacity. Count distinct properties. Report lazy image requests under the
+  existing rule, then verify whether they actually displaced or stalled content.
+- For default easing, count distinct authored rules, including implicit easing
+  on transitions. State the selectors; reused instances in a grid count once.
+  Explain repetition penalties in the context of a collection's navigation.
+- Keep the input schedule separate from reading rhythm. A scripted ten-second
+  journey measures rendering under that input; it supplies no reader dwell time.
+  Report the threshold and denominator for jank, and the source and sampling
+  point for compositor counts. Layer-tree totals do not measure depth planes.

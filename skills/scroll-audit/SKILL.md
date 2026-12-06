@@ -68,6 +68,9 @@ viewport, motion preference and available tools. Follow
 [detection](references/detection.md) across all seven categories. Inspect the
 opening, transitions, readable holds and exit, then reverse direction. Observe
 keyboard access and the reduced-motion version when the tools support them.
+For autonomous media, try pausing from the first viewport with both pointer
+and keyboard. With scripts disabled, follow an in-page link from the open menu
+and check that its heading is visible below any persistent navigation.
 
 Record evidence by chapter and selector. A pair of sampled positions supports a
 displacement, not its path between samples. If timing or causality matters, sample
@@ -98,7 +101,8 @@ Use the [report template](references/report-template.md). Put critical issues
 first, with the affected chapter, evidence, practical repair and estimated effort.
 Distinguish measured results from rubric judgments and projected improvements.
 Do not invent timings, source filenames or before/after scores. Record unavailable
-checks explicitly. Write in the user's requested output directory. When this
+checks explicitly. Use the user's requested destination, including a PR body. A temporary Markdown
+file can be used to validate a report delivered elsewhere. When this
 repository's toolkit is present, run `node tools/check-audit-report.mjs
 remediation-plan.md` and fix every inconsistency it reports before presenting.
 
@@ -150,7 +154,7 @@ score is not certification of accessibility, device performance or conversion.
 
 ## Output contract
 
-Write `remediation-plan.md` using the linked template. Then return a short chat
+Deliver the linked template in the requested location (default: `remediation-plan.md`). Return a short chat
 summary with the overall score, grade, the single most impactful fix and remaining
 unknowns. If a complete score is unsupported, say so instead of filling the gap.
 Offer to implement critical fixes with the `cinematic-scroll` skill if installed.
