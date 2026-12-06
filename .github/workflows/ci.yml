@@ -141,6 +141,8 @@ jobs:
           trap 'kill "$server" 2>/dev/null || true' EXIT
           curl --fail --silent --show-error --retry 15 --retry-connrefused --retry-delay 1 "$base/" -o /dev/null
 
+          node ../../tools/page-proof/template-rail.mjs "$base/"
+
           for route in / /flagship /effects-lab /v3-flagship /webgpu-preview; do
             heading=()
             if [[ "$route" == / ]]; then heading=(--single-h1); fi

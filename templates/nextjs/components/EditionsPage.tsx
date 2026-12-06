@@ -106,7 +106,7 @@ function ChapterIndex({ activeId }: { activeId: string | null }) {
   return (
     <aside
       aria-label="Chapter index"
-      className="fixed bottom-6 left-5 z-50 hidden w-44 text-white/70 lg:block"
+      className="fixed bottom-6 left-5 z-50 hidden w-[var(--editions-rail-width)] text-white/70 lg:block"
       style={{
         paddingLeft: 'env(safe-area-inset-left)',
         paddingBottom: 'env(safe-area-inset-bottom)',

@@ -78,3 +78,11 @@ html {
     -webkit-overflow-scrolling: touch;
   }
 }
+
+/* Keep chapter copy beyond the fixed index wherever the index is visible. */
+@media (min-width: 1024px) {
+  [data-editions] { --editions-rail-width: 11rem; }
+  [data-editions] :is(.editions-text, .editions-chapter-copy) {
+    padding-left: calc(1.25rem + var(--editions-rail-width) + 1.5rem);
+  }
+}
