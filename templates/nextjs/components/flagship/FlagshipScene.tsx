@@ -160,10 +160,8 @@ export function FlagshipScene({ animate, mobile }: FlagshipSceneProps) {
         outputColorSpace: THREE.SRGBColorSpace,
       }}
       camera={{ position: [0, 1.6, 6], fov: 45, near: 0.1, far: 200 }}
-      // R3F pauses useFrame automatically when the canvas is not visible. Under
-      // reduced motion (`animate=false`) each chapter's useFrame holds a fixed,
-      // motionless pose — a still frame, not a blank canvas (`3d-stack.md` §4).
-      frameloop="always"
+      // Render the composed still on demand. ScrollControls invalidates it on input.
+      frameloop={animate ? 'always' : 'demand'}
     >
       <XR store={flagshipXRStore}>
         <XROrigin position={[0, 0, 6]} />
