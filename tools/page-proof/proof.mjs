@@ -179,14 +179,23 @@ function motionSnapshot(transformsOnly) {
     return ids.get(el);
   };
   const elements = [...document.querySelectorAll('body *')];
-  // Inside fixed-position chrome (progress bars, chapter rails, custom scrollbars), a transform
-  // that follows scroll reports position rather than decorating content. Parents precede
-  // children in document order, so one pass resolves fixed ancestry.
-  const inFixed = new Map();
-  for (const el of elements) inFixed.set(el, getComputedStyle(el).position === 'fixed' || inFixed.get(el.parentElement) === true);
+  // Inside small fixed-position chrome (progress bars, chapter rails, custom scrollbars), a
+  // transform that follows scroll reports position rather than decorating content. A fixed
+  // container covering a quarter of the viewport or more (a pinned hero) is content.
+  // Parents precede children in document order, so one pass resolves the nearest fixed root.
+  const fixedRoot = new Map();
+  for (const el of elements) fixedRoot.set(el, getComputedStyle(el).position === 'fixed' ? el : fixedRoot.get(el.parentElement));
+  const viewport = window.innerWidth * window.innerHeight;
+  const indicator = (el) => {
+    const root = fixedRoot.get(el);
+    if (!root) return false;
+    const box = root.getBoundingClientRect();
+    return (box.width * box.height) / viewport < 0.25;
+  };
   return {
     ids: elements.map(idOf),
-    fixed: elements.map((el) => inFixed.get(el)),
+    fixed: elements.map(indicator),
+    text: document.body ? document.body.innerText : '',
     names: elements.map(name),
     values: elements.map((el) => {
       const style = getComputedStyle(el);
@@ -218,9 +227,11 @@ async function idleMotion() {
   const lastFrame = await page.screenshot();
   const after = await page.evaluate(motionSnapshot, false);
   // Libraries such as ScrollTrigger keep a no-op frame loop alive; only a loop that changes
-  // pixels is motion. Pixel change also catches canvas, WebGL and animated images.
+  // pixels is motion. Pixel change also catches canvas, WebGL and animated images. When the
+  // page's text changed too (a live price or clock), the pixels are not attributed to animation.
+  const textChanged = before.text !== after.text;
   return { infinite: before.infinite, changed: changedBetween(before, after), raf: after.raf - before.raf,
-    videos: after.videos, visible: !firstFrame.equals(lastFrame) };
+    videos: after.videos, visible: !firstFrame.equals(lastFrame) && !textChanged };
 }
 
 // Under reduced motion a scroll step should move content, not transform it: report
