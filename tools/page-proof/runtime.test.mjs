@@ -48,6 +48,11 @@ test('reduced-motion proof reports motion that keeps running while the page is i
     'addEventListener("scroll",()=>{document.getElementById("layer").style.transform="translateY("+scrollY*0.4+"px)"})</script>';
   const pages = {
     '/batched': '<p>Still</p><script>setInterval(()=>{for(let i=0;i<12;i++)requestAnimationFrame(()=>{})},400)</script>',
+    '/append': '<div style="height:300vh"><div id="mover" style="width:40px;height:40px;background:#333"></div></div><script>' +
+      'addEventListener("scroll",()=>{document.getElementById("mover").style.transform="translateY(120px)";document.body.prepend(document.createElement("aside"))},{once:true})</script>',
+    '/swap': '<div style="height:300vh"><div id="list"><i class="item" style="visibility:hidden;transform:scale(2)"></i>' +
+      '<i class="item" style="visibility:hidden;transform:rotate(45deg)"></i></div></div><script>' +
+      'addEventListener("scroll",()=>{const l=document.getElementById("list");l.append(l.firstElementChild)},{once:true})</script>',
     '/short-parallax': '<div style="height:calc(100vh + 100px)"><div id="near" style="width:40px;height:40px;background:#333"></div></div><script>' +
       'addEventListener("scroll",()=>{document.getElementById("near").style.transform="translateY("+scrollY*0.5+"px)"})</script>',
     '/parallax': parallax(false),
@@ -78,9 +83,13 @@ test('reduced-motion proof reports motion that keeps running while the page is i
   assert.match(motion(await run('/parallax', ['--reduced-motion'])), /moved with scroll under reduced motion: div#layer/);
   assert.equal(motion(await run('/parallax-guarded', ['--reduced-motion'])), '');
   assert.doesNotMatch(motion(await run('/batched', ['--reduced-motion'])), /continuous loop/, 'batched one-shot callbacks are not a loop');
+  assert.match(motion(await run('/append', ['--reduced-motion'])), /moved with scroll under reduced motion: div#mover/, 'an added element cannot hide motion');
+  assert.equal(motion(await run('/swap', ['--reduced-motion'])), '', 'reordering static elements is not motion');
   assert.match(motion(await run('/short-parallax', ['--reduced-motion'])), /moved with scroll under reduced motion: div#near/);
   const dir = join(out, 'loop-nojs');
   await execute(process.execPath, [tool, base + '/loop', '--out', dir, '--wait', '300', '--shots', '0', '--reduced-motion', '--no-js'], { timeout: 90000 });
-  assert.match(motion(JSON.parse(readFileSync(join(dir, 'proof.json'), 'utf8'))), /infinite animation spin on div\.dial/, 'CSS motion is probed without page scripts');
+  const noJs = motion(JSON.parse(readFileSync(join(dir, 'proof.json'), 'utf8')));
+  assert.match(noJs, /infinite animation spin on div\.dial/, 'CSS motion is probed without page scripts');
+  assert.match(noJs, /changed while idle: div\.dial/, 'element identity persists across snapshots without page scripts');
   assert.equal(motion(await run('/loop')), '', 'only the reduced-motion profile is checked');
 });

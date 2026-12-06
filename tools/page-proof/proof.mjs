@@ -169,8 +169,16 @@ const IDLE_MS = 800;
 function motionSnapshot(transformsOnly) {
   const name = (el) => !el || !el.tagName ? 'element'
     : el.tagName.toLowerCase() + (el.id ? '#' + el.id : el.classList.length ? '.' + el.classList[0] : '');
+  // Stable identity per element across snapshots, so additions, removals and reordering
+  // cannot shift which values are compared.
+  const ids = window.__proofIds || (window.__proofIds = new WeakMap());
+  const idOf = (el) => {
+    if (!ids.has(el)) ids.set(el, (window.__proofNextId = (window.__proofNextId || 0) + 1));
+    return ids.get(el);
+  };
   const elements = [...document.querySelectorAll('body *')];
   return {
+    ids: elements.map(idOf),
     names: elements.map(name),
     values: elements.map((el) => {
       const style = getComputedStyle(el);
@@ -185,8 +193,11 @@ function motionSnapshot(transformsOnly) {
     maxScroll: document.documentElement.scrollHeight - window.innerHeight,
   };
 }
-const changedBetween = (a, b) => a.names.length !== b.names.length ? []
-  : a.values.flatMap((value, i) => (value !== b.values[i] && a.names[i] === b.names[i] ? [a.names[i]] : []));
+// Elements present in both snapshots whose value changed; added or removed elements are ignored.
+function changedBetween(a, b) {
+  const before = new Map(a.ids.map((id, i) => [id, a.values[i]]));
+  return b.ids.flatMap((id, i) => (before.has(id) && before.get(id) !== b.values[i] ? [b.names[i]] : []));
+}
 
 // Reduced motion removes parallax, smoothing, autoplay and continuous loops. With the page
 // idle at one scroll position, report motion that keeps running: infinite animations,
