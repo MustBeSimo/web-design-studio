@@ -137,7 +137,7 @@ The skills are small on purpose. The rest of the repository is the craft around 
 
 - **Interaction toolkit.** Six text treatments, magnetic and depth surfaces, four original shader families and a shared scroll, pointer and proximity runtime, all MIT. React and Three.js adapters add demand rendering, adaptive quality, asset cleanup and context recovery. Start with [FIELD](./examples/v3-flagship/index.html), the [effects lab](./examples/effects-lab/index.html) and the [runtime guide](./references/interaction-runtime.md).
 - **Design system.** A DTCG token contract ([`design.md`](./design.md) and [`tokens/`](./tokens/)), eleven one-file visual systems in [`themes/`](./themes/) and nine named components in [`components/`](./components/).
-- **Verification.** `cinematic-doctor` scores static craft and exits non-zero below the threshold; the verifier adds browser evidence across desktop, mobile, reduced motion and no-JavaScript profiles.
+- **Verification.** `cinematic-doctor` scores static craft and exits non-zero below the threshold; the verifier adds browser evidence across desktop, mobile, reduced motion and no-JavaScript profiles. Given the brief and approved copy, it also lists dates, figures and attributed quotes that no source supplies. A scroll-audit report can be checked for grade bands, weights, recomputed deductions and all seventeen taste checks.
 - **Templates and 3D.** An optional [Next.js starter](./templates/nextjs/) for full release sites and [`ASSETS-3D.md`](./ASSETS-3D.md) for GLB/USDZ hand-off. Generated media through fal.ai is optional; demo mode and local assets work without a key.
 - **Benchmark.** [CinematicBench](https://mustbesimo.github.io/web-design-studio/bench/) is the companion passive benchmark for pacing, performance, accessibility and motion craft.
 
@@ -145,6 +145,8 @@ The skills are small on purpose. The rest of the repository is the craft around 
 npm run doctor -- examples/flagship/index.html                # static quality gate
 node tools/verify/verify-build.mjs ./index.html --phase polish  # contract checks + browser evidence
 node tools/page-proof/matrix.mjs ./index.html --out .verify/page-proof   # desktop, mobile, reduced motion, no-JS
+node tools/verify/verify-build.mjs bench/skill-ab/builds/B/index.html --scope output --sources bench/skill-ab/builds/B/brief.md  # + unsourced facts (advisory)
+node tools/check-audit-report.mjs skills/scroll-audit/references/example-remediation-plan.md  # scroll-audit grades and arithmetic
 ```
 
 A requested check that cannot run reports `INCOMPLETE`; a failed check reports `FAIL`. Neither is dressed up as success. Install browser-tool dependencies once with `npm install`; Chrome or Chromium is needed only for screenshot proof.
@@ -170,6 +172,8 @@ Three/types are pinned to 0.185.0 because the compatible postprocessing release 
 ## Validation
 
 On 12 September 2026, source v2.7.6 passed **6 reference fixtures** and **9 verifier failure-path tests**; FIELD returned clean reports in **5 browser profiles**. [Test scope and reproduction commands](docs/skill-advantage/README.md#verification-actually-run). The 3.0.0 release changes distribution, not the skill's build rules; the public comparisons that shaped those rules keep their builds, costs, screenshots and failures: [first comparison](bench/skill-ab/REVEAL.md) · [second run](bench/skill-ab/run2-hard/RESULTS-RUN2.md) · [latest sealed forward protocol](bench/skill-ab/v4-forward/README.md).
+
+Routing, December 2026: with all three skill descriptions installed together, Claude Sonnet 5 chose the expected skill, or none, for **94 of 95** development requests and **30 of 30** on a holdout set committed before the description change and read once. Receipts and the method, including the earlier misses: [routing results](bench/skill-quality/README.md#trigger-routing).
 
 ## Web Design Studio and Pro
 
@@ -207,7 +211,7 @@ npm install
 npm test
 ```
 
-The test suite checks tokens, themes, links, skill folders, the pointer stubs, components, the doctor, evals, benchmark behavior, verification semantics, browser-matrix orchestration, the npm payload, the media size gate and the TasteHQ adapter.
+The test suite checks tokens, themes, links, skill folders (including frontmatter limits and reference reachability), the pointer stubs, components, the doctor, evals and routing labels, the audit report contract, the unsourced-claims check, benchmark behavior, verification semantics, browser-matrix orchestration, the npm payload, the media size gate and the TasteHQ adapter.
 
 ```bash
 npm run skills:check          # every skills/* folder: text-only, self-contained, version-synced
