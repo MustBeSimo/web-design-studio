@@ -324,6 +324,8 @@
     .unveil-plate { transform: none !important; }
     .unveil-cap { position: relative; bottom: auto; margin-top: 30px; }
   }
+  .static-story { max-width: 65ch; margin: auto; padding: 7rem 1.5rem 2rem; }
+  .static-story section { margin-bottom: 2rem; scroll-margin-top: 6rem; }
 </style>
 </head>
 <body>
@@ -364,7 +366,43 @@
 
   <nav class="rail" id="rail" aria-label="Chapters"></nav>
 
-  <main id="book"></main>
+  <main id="book">
+    <article class="static-story">
+      <section id="prologue">
+        <h1>A new world of commerce of taste.</h1>
+        <p>Eight chapters on the firm that builds the taste layer for agentic AI — the house rules, evaluation constraints, and curation logic that let autonomous systems act on behalf of brands that cannot afford a wrong word.</p>
+      </section>
+      <section id="manifesto">
+        <h2>House rules, not guardrails.</h2>
+        <p>Why autonomous systems need a constitution, not a fence. Guardrails say no at the edge; house rules encode judgment at the centre — versioned, observable, and arguable.</p>
+      </section>
+      <section id="atelier">
+        <h2>The workshop.</h2>
+        <p>MCP servers, skill packs, agent templates — the instruments the apprentices reach for first. The instruments are the catalogue; the catalogue is a side-effect of the work.</p>
+      </section>
+      <section id="commissions">
+        <h2>Six case studies under NDA.</h2>
+        <p>Each commission a panel: a brand that could not afford a wrong word, an autonomous system taught to earn the right to say it. Names redacted; patterns intact.</p>
+      </section>
+      <section id="patrons">
+        <h2>Where judgment was trained.</h2>
+        <p>Every taste system is somebody’s taste, made legible. The patrons are where the judgment was sourced, scored, and turned into infrastructure the machines could consult.</p>
+      </section>
+      <section id="studies">
+        <h2>Taste as infrastructure.</h2>
+        <p>Essays on the unglamorous claim at the centre of the practice: that taste is not decoration but plumbing — a layer you build, version, and depend on like any other.</p>
+      </section>
+      <section id="apprentices">
+        <h2>What the workshop ships.</h2>
+        <p>Standalone builds graduated from the atelier — MindGleam, AutoSplat, and what comes next. The apprentices leave with the house rules sewn into the lining.</p>
+      </section>
+      <section id="audience">
+        <h2>Request an audience.</h2>
+        <p>Six weeks from first conversation to a deployed, governed, observable system. Bring a brand that cannot afford a wrong word. We will teach the machine to earn it.</p>
+        <a href="https://www.w230.net/reinassence">Begin the petition →</a>
+      </section>
+    </article>
+  </main>
 
   <footer class="colophon">
     <div class="vine"></div>
@@ -439,6 +477,7 @@ const isMobile = () => window.matchMedia('(max-width: 860px)').matches;
 
 /* ── Build chapters from the manifest ───────────────────────── */
 const book = document.getElementById('book');
+book.querySelector('.static-story').remove();
 const rail = document.getElementById('rail');
 
 CHAPTERS.forEach((ch, i) => {
