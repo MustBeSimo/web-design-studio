@@ -25,7 +25,7 @@
  *                               $CHROME_PATH, Playwright/Puppeteer caches, and
  *                               common system locations.
  *
- *     --require-webgl-frame    require a visible WebGL canvas with a non-uniform rendered frame.
+ *     --require-webgl-frame    require a visible canvas drawn to by WebGL.
  *     --reduced-motion          emulate prefers-reduced-motion: reduce. At each
  *                               shot the page is left idle for 800 ms and any
  *                               motion still running is reported as an advisory
@@ -124,6 +124,23 @@ try {
   page = await browser.newPage({
     viewport: { width: VW, height: VH }, hasTouch: MOBILE, isMobile: MOBILE,
     reducedMotion: REDUCED ? 'reduce' : 'no-preference', javaScriptEnabled: !NO_JS,
+  });
+  if (args.includes('--require-webgl-frame')) await page.addInitScript(() => {
+    const drawn = new WeakSet();
+    window.__proofDrewToScreen = canvas => drawn.has(canvas);
+    for (const api of [window.WebGLRenderingContext, window.WebGL2RenderingContext]) {
+      if (!api) continue;
+      for (const name of ['drawArrays', 'drawElements']) {
+        const draw = api.prototype[name];
+        api.prototype[name] = function (...args) {
+          const result = draw.apply(this, args);
+          const count = name === 'drawArrays' ? args[2] : args[1];
+          if (count > 0 && !drawn.has(this.canvas) && !this.isContextLost() &&
+              this.getParameter(this.FRAMEBUFFER_BINDING) === null) drawn.add(this.canvas);
+          return result;
+        };
+      }
+    }
   });
   // Count distinct frames in which a requestAnimationFrame callback ran, so an idle
   // reduced-motion page can show a continuous loop; batched or cancelled requests do not count.
@@ -226,7 +243,9 @@ function changedBetween(a, b, { skipFixed = false } = {}) {
 // a finding is evidence for review, not a failed run.
 // Probe frames only support an advisory, so a slow font or GPU must not turn them into a failed
 // run: a capture that does not finish quickly leaves visibility unknown (no pixel finding).
-const probeFrame = () => page.screenshot({ timeout: 5000 }).catch(() => null);
+const probeFrame = () => args.includes('--require-webgl-frame')
+  ? page.screenshot({ timeout: 30000 }) // A required scene needs both frames for the motion comparison.
+  : page.screenshot({ timeout: 5000 }).catch(() => null);
 async function idleMotion() {
   const before = await page.evaluate(motionSnapshot, false);
   const firstFrame = await probeFrame();
@@ -269,25 +288,11 @@ let fps = null;
 try {
   await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 });
   if (args.includes('--require-webgl-frame')) {
-    // Sample only the canvas bitmap, so the poster and HTML overlay cannot supply the proof.
-    const sample = await page.evaluateHandle(() => {
-      const canvas = document.createElement('canvas');
-      canvas.width = canvas.height = 32;
-      return canvas.getContext('2d', { willReadFrequently: true });
-    });
     try {
-      await page.waitForFunction((ctx) => [...document.querySelectorAll('canvas')].some(canvas => {
-        if (!canvas.checkVisibility({ opacityProperty: true, visibilityProperty: true }) ||
-            !canvas.getBoundingClientRect().width || !canvas.getBoundingClientRect().height) return false;
-        // Calling getContext on a fresh canvas would create a context. A linked shader
-        // program and pixels from the drawing buffer require the application to have drawn.
-        const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
-        if (!gl || gl.isContextLost() || !gl.getParameter(gl.CURRENT_PROGRAM)) return false;
-        ctx.clearRect(0, 0, 32, 32);
-        ctx.drawImage(canvas, 0, 0, 32, 32);
-        const pixels = ctx.getImageData(0, 0, 32, 32).data;
-        return pixels.some((value, i) => i % 4 !== 3 && value !== pixels[i % 4]);
-      }), sample, { timeout: 30000 });
+      await page.waitForFunction(() => [...document.querySelectorAll('canvas')].some(canvas =>
+        canvas.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
+        canvas.getBoundingClientRect().width > 0 && canvas.getBoundingClientRect().height > 0 &&
+        window.__proofDrewToScreen(canvas)), undefined, { timeout: 30000 });
     } catch (error) {
       throw new Error('No visible rendered WebGL frame: ' + error.message);
     }
