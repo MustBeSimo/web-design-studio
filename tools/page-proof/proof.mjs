@@ -171,14 +171,16 @@ const push = (kind, text) => {
   if (errors.some(e => e.kind === entry.kind && e.text === entry.text)) return;
   errors.push(entry);
 };
+// Chrome fetches /favicon.ico for a page that declares no icon, outside the page's own
+// requests. A 404 there (any single-file page on a static server) is not a runtime error,
+// but an icon the page declares is an authored asset: decide once the document is known.
+let faviconFailure = null;
 page.on('console', (m) => {
   if (m.type() !== 'error') return;
-  // Chrome fetches /favicon.ico for a page that declares no icon, outside the page's own
-  // requests. A 404 there (any single-file page on a static server) is not a runtime error.
   let source = '';
   try { source = new URL(m.location().url).pathname; } catch {}
   if (source === '/favicon.ico' && /^Failed to load resource/.test(m.text())) {
-    push('favicon', 'no icon declared, and the browser\'s automatic /favicon.ico request failed');
+    faviconFailure = m.text();
     return;
   }
   push('console', m.text());
@@ -407,6 +409,12 @@ try {
   }
 } catch (e) {
   push('navigation', e.message);
+}
+if (faviconFailure) {
+  const declared = await page.evaluate(() => [...document.querySelectorAll('link[rel~="icon" i]')]
+    .some(link => new URL(link.href, location.href).pathname === '/favicon.ico')).catch(() => false);
+  if (declared) push('console', `declared icon /favicon.ico: ${faviconFailure}`);
+  else push('favicon', 'no icon declared, and the browser\'s automatic /favicon.ico request failed');
 }
 const hard = errors.filter((e) => !['media','disabled-script','reduced-motion','story-copy','sweep-incomplete','fonts','favicon'].includes(e.kind));
 const verdict = hard.length === 0 ? 'CLEAN' : 'ERRORS';

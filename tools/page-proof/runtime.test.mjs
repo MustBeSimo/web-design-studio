@@ -154,6 +154,21 @@ test("the browser's own /favicon.ico request is an advisory, not a page error", 
   const report = JSON.parse(readFileSync(join(dir, 'proof.json'), 'utf8'));
   assert.equal(report.verdict, 'CLEAN', 'an undeclared favicon must not fail a standalone page');
   assert.ok(report.errors.some(e => e.kind === 'favicon'), 'the missing icon is still reported');
+
+  // An icon the page itself declares is an authored asset: when it is missing, the run fails.
+  const declared = createServer((req, res) => {
+    if (req.url !== '/') { res.writeHead(404); res.end('missing'); return; }
+    res.setHeader('Content-Type', 'text/html');
+    res.end('<!doctype html><meta name="viewport" content="width=device-width"><title>Declared icon</title>' +
+      '<link rel="icon" href="/favicon.ico"><h1>Standalone page</h1>');
+  });
+  await new Promise((resolve, reject) => { declared.once('error', reject); declared.listen(0, '127.0.0.1', resolve); });
+  t.after(() => new Promise(resolve => declared.close(resolve)));
+  const declaredDir = join(out, 'declared');
+  await execute(process.execPath, [tool, 'http://127.0.0.1:' + declared.address().port + '/', '--out', declaredDir,
+    '--wait', '300', '--shots', '0'], { timeout: 90000 }).catch(() => {});
+  const declaredReport = JSON.parse(readFileSync(join(declaredDir, 'proof.json'), 'utf8'));
+  assert.equal(declaredReport.verdict, 'ERRORS', 'a declared icon that is missing still fails');
 });
 
 test('story sweep recognises plain text, a delayed reveal and consecutive ghosted chapters', async t => {
