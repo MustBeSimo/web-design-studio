@@ -12,6 +12,13 @@ import { ChapterScene } from '@/components/ChapterScene';
  * a perspective camera, word-stagger title reveal, and a mobile fallback.
  * This file stays small on purpose — extend chapters in `editions-manifest.ts`.
  */
+// Without JavaScript the scroll layers keep their server-rendered pre-entrance state
+// (inline opacity:0 and offset transforms), so every chapter would stay invisible.
+// This style applies only when scripts are off and shows the settled composition.
+const NO_SCRIPT_CSS =
+  '<style>[data-editions] [style*="opacity:0"]{opacity:1!important}' +
+  '[data-editions] [style*="transform"]{transform:none!important}</style>';
+
 export function EditionsPage() {
   const [activeId, setActiveId] = React.useState(editionChapters[0]?.id ?? null);
 
@@ -35,13 +42,17 @@ export function EditionsPage() {
   }, []);
 
   return (
-    <main className="relative min-h-screen overflow-x-hidden bg-[#0b0907] text-white selection:bg-white selection:text-black">
+    <main
+      data-editions=""
+      className="relative min-h-screen overflow-x-hidden bg-[#0b0907] text-white selection:bg-white selection:text-black"
+    >
+      <noscript dangerouslySetInnerHTML={{ __html: NO_SCRIPT_CSS }} />
       <ScrollBackgroundMorph activeId={activeId} themes={editionThemes} />
       <TopNav />
       <ChapterIndex activeId={activeId} />
 
       {editionChapters.map((chapter, i) => (
-        <ChapterScene key={chapter.id} chapter={chapter} eager={i === 0} />
+        <ChapterScene key={chapter.id} chapter={chapter} eager={i === 0} primary={i === 0} />
       ))}
     </main>
   );

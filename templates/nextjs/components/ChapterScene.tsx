@@ -43,14 +43,23 @@ import { ChapterDemoVisual } from './ChapterDemoVisual';
  * is JS-driven via framer-motion (useScroll/useTransform/useSpring on rAF),
  * which runs reliably on Safari.
  */
-function ChapterSceneImpl({ chapter, eager = false }: { chapter: EditionChapter; eager?: boolean }) {
+function ChapterSceneImpl({
+  chapter,
+  eager = false,
+  primary = false,
+}: {
+  chapter: EditionChapter;
+  eager?: boolean;
+  /** The page's first chapter: its title is the page's single h1; later titles are h2. */
+  primary?: boolean;
+}) {
   const isMobile = useIsMobile();
   const reduced = useFMReducedMotion() ?? false;
 
   if (isMobile || reduced) {
-    return <MobileChapter chapter={chapter} eager={eager} />;
+    return <MobileChapter chapter={chapter} eager={eager} primary={primary} />;
   }
-  return <DesktopChapter chapter={chapter} eager={eager} />;
+  return <DesktopChapter chapter={chapter} eager={eager} primary={primary} />;
 }
 
 /**
@@ -63,7 +72,7 @@ export const ChapterScene = React.memo(ChapterSceneImpl);
 
 // ─── DESKTOP — 7 layers, perspective camera, word-stagger title ────────────
 
-function DesktopChapter({ chapter, eager }: { chapter: EditionChapter; eager: boolean }) {
+function DesktopChapter({ chapter, eager, primary }: { chapter: EditionChapter; eager: boolean; primary: boolean }) {
   const sceneRef = React.useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: sceneRef, offset: ['start end', 'end start'] });
 
@@ -148,7 +157,7 @@ function DesktopChapter({ chapter, eager }: { chapter: EditionChapter; eager: bo
               <p className="mb-4 font-mono text-[0.7rem] uppercase tracking-[0.32em] text-white/70">
                 {chapter.roman} / {chapter.eyebrow}
               </p>
-              <WordStaggerTitle text={chapter.title} progress={scrollYProgress} />
+              <WordStaggerTitle text={chapter.title} progress={scrollYProgress} as={primary ? 'h1' : 'h2'} />
               <p className="mt-6 max-w-xl text-balance text-fluid-body leading-relaxed text-white/78">
                 {chapter.summary}
               </p>
@@ -186,7 +195,8 @@ function DesktopChapter({ chapter, eager }: { chapter: EditionChapter; eager: bo
 // iOS Safari reports `animation-timeline` support but doesn't drive native
 // scroll-driven animations, so all motion here is JS-driven via framer-motion.
 
-function MobileChapter({ chapter, eager }: { chapter: EditionChapter; eager: boolean }) {
+function MobileChapter({ chapter, eager, primary }: { chapter: EditionChapter; eager: boolean; primary: boolean }) {
+  const Title = primary ? motion.h1 : motion.h2;
   const ref = React.useRef<HTMLElement>(null);
   const reduced = useFMReducedMotion() ?? false;
 
@@ -255,12 +265,12 @@ function MobileChapter({ chapter, eager }: { chapter: EditionChapter; eager: boo
         >
           {chapter.roman} · {chapter.eyebrow}
         </motion.p>
-        <motion.h2
+        <Title
           variants={itemVariants}
           className="text-balance text-fluid-display font-black leading-[0.92] tracking-[-0.04em]"
         >
           {chapter.title}
-        </motion.h2>
+        </Title>
         <motion.p variants={itemVariants} className="mt-4 text-fluid-body leading-relaxed text-white/80">
           {chapter.summary}
         </motion.p>
@@ -294,19 +304,21 @@ function MobileChapter({ chapter, eager }: { chapter: EditionChapter; eager: boo
 function WordStaggerTitle({
   text,
   progress,
+  as: Heading = 'h2',
 }: {
   text: string;
   progress: ReturnType<typeof useScroll>['scrollYProgress'];
+  as?: 'h1' | 'h2';
 }) {
   const words = text.split(' ');
   return (
-    <h1 className="max-w-5xl text-balance font-black leading-[0.88] tracking-[-0.045em] text-fluid-display">
+    <Heading className="max-w-5xl text-balance font-black leading-[0.88] tracking-[-0.045em] text-fluid-display">
       {words.map((word, i) => {
         const start = 0.05 + i * 0.035;
         const end = start + 0.18;
         return <Word key={`${word}-${i}`} word={word} start={start} end={end} progress={progress} />;
       })}
-    </h1>
+    </Heading>
   );
 }
 
