@@ -130,6 +130,32 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Browser-proof the five production demo routes
+        env:
+          FAL_KEY: ''
+        run: |
+          npm ci --prefix ../.. --ignore-scripts --no-audit --no-fund
+          base=http://127.0.0.1:3100
+          node_modules/.bin/next start --hostname 127.0.0.1 --port 3100 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          curl --fail --silent --show-error --retry 15 --retry-connrefused --retry-delay 1 "$base/" -o /dev/null
+
+          for route in / /flagship /effects-lab /v3-flagship /webgpu-preview; do
+            heading=()
+            if [[ "$route" == / ]]; then heading=(--single-h1); fi
+            out="$RUNNER_TEMP/template-proof${route%/}"
+            for profile in no-js mobile; do
+              if [[ "$profile" == no-js ]]; then
+                flags=(--no-js --check-showcase)
+              else
+                flags=(--viewport 390x844 --mobile)
+              fi
+              node ../../tools/page-proof/proof.mjs "$base$route" --check-layout --shots 0,1 --wait 300 \
+                --out "$out/$profile" "${flags[@]}" "${heading[@]}"
+            done
+          done
+
   # Runtime smoke — its own job because it needs a browser (the gate suite above stays
   # zero-dependency). ubuntu-latest ships Google Chrome; proof:components auto-detects it
   # and SKIPS cleanly if absent, so this never becomes a flaky blocker. Catches runtime

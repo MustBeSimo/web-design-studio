@@ -81,44 +81,50 @@ export function FlagshipRoot() {
 function PosterFallback() {
   return (
     <div className="absolute inset-0 overflow-y-auto">
-      {flagshipChapters.map((chapter) => (
-        <section
-          key={chapter.id}
-          className="relative flex min-h-screen items-center"
-          style={{
-            background: `${chapter.morph}, radial-gradient(120% 120% at 50% 0%, #0a1228, #05060b 70%)`,
-          }}
-        >
-          {/* Poster image behind the copy — degrades to the gradient if missing. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={assetManifest[chapter.id].fallbackPoster}
-            alt=""
-            aria-hidden
-            className="absolute inset-0 h-full w-full object-cover opacity-30"
-            onError={(e) => {
-              (e.currentTarget as HTMLImageElement).style.display = 'none';
+      {flagshipChapters.map((chapter, index) => {
+        const Heading = index === 0 ? 'h1' : 'h2';
+        return (
+          <section
+            key={chapter.id}
+            className="relative flex min-h-screen items-center"
+            style={{
+              background: `${chapter.morph}, radial-gradient(120% 120% at 50% 0%, #0a1228, #05060b 70%)`,
             }}
-          />
-          <div className="relative w-full px-[max(env(safe-area-inset-left),1.5rem)] pr-[max(env(safe-area-inset-right),1.5rem)] md:px-16 lg:px-24">
-            <div className="max-w-3xl">
-              <p className="mb-4 font-mono text-fluid-eyebrow uppercase tracking-[0.32em] text-white/70">
-                {chapter.eyebrow}
-              </p>
-              <h2 className="text-balance font-black leading-[0.9] tracking-[-0.04em] text-fluid-headline">
-                {chapter.title.map((t, i) => (
-                  <span key={i} className="block" style={t.accent ? { color: chapter.accent } : undefined}>
-                    {t.line}
-                  </span>
-                ))}
-              </h2>
-              <p className="mt-6 max-w-xl text-balance text-fluid-body leading-relaxed text-white/80">
-                {chapter.lede}
-              </p>
+          >
+            {/* Poster image behind the copy — degrades to the gradient if missing. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={assetManifest[chapter.id].fallbackPoster}
+              alt=""
+              aria-hidden
+              className="absolute inset-0 h-full w-full object-cover opacity-30"
+              onError={(e) => {
+                (e.currentTarget as HTMLImageElement).style.display = 'none';
+              }}
+            />
+            <div className="relative w-full px-[max(env(safe-area-inset-left),1.5rem)] pr-[max(env(safe-area-inset-right),1.5rem)] md:px-16 lg:px-24">
+              <div className="max-w-3xl">
+                <p className="mb-4 font-mono text-fluid-eyebrow uppercase tracking-[0.32em] text-white/70">
+                  {chapter.eyebrow}
+                </p>
+                <Heading className="text-balance font-black leading-[0.9] tracking-[-0.04em] text-fluid-headline">
+                  {chapter.title.map((t, i) => (
+                    <span key={i} className="block" style={t.accent ? { color: chapter.accent } : undefined}>
+                      {t.line}
+                    </span>
+                  ))}
+                </Heading>
+                <p className="mt-6 max-w-xl text-balance text-fluid-body leading-relaxed text-white/80">
+                  {chapter.lede}
+                </p>
+                {chapter.cta && (
+                  <a className="mt-6 inline-block underline" href={chapter.cta.href}>{chapter.cta.label}</a>
+                )}
+              </div>
             </div>
-          </div>
-        </section>
-      ))}
+          </section>
+        );
+      })}
     </div>
   );
 }
