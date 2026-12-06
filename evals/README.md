@@ -53,7 +53,7 @@ may name only examples that appear in the development set.
 
 ## What needs an LLM judge (not deterministic)
 
-- **Triggering accuracy** — run the 89 cases in `trigger.json` against each named
+- **Triggering accuracy** — run the 95 cases in `trigger.json` against each named
   skill's frontmatter `description` with an LLM judge; assess each skill separately.
   Targets: recall ≥ 0.9 on positives, precision ≥ 0.9 on negatives. Tune the description
   until both clear.
