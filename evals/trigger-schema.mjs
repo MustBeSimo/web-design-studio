@@ -25,3 +25,24 @@ export function validateTriggerCases(cases, skills) {
     return [];
   });
 }
+
+/**
+ * A holdout only measures generalisation while none of its queries appear in the
+ * development set or in an earlier holdout. Matching ignores case and outer spaces.
+ * @param {{query: string}[]} devCases
+ * @param {{name: string, cases: {query: string}[]}[]} holdouts in the order they were written
+ */
+export function holdoutLeaks(devCases, holdouts) {
+  const key = (query) => query.trim().toLowerCase();
+  const dev = new Set(devCases.map((c) => key(c.query)));
+  const earlier = new Map();
+  const errors = [];
+  for (const { name, cases } of holdouts) {
+    for (const { query } of cases) {
+      if (dev.has(key(query))) errors.push(`${name} repeats a development query: ${query.trim()}`);
+      else if (earlier.has(key(query))) errors.push(`${name} repeats ${earlier.get(key(query))}: ${query.trim()}`);
+    }
+    for (const { query } of cases) if (!earlier.has(key(query))) earlier.set(key(query), name);
+  }
+  return errors;
+}

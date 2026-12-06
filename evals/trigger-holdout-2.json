@@ -1,0 +1,39 @@
+{
+  "$description": "Second holdout routing set for Web Design Studio, written 2026-12-06 before the next cinematic-scroll boundary change and committed ahead of it. The first holdout (trigger-holdout.json) was read twice for that boundary and is now a regression set. These cases cover ordinary scroll and gallery UI absent from both earlier sets, plus fresh cross-skill near-misses. Never tune descriptions on them: a description may name only examples that appear in the development set. The route field names the expected choice with all three skills installed; should_trigger applies only to the named skill in isolation. Run with bench/skill-quality/route.py --cases evals/trigger-holdout-2.json [--collection].",
+  "metric": {
+    "recall_target": 0.9,
+    "precision_target": 0.9
+  },
+  "cases": [
+    {"skill": "cinematic-scroll", "query": "Our ceramics studio site is just a grid. Make scrolling walk visitors through how one bowl is thrown, trimmed and fired.", "should_trigger": true, "route": "cinematic-scroll"},
+    {"skill": "cinematic-scroll", "query": "Make the bike frame separate into its parts as you scroll down, and reassemble as you scroll back up.", "should_trigger": true, "route": "cinematic-scroll"},
+    {"skill": "cinematic-scroll", "query": "I have 120 frames of the drone unfolding. Tie them to scroll position on our Astro product page.", "should_trigger": true, "route": "cinematic-scroll"},
+    {"skill": "cinematic-scroll", "query": "Add a scroll-driven camera walk through the apartment model on the property listing page.", "should_trigger": true, "route": "cinematic-scroll"},
+    {"skill": "cinematic-scroll", "query": "Give our annual report microsite chapters whose colours and typography shift with each decade as you read.", "should_trigger": true, "route": "cinematic-scroll"},
+    {"skill": "cinematic-scroll", "query": "Keep the hero copy still while the photo behind it pulls back to reveal the whole kitchen.", "should_trigger": true, "route": "cinematic-scroll"},
+    {"skill": "cinematic-scroll", "query": "Open each case study in our portfolio with a pinned before-and-after reveal.", "should_trigger": true, "route": "cinematic-scroll"},
+    {"skill": "cinematic-scroll", "query": "In our Vue app, make the three 'how it works' steps play in sequence as the reader scrolls, with a reduced-motion version.", "should_trigger": true, "route": "cinematic-scroll"},
+    {"skill": "cinematic-scroll", "query": "Add pull-to-refresh to our mobile web feed.", "should_trigger": false, "route": "none"},
+    {"skill": "cinematic-scroll", "query": "Hide the mobile bottom navigation when scrolling down and bring it back when scrolling up.", "should_trigger": false, "route": "none"},
+    {"skill": "cinematic-scroll", "query": "Keep the active tab visible in our horizontally scrolling mobile tab bar.", "should_trigger": false, "route": "none"},
+    {"skill": "cinematic-scroll", "query": "Pin the filter bar under the header on the search results page.", "should_trigger": false, "route": "none"},
+    {"skill": "cinematic-scroll", "query": "Open gallery thumbnails in a lightbox where people can swipe between photos.", "should_trigger": false, "route": "none"},
+    {"skill": "cinematic-scroll", "query": "Loop our client logos in a continuously scrolling strip.", "should_trigger": false, "route": "none"},
+    {"skill": "cinematic-scroll", "query": "Smooth-scroll to each section from the table of contents, offset for the fixed header.", "should_trigger": false, "route": "none"},
+    {"skill": "cinematic-scroll", "query": "Add a row of related articles that scrolls sideways with arrow buttons on desktop.", "should_trigger": false, "route": "none"},
+    {"skill": "scroll-audit", "query": "Our story page judders when the video section pins on iPads. Diagnose it and rank the fixes.", "should_trigger": true, "route": "scroll-audit"},
+    {"skill": "scroll-audit", "query": "Grade the scroll pacing of our case-study pages: where does the story drag and where does it rush?", "should_trigger": true, "route": "scroll-audit"},
+    {"skill": "scroll-audit", "query": "Here are recordings of our homepage on three phones. Score the scroll experience and tell us what to fix.", "should_trigger": true, "route": "scroll-audit"},
+    {"skill": "scroll-audit", "query": "Our product tour scores 40 for mobile performance. Find which scroll animations cost the most frames.", "should_trigger": true, "route": "scroll-audit"},
+    {"skill": "scroll-audit", "query": "Audit our website's SEO metadata and broken links.", "should_trigger": false, "route": "none"},
+    {"skill": "scroll-audit", "query": "Shorten the pinned chapters on our page so it stops feeling so long.", "should_trigger": false, "route": "cinematic-scroll"},
+    {"skill": "scroll-audit", "query": "What should the hero of our audit tool's landing page promise?", "should_trigger": false, "route": "launch-page-strategy"},
+    {"skill": "launch-page-strategy", "query": "We're relaunching the agency site. Before any design, decide the one action we want and the proof we can actually show.", "should_trigger": true, "route": "launch-page-strategy"},
+    {"skill": "launch-page-strategy", "query": "Rank the objections a CFO would raise against our product and decide which the landing page must answer first.", "should_trigger": true, "route": "launch-page-strategy"},
+    {"skill": "launch-page-strategy", "query": "Turn these customer interviews into a message hierarchy for the beta signup page.", "should_trigger": true, "route": "launch-page-strategy"},
+    {"skill": "launch-page-strategy", "query": "We have two candidate headlines and no data. Work out which promise our evidence can support.", "should_trigger": true, "route": "launch-page-strategy"},
+    {"skill": "launch-page-strategy", "query": "Write the launch email sequence for the beta waitlist.", "should_trigger": false, "route": "none"},
+    {"skill": "launch-page-strategy", "query": "Make the phone on our launch page hero rotate as visitors scroll.", "should_trigger": false, "route": "cinematic-scroll"},
+    {"skill": "launch-page-strategy", "query": "Fix the typo in the second paragraph of our landing page.", "should_trigger": false, "route": "none"}
+  ]
+}
