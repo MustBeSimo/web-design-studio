@@ -24,6 +24,11 @@ Use a small enhancement boundary for each scene:
 4. clean up only those owned resources;
 5. restore the static composition when the branch changes or fails.
 
+In server-rendered frameworks, the server cannot know the visitor's motion,
+pointer or viewport preference. Render the default branch's markup first and
+switch branches in an effect after hydration, so server and client markup match.
+Reading `matchMedia` during render causes a hydration mismatch.
+
 ## Scroll ownership
 
 Use one scroll clock. Reuse an existing smooth-scroll instance and do not add a
@@ -32,6 +37,12 @@ second smoothing layer. Native scroll is often the best choice for modest effect
 Each animated property should have one owner. When entrance, parallax, and pointer
 tilt all affect an element, nest wrappers so they do not overwrite the same transform.
 Keep the pin shell responsible for layout and animate a child inside it.
+
+Keep chapter copy readable through every pin handoff. Let the outgoing text
+scroll away with its section and the incoming text arrive with the next one;
+do not fade the copy layer to zero before release or hold it invisible before
+the next pin starts. Fade decorative layers instead. A brief image-only beat
+is a choice; a stretch where neither chapter can be read is a dead zone.
 
 Read geometry outside frequent write loops. Refresh after fonts, images, containers,
 or viewport dimensions change. Do not refresh on every scroll event.
