@@ -95,3 +95,29 @@ Development scored 80/81 ($0.482594) and holdout 27/30 ($0.180396).
 The earlier derived labels counted 14 valid sibling selections as misses.
 The remaining errors were the competitor audit on development and the shrinking
 sticky header, scroll-snap gallery and autoplay carousel on holdout.
+
+### Boundary change and second holdout look
+
+The development set had no standalone scroll widgets, so nothing taught the
+boundary. Revision `f9f6d58` added eight development cases (six widgets routed
+to `none`, two pinned or camera positives). With the previous description,
+collection routing sent one of them, a reading-progress bar, to cinematic-scroll.
+The description now excludes standalone scroll widgets, naming only
+development-set examples. Each run used Claude Sonnet 5 with fresh receipts.
+
+| Set | Mode | Result | Cost |
+|---|---|---|---:|
+| Development, 89 cases | collection | 88/89; only the competitor audit missed | $0.544310 |
+| Development, 89 cases | isolated | precision and recall 1.00 for every skill | $0.310464 |
+| Holdout, second look | collection | 27/30; the same three misses | $0.184020 |
+| Holdout, second look | isolated | unchanged; cinematic-scroll precision 0.857 from the same audit query | $0.092968 |
+
+The change fixed its development case and lost no recall, but it did not
+transfer to sticky headers, scroll-snap or carousels. The holdout has now been
+read twice for this boundary. Its three misses are known, so they no longer
+test new wording. A further change needs new development cases for those
+categories and a fresh holdout written before tuning.
+
+The scorer reads the first line of a reply. That line must be exactly one
+allowed choice; extra text after it is reported on stderr. Before `72656b5`,
+one correct `none` followed by an explanation aborted a whole run.
