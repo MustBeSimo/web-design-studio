@@ -214,7 +214,8 @@ export function FlagshipScene({ animate, mobile }: FlagshipSceneProps) {
         <RailDust animate={animate} count={mobile ? 550 : 1700} />
         {!mobile ? <Aurora animate={animate} /> : null}
 
-        <ScrollControls pages={FLAGSHIP_PAGES} damping={0.3}>
+        {/* Damping is scroll smoothing; reduced motion removes it so content tracks scroll directly. */}
+        <ScrollControls pages={FLAGSHIP_PAGES} damping={animate ? 0.3 : 0}>
           <ScrollCameraRig animate={animate} mobile={mobile} />
           <AtmosphereMorph animate={animate} />
           <ChapterRig animate={animate} mobile={mobile} />
@@ -227,7 +228,7 @@ export function FlagshipScene({ animate, mobile }: FlagshipSceneProps) {
 
         {/* Cinematic finish — desktop only (mobile keeps the lean pipeline,
             performance-budget §2) and never while an XR session presents. */}
-        {!mobile ? <PostFX /> : null}
+        {!mobile ? <PostFX animate={animate} /> : null}
 
         <Preload all />
       </XR>
@@ -241,9 +242,20 @@ export function FlagshipScene({ animate, mobile }: FlagshipSceneProps) {
  * and the field's filaments bloom — body copy and surfaces stay crisp. Skipped
  * while presenting: the composer fights the XR framebuffer (`webxr.md` §5).
  */
-function PostFX() {
+function PostFX({ animate }: { animate: boolean }) {
   const presenting = useXR((s) => s.session != null);
   if (presenting) return null;
+  // Film grain re-rolls every frame, so it is motion: reduced motion keeps the
+  // still finishing passes and drops the grain.
+  if (!animate) {
+    return (
+      <EffectComposer multisampling={4}>
+        <Bloom mipmapBlur intensity={0.8} luminanceThreshold={0.9} luminanceSmoothing={0.3} />
+        <ChromaticAberration offset={[0.0006, 0.001]} />
+        <Vignette offset={0.25} darkness={0.62} />
+      </EffectComposer>
+    );
+  }
   return (
     <EffectComposer multisampling={4}>
       <Bloom mipmapBlur intensity={0.8} luminanceThreshold={0.9} luminanceSmoothing={0.3} />
