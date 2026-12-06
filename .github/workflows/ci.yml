@@ -32,7 +32,7 @@ jobs:
       - name: Doctor self-test
         run: node tools/cinematic-doctor/cli.mjs --selftest
 
-      # Design-contract invariants (all zero-dependency — pure node + git).
+      # Design-contract checks. The skill validator uses the YAML parser installed below.
       - name: Design-token contract
         run: node tools/check-tokens.mjs
       - name: Theme contract (11 systems)
@@ -45,6 +45,7 @@ jobs:
         run: npm run learn:selftest
       - name: Skill pointer stubs in sync (.codex / .cursor)
         run: node tools/skill-sync.mjs --check
+      - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Skill folders (text-only, self-contained, version-synced, no root SKILL.md)
         run: node tools/check-skills.mjs --forbid-root-skill
       - name: Tracked media size (5 MB gate)
@@ -160,6 +161,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Validate ClawHub format and version
         run: npm run clawhub:validate
       - name: Install pinned NVIDIA SkillSpector
