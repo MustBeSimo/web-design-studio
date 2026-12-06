@@ -48,8 +48,8 @@ packages, or send project content to a service unless that action is within the
 user's request.
 
 Keep the first pass lean: project instructions -> brief/assets -> one recipe ->
-build. Open the catalog only for a named effect, as above. The recipes are
-self-contained. Do not explore optional references
+build. Each recipe already covers a pinned chapter; open the catalog only for an
+effect your recipe does not describe. Do not explore optional references
 or create process documents before a concrete gap requires them. Spend iteration on
 the rendered output, not on accumulating context.
 
@@ -118,10 +118,12 @@ Adapt example mechanisms without importing another brand's styling.
   position. The intentional change must clearly dominate idle drift; otherwise
   reduce time-driven movement or strengthen the mapped camera/object change.
 - Treat mobile as a composed state with natural flow and fewer simultaneous layers.
+  On phones a requested pin may become a shorter pin or stacked states.
   Gate tilt and other hover-only effects behind `(hover: hover) and (pointer: fine)`.
 - Give the scroll track its extra height only while its pinned scene is active.
   With reduced motion or scripts disabled, let the wrapper size to its content.
-  Scroll past the static frame on mobile and check that the next section follows.
+  Scroll past the static frame on mobile and check that the next section follows;
+  for a standalone chapter, test with a temporary section after it.
   Reduced motion also removes parallax, smoothing, autoplay, and continuous loops.
 - Script, media, and renderer failure leaves a useful permanent composition.
 
