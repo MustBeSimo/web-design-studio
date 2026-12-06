@@ -1,4 +1,6 @@
-"""Evaluate each labelled trigger in isolation. Usage: route.py --out NEW_DIRECTORY"""
+"""Evaluate each labelled trigger in isolation.
+
+Usage: route.py --out NEW_DIRECTORY [--cases evals/trigger-holdout.json]"""
 import argparse
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
@@ -54,13 +56,17 @@ def ratio(numerator, denominator):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--out', type=Path, required=True)
-    out = parser.parse_args().out.resolve()
-    cases = json.loads((ROOT / 'evals/trigger.json').read_text())['cases']
+    parser.add_argument('--cases', type=Path, default=ROOT / 'evals/trigger.json',
+                        help='Labelled case file; defaults to the development set.')
+    args = parser.parse_args()
+    out = args.out.resolve()
+    cases_path = args.cases.resolve()
+    cases = json.loads(cases_path.read_text())['cases']
     descriptions = {skill: description(skill) for skill in sorted({c['skill'] for c in cases})}
     out.mkdir(parents=True, exist_ok=False)
     revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     manifest = dict(revision=revision, model=MODEL, system=SYSTEM, descriptions=descriptions,
-                    cases=cases, receipt_numbering='One-based in cases order')
+                    cases_file=str(cases_path.relative_to(ROOT)), cases=cases, receipt_numbering='One-based in cases order')
     (out / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
     scores = defaultdict(Counter)
     total = Decimal(0)
