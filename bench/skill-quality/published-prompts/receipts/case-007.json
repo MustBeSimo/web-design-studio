@@ -1,0 +1,24 @@
+{
+  "subtype": "success",
+  "is_error": false,
+  "result": "cinematic-scroll",
+  "total_cost_usd": 0.006668,
+  "modelUsage": {
+    "claude-sonnet-5": {
+      "inputTokens": 2,
+      "outputTokens": 10,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 1641,
+      "webSearchRequests": 0,
+      "costUSD": 0.006668,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 64000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 1641,
+      "canonicalModel": "claude-sonnet-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  }
+}
