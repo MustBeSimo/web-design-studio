@@ -48,6 +48,20 @@ test('reduced-motion proof reports motion that keeps running while the page is i
     'addEventListener("scroll",()=>{document.getElementById("layer").style.transform="translateY("+scrollY*0.4+"px)"})</script>';
   const pages = {
     '/batched': '<p>Still</p><script>setInterval(()=>{for(let i=0;i<12;i++)requestAnimationFrame(()=>{})},400)</script>',
+    // A library loop that runs every frame but changes nothing, like ScrollTrigger's _rafBugFix.
+    '/noop-loop': '<p>Still</p><script>(function f(){requestAnimationFrame(f)})()</script>',
+    // A canvas repainted every frame: pixels move although no DOM style changes.
+    '/canvas-loop': '<canvas id="c" width="200" height="100"></canvas><script>const x=document.getElementById("c").getContext("2d");' +
+      'let t=0;(function f(){t++;x.fillStyle="hsl("+(t*7%360)+",80%,50%)";x.fillRect(0,0,200,100);requestAnimationFrame(f)})()</script>',
+    // A full-viewport fixed hero whose headline slides with scroll is parallax, not an indicator.
+    '/fixed-hero': '<div style="height:300vh"></div><section style="position:fixed;inset:0"><h2 id="headline" style="font-size:80px;margin:20vh 0 0">Product</h2></section><script>' +
+      'addEventListener("scroll",()=>{document.getElementById("headline").style.transform="translateX("+scrollY*0.5+"px)"})</script>',
+    // Text updating beside an empty frame loop: the pixels change because the text does.
+    '/ticker': '<p>Price <output id="price">100</output></p><script>let p=100;setInterval(()=>{document.getElementById("price").textContent=++p},350);' +
+      '(function f(){requestAnimationFrame(f)})()</script>',
+    // Fixed chrome that reports scroll position: a progress bar is an indicator, not parallax.
+    '/progress': '<div style="height:300vh"><p>Long read</p></div><div id="bar" style="position:fixed;top:0;left:0;width:100%;height:4px;background:#333;transform-origin:0 0"></div><script>' +
+      'addEventListener("scroll",()=>{document.getElementById("bar").style.transform="scaleX("+(scrollY/(document.documentElement.scrollHeight-innerHeight))+")"})</script>',
     '/append': '<div style="height:300vh"><div id="mover" style="width:40px;height:40px;background:#333"></div></div><script>' +
       'addEventListener("scroll",()=>{document.getElementById("mover").style.transform="translateY(120px)";document.body.prepend(document.createElement("aside"))},{once:true})</script>',
     '/swap': '<div style="height:300vh"><div id="list"><i class="item" style="visibility:hidden;transform:scale(2)"></i>' +
@@ -83,6 +97,11 @@ test('reduced-motion proof reports motion that keeps running while the page is i
   assert.match(motion(await run('/parallax', ['--reduced-motion'])), /moved with scroll under reduced motion: div#layer/);
   assert.equal(motion(await run('/parallax-guarded', ['--reduced-motion'])), '');
   assert.doesNotMatch(motion(await run('/batched', ['--reduced-motion'])), /continuous loop/, 'batched one-shot callbacks are not a loop');
+  assert.equal(motion(await run('/noop-loop', ['--reduced-motion'])), '', 'a frame loop that changes nothing visible is not motion');
+  assert.match(motion(await run('/canvas-loop', ['--reduced-motion'])), /continuous loop/, 'a canvas repainted every frame is motion');
+  assert.equal(motion(await run('/progress', ['--reduced-motion'])), '', 'fixed progress chrome is an indicator, not parallax');
+  assert.match(motion(await run('/fixed-hero', ['--reduced-motion'])), /moved with scroll under reduced motion: h2#headline/, 'a full-viewport fixed hero is not an indicator');
+  assert.doesNotMatch(motion(await run('/ticker', ['--reduced-motion'])), /continuous loop|pixels changed/, 'a text update is not animation');
   assert.match(motion(await run('/append', ['--reduced-motion'])), /moved with scroll under reduced motion: div#mover/, 'an added element cannot hide motion');
   assert.equal(motion(await run('/swap', ['--reduced-motion'])), '', 'reordering static elements is not motion');
   assert.match(motion(await run('/short-parallax', ['--reduced-motion'])), /moved with scroll under reduced motion: div#near/);
