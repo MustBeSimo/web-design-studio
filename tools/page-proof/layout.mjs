@@ -1,5 +1,5 @@
 // Self-contained: serialized into the browser by Playwright's page.evaluate.
-export function inspectLayout({ checkHeadings = false, showcase = false } = {}) {
+export function inspectLayout({ checkHeadings = false, showcase = false, singleHeading = false } = {}) {
   const findings = [];
   if (document.documentElement.scrollWidth > document.documentElement.clientWidth + 2) {
     findings.push('horizontal document overflow');
@@ -14,6 +14,10 @@ export function inspectLayout({ checkHeadings = false, showcase = false } = {}) 
   }
   for (const el of document.querySelectorAll('[data-proof-essential]')) {
     if (!visible(el)) findings.push('essential content hidden: ' + (el.id || el.tagName));
+  }
+  if (singleHeading) {
+    const count = document.querySelectorAll('h1').length;
+    if (count !== 1) findings.push(`expected exactly one h1, found ${count}`);
   }
   if (checkHeadings) {
     const headings = [...document.querySelectorAll('h1')].filter(el => !el.closest('[hidden], [aria-hidden="true"]'));
