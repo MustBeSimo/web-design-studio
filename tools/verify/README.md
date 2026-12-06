@@ -7,6 +7,7 @@ absolute paths and spaces. Skill contract checks run against the installed skill
 node /path/to/skill/tools/verify/verify-build.mjs ./index.html
 node /path/to/skill/tools/verify/verify-build.mjs ./index.html --scope output --doctor-mode advisory
 node /path/to/skill/tools/verify/verify-build.mjs ./index.html --runtime --profiles desktop,mobile
+node /path/to/skill/tools/verify/verify-build.mjs ./index.html --scope output --sources brief.md,page-copy.md
 node /path/to/skill/tools/verify/verify-build.mjs http://localhost:3000 --mode-b . --phase polish
 node /path/to/skill/tools/verify/preflight-3d.mjs . --model public/hero.glb
 ```
@@ -18,6 +19,7 @@ node /path/to/skill/tools/verify/preflight-3d.mjs . --model public/hero.glb
 | Page-proof matrix | `--runtime` or `--phase polish` | Desktop, mobile, reduced motion on both, and no-JS screenshots/errors |
 | Project typecheck/build | `--mode-b <directory>` | Runs that project's npm scripts; supports workspace dependency resolution |
 | 3D dependency preflight | Local HTML or Mode B project | Three.js imports, glTF validity/resources, and required Draco, Meshopt or KTX2 decoder wiring |
+| Unsourced specifics (advisory) | `--sources <brief,copy>` with a local HTML target | Years, prices, percentages, large counts, measurements and attributed quotations in visible text that no source contains |
 
 URL targets are browser targets, not static source files. For application projects,
 provide their running URL and project directory; the verifier does not start a server.
@@ -38,6 +40,23 @@ The doctor threshold is required by default. `--doctor-mode advisory` softens on
 completed doctor run whose score is below threshold (exit 1), recording it in `steps`
 and the top-level `advisories` list. Invalid invocation (exit 2) remains incomplete,
 and spawn, runtime, compilation and 3D dependency failures remain fatal.
+
+`--sources` lists the brief and approved copy, comma-separated, resolved from the
+caller. `tools/check-claims.mjs` then reports specific facts in the page that none
+of them contain, as an advisory that never fails the verdict. A finding is a
+candidate, not a verdict: a measurement read from the scene is legitimate, while a
+founding year or a named quotation nobody supplied is invented. Remove each invented
+fact or label it visibly as illustrative. A run of three or more same-unit values
+with no words between them is treated as a scale and skipped. A missing source file,
+or a URL target with no local HTML, makes the step incomplete.
+
+Matching is by whole number: currency keeps its symbol and magnitude, a percentage
+its sign, a measurement its unit. A quotation counts as sourced only when a source
+quotes the same words and credits them to the same full name, either as the nearest
+name before the quotation in its sentence or directly after it. Known limits: names
+are found by capitalisation; a supplied quotation without quotation marks is not
+matched; units in the page are matched case-sensitively; spelled-out numbers are not
+read. Treat a clean result as the absence of these candidates, not proof of accuracy.
 
 `--min 0..100` sets the doctor threshold. `--browser <path>` chooses Chrome.
 `--json` prints the report; `--report <path>` also saves it. Browser evidence lands
