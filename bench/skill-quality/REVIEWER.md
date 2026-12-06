@@ -9,7 +9,7 @@ Review the numbered folders in order. Each contains a brief and its answer. A bu
 
 | Skill | Score dimensions 1 through 5 | Checks |
 |---|---|---|
-| cinematic-scroll | Fidelity, interaction, visual craft, mobile usability, fallbacks | Open index.html. Activate the primary action, scroll forward and back, inspect narrow and wide views, and check the reduced-motion and scripting-disabled evidence. |
+| cinematic-scroll | Fidelity, interaction, visual craft, mobile usability, fallbacks | Read `claims.json` beside `index.html` for candidates for the invented-claims critical defect. Compare each with the brief and the rendered page. Count a defect only when you confirm the claim is invented. Open the page and activate the primary action, scroll forward and back, inspect narrow and wide views, and check the reduced-motion and scripting-disabled evidence. |
 | launch-page-strategy | Audience and offer, primary action, evidence, objections, handoff | Compare the page against the original inputs. Check every factual promise, the exact label and its destination. |
 | scroll-audit | Defect detection, false-positive control, reproduction, priority, repair verification | Read `audit-contract.json` beside the original answer for arithmetic and completeness findings. Check each finding against the supplied observations. Identify conclusions that exceed the evidence. |
 

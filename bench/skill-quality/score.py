@@ -46,6 +46,8 @@ for batch_path in args.batch_sheet:
 outputs = []
 audit_contract = {ref: dict(reports=0, checked_reports=0, clean_reports=0, error_count=0)
                  for ref in manifest['refs']}
+claims = {ref: dict(builds=0, checked_builds=0, builds_with_candidates=0, counts_by_kind={})
+          for ref in manifest['refs']}
 timings = {ref: [] for ref in manifest['refs']}
 costs = {ref: [] for ref in manifest['refs']}
 measures = {name: {ref: [] for ref in manifest['refs']} for name in
@@ -87,6 +89,19 @@ for row in rows:
             summary['error_count'] += len(errors)
             summary['clean_reports'] += int(not errors)
     if skill == 'cinematic-scroll':
+        summary = claims[ref]
+        summary['builds'] += 1
+        findings = args.sheet.parent / row['id'] / 'claims.json'
+        if findings.exists():
+            candidates = json.loads(findings.read_text())['candidates']
+            if not isinstance(candidates, list):
+                raise SystemExit(f'Invalid claims findings for {row["id"]}')
+            summary['checked_builds'] += 1
+            summary['builds_with_candidates'] += int(bool(candidates))
+            counts = summary['counts_by_kind']
+            for entry in candidates:
+                kind = entry['kind']
+                counts[kind] = counts.get(kind, 0) + 1
         result = json.loads((run / 'result.json').read_text())
         costs[ref].append(result['total_cost_usd'])
         timings[ref].append(metrics['seconds'])
@@ -96,6 +111,11 @@ for summary in audit_contract.values():
     summary['clean_share'] = summary['clean_reports'] / checked if checked else None
     if not checked:
         summary['error_count'] = None
+
+for summary in claims.values():
+    if not summary['checked_builds']:
+        summary['builds_with_candidates'] = None
+        summary['counts_by_kind'] = None
 
 ratios = {}
 if costs[baseline]:
@@ -112,5 +132,6 @@ for name, values in measures.items():
     status = 'no positive baseline' if before == 0 else ('met' if after <= before / 10 else 'missed')
     targets[name] = dict(baseline=before, candidate=after, status=status)
 print(json.dumps(dict(tenfold_targets=targets, attempts=outputs, median_build_ratios=ratios,
-                      scroll_audit_contract=audit_contract, reviewed_scope_passed=passed), indent=2))
+                      scroll_audit_contract=audit_contract, cinematic_scroll_claims=claims,
+                      reviewed_scope_passed=passed), indent=2))
 raise SystemExit(0 if passed else 1)

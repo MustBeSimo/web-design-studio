@@ -26,6 +26,13 @@ def prepare(row):
             shutil.copyfile(item / name, target / name)
     for image in item.glob('*.png'):
         shutil.copyfile(image, target / image.name)
+    if row['skill'] == 'cinematic-scroll':
+        checker = tools.parents[1] / 'tools/check-claims.mjs'
+        with (target / 'claims.json').open('w') as findings:
+            result = subprocess.run(['node', checker, 'index.html', '--source', 'brief.txt', '--json'],
+                                    cwd=target, stdout=findings)
+        if result.returncode not in (0, 1):
+            result.check_returncode()
     if row['skill'] == 'scroll-audit':
         with (target / 'audit-contract.json').open('w') as findings:
             subprocess.run(['node', tools / 'audit-contract.mjs', target / 'answer.md'],
