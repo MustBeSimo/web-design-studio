@@ -23,8 +23,8 @@ jobs:
     name: cinematic-doctor (quality gate)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 26
 
@@ -79,8 +79,8 @@ jobs:
     name: npm installer (Node 18.0.0)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: '18.0.0'
       # Node 18.0.0 includes node:test but predates the --test CLI flag.
@@ -93,8 +93,8 @@ jobs:
     name: install surface (npx skills add lists 3 skills)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22  # the skills CLI (1.7.x) requires Node >= 22.20
       - name: List skills with the real installer
@@ -111,8 +111,8 @@ jobs:
       run:
         working-directory: templates/nextjs
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 26
 
@@ -138,8 +138,8 @@ jobs:
     name: page-proof (component runtime smoke)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Install (playwright-core)
@@ -167,11 +167,11 @@ jobs:
     name: ClawHub bundle (NVIDIA SkillSpector)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 26
       - run: npm ci --ignore-scripts --no-audit --no-fund
@@ -191,8 +191,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
       - name: Install test tools
@@ -208,7 +208,7 @@ jobs:
           npm run test:registry:consumers
       - name: Keep the pilot evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: registry-pilot-proof
           path: |
