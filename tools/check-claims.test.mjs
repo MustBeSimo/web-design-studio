@@ -19,7 +19,7 @@ test('flags invented history and an invented attributed quotation', () => {
 test('flags figures by kind and accepts the ones the sources supply', () => {
   const page = 'From $29 a month. Trusted by 12,000 teams, 40% faster, ships in 14 days, weighs 2.3 kg.';
   assert.deepEqual(tokens(unsourcedSpecifics(page, [])),
-    ['currency:$29', 'count:12,000', 'percent:40%', 'measure:14 days', 'measure:2.3 kg']);
+    ['currency:$29', 'measure:12,000 teams', 'percent:40%', 'measure:14 days', 'measure:2.3 kg']);
   const sources = ['Price: $29/month. 12000 teams use it.', 'Speed: 40 % faster; delivery 14 days; 2.3kg'];
   assert.deepEqual(unsourcedSpecifics(page, sources), []);
 });
@@ -48,6 +48,15 @@ test('a quotation must match its speaker as a pair', () => {
   assert.deepEqual(tokens(unsourcedSpecifics('“It changed our workflow.” — Alice Jones', [source])), ['attribution:Alice Jones']);
   assert.deepEqual(unsourcedSpecifics('“It changed our workflow.” — Bob Smith', [source]), []);
   assert.deepEqual(unsourcedSpecifics('“Between two tides, nothing is late.” — A.H.', ['A.H. wrote: "Between two tides, nothing is late."']), []);
+  const interview = 'Alice Jones interviewed Bob Smith, who said “It changed our workflow.”';
+  assert.deepEqual(tokens(unsourcedSpecifics('“It changed our workflow.” — Alice Jones', [interview])), ['attribution:Alice Jones']);
+  assert.deepEqual(unsourcedSpecifics('“It changed our workflow.” — Bob Smith', [interview]), []);
+});
+
+test('magnitudes ignore case and a large count keeps its unit', () => {
+  assert.deepEqual(tokens(unsourcedSpecifics('Raised $29M.', ['Raised $29.'])), ['currency:$29M']);
+  assert.deepEqual(unsourcedSpecifics('Raised $29M.', ['Raised $29m.']), []);
+  assert.deepEqual(tokens(unsourcedSpecifics('Over 12,000 days.', ['Weighs 12,000 kg.'])), ['measure:12,000 days']);
 });
 
 test('flags a bare large number such as a coordinate', () => {

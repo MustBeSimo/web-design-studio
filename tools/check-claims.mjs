@@ -26,10 +26,11 @@ const UNITS = [
 // An attributed name: capitalised words on one line, stopping before a word that starts a sentence.
 const NAME = String.raw`[A-Z][\w.'’-]*(?:[ \t ]+(?![A-Z][\w.'’-]*\s+[a-z])[A-Z][\w.'’-]*){0,3}`;
 const PATTERN = new RegExp([
-  String.raw`(?<currency>[$€£¥]\s?\d[\d,]*(?:\.\d+)?(?:\s?(?:k|m|bn|thousand|million|billion)\b)?)`,
+  String.raw`(?<currency>[$€£¥]\s?\d[\d,]*(?:\.\d+)?(?:\s?(?:[kKmM]|[bB][nN]|[tT]housand|[mM]illion|[bB]illion)\b)?)`,
+  // A number followed by a unit is a measure even when it has thousands separators.
+  String.raw`(?<measure>\b(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?\s?(?:${UNITS})(?![\w²°]))`,
   String.raw`(?<count>\b\d{1,3}(?:,\d{3})+(?:\.\d+)?\b|\b\d{5,}(?:\.\d+)?\b)`,
   String.raw`(?<percent>\b\d+(?:\.\d+)?\s?%)`,
-  String.raw`(?<measure>\b\d+(?:\.\d+)?\s?(?:${UNITS})(?![\w²°]))`,
   String.raw`(?<year>\b(?:1[5-9]\d\d|20\d\d)\b)`,
   String.raw`(?<attribution>[“"][^”"]{12,}[”"]\s*[—–]\s*${NAME})`,
 ].join('|'), 'g');
@@ -85,9 +86,11 @@ function quoteCredited(text, quote, name) {
   const who = ` ${words(name)} `;
   for (const match of text.matchAll(/[“"]([^”"]+)[”"]/g)) {
     if (!` ${words(match[1])} `.includes(said)) continue;
+    // Before the quotation, the speaker is the nearest name in its sentence, not any name there.
     const before = text.slice(0, match.index);
     const start = Math.max(0, ...[...before.matchAll(SENTENCE_BREAK)].map((b) => b.index + b[0].length));
-    if (` ${words(before.slice(start))} `.includes(who)) return true;
+    const nearest = before.slice(start).match(/[A-Z][\w.'’-]*(?:[ \t]+[A-Z][\w.'’-]*)*/g)?.at(-1);
+    if (nearest && ` ${words(nearest)} ` === who) return true;
     const lead = text.slice(match.index + match[0].length)
       .match(/^\s*[,;:]?\s*(?:[—–-]\s*)?(?:(?:said|says|wrote)\s+)?([^\n.,;:()]*)/i)?.[1] ?? '';
     if (` ${words(lead)} `.startsWith(who)) return true;
