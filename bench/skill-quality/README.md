@@ -25,6 +25,7 @@ repair timing and the evidence needed for each skill.
 
 ```sh
 python3 bench/skill-quality/test_score.py
+python3 bench/skill-quality/test_route.py
 python3 bench/skill-quality/score.py /tmp/wds-runs /tmp/wds-review/scores.csv
 ```
 
@@ -61,8 +62,12 @@ of 1.00 on this set. Total reported cost was $0.268802.
 set saturated: motion-adjacent requests (scroll-snap, sticky headers, chart
 reveals, carousels, Lottie), cross-skill near-misses and ambiguous positives. Run
 `python3 bench/skill-quality/route.py --out /tmp/wds-routing-holdout --cases evals/trigger-holdout.json`.
-On main revision `bd898b3`: launch-page-strategy and scroll-audit 1.00/1.00;
-cinematic-scroll precision 0.857, recall 1.00. Cost $0.092. The one false
+On main revision `bd898b3`, isolated-description precision and recall were
+1.00/1.00 for launch-page-strategy and scroll-audit and 0.857/1.00 for
+cinematic-scroll. Cost $0.092. Each call shows the judge one description and
+no inventory of installed skills, so this measures each description alone. It
+cannot tell a deliberate solo-install fallback from a collection routing error;
+that needs a test that supplies all installed descriptions at once. The one false
 positive was "Score how the scrolling feels on our current product page and tell
 us what to fix first", which the cinematic-scroll description invites through
 "scroll audits", and which the development set deliberately labels as a
