@@ -26,7 +26,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 26
 
       # The gate must be able to fail: good fixture passes, bad fixture fails.
       - name: Doctor self-test
@@ -75,6 +75,17 @@ jobs:
       - name: Score all web builds
         run: node tools/cinematic-doctor/cli.mjs .
 
+  installer-engine-floor:
+    name: npm installer (Node 18.0.0)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '18.0.0'
+      # Node 18.0.0 includes node:test but predates the --test CLI flag.
+      - run: node bin/install.test.mjs
+
   # What users actually receive: the real skills CLI against this checkout must
   # discover exactly the three skill folders. If a root SKILL.md ever returns, the
   # CLI would report one skill and ship the whole repository as its payload.
@@ -103,7 +114,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 26
 
       - name: Load sharp from a production-only template install
         run: |
@@ -162,7 +173,7 @@ jobs:
           python-version: "3.12"
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 26
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Validate ClawHub format and version
         run: npm run clawhub:validate
