@@ -61,7 +61,9 @@ With `--first-load`, `proof.json` records `firstLoad` before any scrolling, once
 network has been quiet for 2 s: no request started, no byte received and none still
 waiting for its first byte. It records the HTTP(S) bytes observed by that cutoff
 (including redirects, and what has arrived for requests still in flight), the request
-and in-flight counts, the wait, and the five largest requests. At 15 s it stops and sets
+and in-flight counts, the wait, and the five largest requests. A compressed download still
+in flight whose wire size Chrome has not yet reported is counted as `unmeasured` rather than
+at its decoded size. At 15 s it stops and sets
 `capped`, since a stream may never go quiet; media first requested after the quiet window
 is still missed. The CLI prints the total and the largest one; the matrix, and so
 `verify-build --runtime`, measures desktop and mobile and says when a profile was cut off.

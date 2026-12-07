@@ -20,7 +20,8 @@ export function firstLoadSummary(report) {
     const top = p.firstLoad.largest?.[0];
     const name = top ? top.url.split('?')[0].split('/').pop() : '';
     const notes = [top ? `largest ${megabytes(top.bytes)} ${name}` : '',
-      p.firstLoad.capped ? `cut off at ${Math.round(p.firstLoad.waitedMs / 1000)} s with ${p.firstLoad.inFlight} still downloading` : '']
+      p.firstLoad.capped ? `cut off at ${Math.round(p.firstLoad.waitedMs / 1000)} s with ${p.firstLoad.inFlight} still downloading` : '',
+      p.firstLoad.unmeasured ? `${p.firstLoad.unmeasured} compressed download${p.firstLoad.unmeasured === 1 ? '' : 's'} unmeasured` : '']
       .filter(Boolean);
     return `${p.name} ${megabytes(p.firstLoad.bytes)}` + (notes.length ? ` (${notes.join('; ')})` : '');
   });

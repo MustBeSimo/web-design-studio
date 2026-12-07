@@ -101,3 +101,18 @@ test('the summary says when a profile was cut off with downloads still running',
   assert.equal(firstLoadSummary(report),
     'first load: desktop 2.50 MB (largest 2.40 MB live.mp4; cut off at 15 s with 1 still downloading)');
 });
+
+test('the summary names compressed downloads whose size could not be measured', t => {
+  const out = mkdtempSync(join(tmpdir(), 'cinematic-first-load-unmeasured-'));
+  t.after(() => rmSync(out, { recursive: true, force: true }));
+  const report = runMatrix('https://example.com/', { out, selectedProfiles: profiles.filter(p => p.name === 'mobile'), execute: (cmd, args) => {
+    const dir = args[args.indexOf('--out') + 1];
+    mkdirSync(dir, { recursive: true });
+    const firstLoad = { bytes: 900000, requests: 6, inFlight: 1, unmeasured: 1, capped: false, waitedMs: 2500,
+      largest: [{ url: 'https://example.com/hero.jpg', bytes: 850000 }] };
+    writeFileSync(join(dir, 'proof.json'), JSON.stringify({ verdict: 'CLEAN', shots: ['shot.png'], firstLoad }));
+    return { status: 0, stdout: '' };
+  } });
+  assert.equal(firstLoadSummary(report),
+    'first load: mobile 0.90 MB (largest 0.85 MB hero.jpg; 1 compressed download unmeasured)');
+});
