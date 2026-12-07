@@ -22,6 +22,7 @@
     --fg:        #f6efe4;
     --fg-soft:   rgba(246,239,228,0.70);
     --fg-faint:  rgba(246,239,228,0.40);
+    --fg-quiet:  rgba(246,239,228,0.48);
     --accent:    #e6b765;   /* warm brass, brightened */
     --accent-2:  #9fb6c9;   /* cool slate accent */
     --line:      rgba(246,239,228,0.16);
@@ -110,7 +111,7 @@
   .scroll-cue i { width: 1px; height: 32px; background: linear-gradient(var(--accent), transparent); animation: cue 2.2s var(--ease-cue) infinite; transform-origin: top; }
   @keyframes cue { 0%,100% { transform: scaleY(0.3); opacity: 0.4; } 50% { transform: scaleY(1); opacity: 1; } }
 
-  footer { position: relative; z-index: 2; background: var(--bg); border-top: 1px solid var(--line); padding: clamp(40px,7vh,90px) clamp(24px,6vw,80px); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 18px; font-family: 'Space Mono', monospace; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg-faint); }
+  footer { position: relative; z-index: 2; background: var(--bg); border-top: 1px solid var(--line); padding: clamp(40px,7vh,90px) clamp(24px,6vw,80px); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 18px; font-family: 'Space Mono', monospace; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg-quiet); }
   footer a { color: var(--accent); }
 
   @media (prefers-reduced-motion: reduce) {
