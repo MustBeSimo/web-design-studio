@@ -14,6 +14,7 @@ section{height:900px;display:flex;align-items:center;justify-content:center;gap:
 .dark{background:#141414}
 .gen::before{content:'Generated words';color:#ccc}
 .firstline::first-line{color:#eee}
+.nearline::first-line{color:#808080}
 @keyframes fadecolour{to{color:#eee}}
 .pseudo{position:relative;isolation:isolate;color:#444;padding:8px;display:inline-block}
 .pseudo::before{content:'';position:absolute;inset:0;z-index:-1;color:#000;background:currentColor}
@@ -52,6 +53,7 @@ section{height:900px;display:flex;align-items:center;justify-content:center;gap:
 <section><div style="position:relative;width:420px"><p id="lightveil" style="color:#666;font-size:16px">Caption under a light white veil.</p>
 <div style="position:absolute;inset:0;background:rgba(255,255,255,.3)"></div></div>
 <p id="firstline" class="firstline" style="color:#666">A first line painted near white.</p>
+<p id="nearline" class="nearline" style="color:#767676">Just passing grey, first line a touch lighter.</p>
 <p id="pseudo" class="pseudo">Dark grey on a black pseudo backdrop.</p>
 <p id="flicker" style="color:#111;border-bottom:1px solid currentColor">A label a script dims while the probe captures.</p></section>
 <div id="fixedfoot" style="position:fixed;bottom:0;right:0;color:#bbb;background:#fff;z-index:3;padding:0 6px">Fixed footer note</div>
@@ -140,6 +142,8 @@ test('contrast probe flags faint and faded text and passes readable text', async
     // The CSS colour only stands in when the shown letters agree with it.
     assert.equal(by['#lightveil']?.pass, false, `light veil: ${JSON.stringify(by['#lightveil'])}`);
     assert.equal(by['#firstline']?.pass, false, `first line: ${JSON.stringify(by['#firstline'])}`);
+    // A ::first-line repaint is detected even when its colour is only a few levels off.
+    assert.equal(by['#nearline']?.pass, false, `near line: ${JSON.stringify(by['#nearline'])}`);
     assert.equal(by['#pinned']?.pass, false, `pinned: ${JSON.stringify(by['#pinned'])}`);
   } finally {
     rmSync(dir, { recursive: true, force: true });

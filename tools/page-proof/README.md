@@ -119,7 +119,9 @@ Colours painted in `currentColor` are frozen during the captures so they do not 
 with the text. Text whose element opacity peaks between 2% and 10% fails as too faint, since
 no colour pair reaches 3:1 there; below 2% it is treated as never shown.
 
-Known limits: it is advisory evidence, not certification. Steps are half a viewport apart,
+Known limits: it is advisory evidence, not certification. A faint veil (under about
+10% white or black) over text within a few levels of the threshold can pass: thin text
+never fills a pixel, so its black-to-white step cannot tell antialiasing from a light veil. Steps are half a viewport apart,
 so a state that lasts less than that can be missed (use `--steps`). Captures are at
 device pixel ratio 1. The fifth-of-strokes, covered-layer and faint-text rules are
 heuristics, each covered by the tests in `contrast.test.mjs` and

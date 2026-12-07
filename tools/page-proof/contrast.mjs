@@ -83,6 +83,8 @@ export function measureTargets(hidden, black, white, shown, width, height, targe
     // it. Antialiasing shifts them by a few levels; a veil, mask, ::first-line colour or
     // anything else that changes the letters shifts them by far more, and then the shown
     // pixels decide. A layer that shrinks the black-to-white step rules it out as well.
+    // Thin small text never fills a pixel (its step peaks near 94%), so a step cut-off
+    // cannot tell it from a faint veil; the colour-gap check below catches stronger veils.
     let useCss = !!t.css && peak >= 0.6 * 255 * (t.opacity ?? 1);
     if (useCss) {
       const gaps = [];
@@ -199,7 +201,9 @@ export function collectTargets() {
       // colour or background-clipped fill changes the glyphs; then the shown pixels decide.
       const rgba = (v) => { const m = /rgba?\(([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+([\d.]+))?/.exec(v); return m ? [+m[1], +m[2], +m[3], m[4] === undefined ? 1 : +m[4]] : null; };
       const colour = rgba(cs.color);
-      const simple = colour && !blended && cs.webkitTextFillColor === cs.color && cs.backgroundClip !== 'text' &&
+      // ::first-line and ::first-letter can repaint part of the text in another colour.
+      const pseudoColour = ['::first-line', '::first-letter'].some((ps) => getComputedStyle(el, ps).color !== cs.color);
+      const simple = colour && !blended && !pseudoColour && cs.webkitTextFillColor === cs.color && cs.backgroundClip !== 'text' &&
         cs.webkitBackgroundClip !== 'text' && cs.getPropertyValue('-webkit-text-stroke-width') === '0px';
       const css = simple ? [colour[0], colour[1], colour[2], colour[3] * opacity] : null;
       entry = { key, label: pathOf(el), text: '', rects: [], opacity, blended, fixed, ariaHidden, css,
@@ -213,6 +217,7 @@ export function collectTargets() {
     const viewH = vv.height * vv.scale;
     if (!entry.fixed && (mid < viewH * 0.04 || mid > viewH * 0.96)) continue;
     el.setAttribute('data-contrast-target', key);
+    if (!entry.box) { const b = el.getBoundingClientRect(); entry.box = [b.left, b.top]; }
     entry.text = (entry.text + ' ' + node.textContent.trim()).trim().slice(0, 48);
     entry.rects.push(...rects);
   }
@@ -353,7 +358,8 @@ export async function probeContrast(target, { mobile = false, dark = false, redu
         for (const el of document.querySelectorAll('[data-contrast-target]')) {
           let o = 1;
           for (let p = el; p; p = p.parentElement) o *= Number(getComputedStyle(p).opacity);
-          out[el.getAttribute('data-contrast-target')] = o;
+          const b = el.getBoundingClientRect();
+          out[el.getAttribute('data-contrast-target')] = { o, x: b.left, y: b.top };
           el.removeAttribute('data-contrast-target');
         }
         for (const a of window.__contrastPaused || []) a.play(); // only those the page was running
@@ -377,7 +383,11 @@ export async function probeContrast(target, { mobile = false, dark = false, redu
       const byKey = new Map(found.targets.map((t) => [t.key, t]));
       for (const m of measured) {
         const t = byKey.get(m.key);
-        const moved = Math.abs((opacityAfter[m.key] ?? t.opacity) - t.opacity) > 0.02;
+        // Script can move or fade an element while CSS animations are paused; the four
+        // captures then disagree, so drop the step.
+        const after = opacityAfter[m.key];
+        const moved = !!after && (Math.abs(after.o - t.opacity) > 0.02 ||
+          Math.abs(after.x - t.box[0]) > 0.5 || Math.abs(after.y - t.box[1]) > 0.5);
         if (moved) unstable++;
         // Uncovered text switching from black to white moves about 255 x its element
         // opacity; much less means a layer lies over it. Filters and blend modes change
