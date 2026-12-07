@@ -8,7 +8,7 @@ Fill as `story-brief.md`. Label facts, proposed copy and assumptions; mark missi
 
 ## The one primary action
 
-[Exact label, supplied destination and what happens after activation. Mark an unknown destination unresolved.]
+[Exact label, supplied destination and what happens after activation. Mark an unknown destination unresolved. List any subordinate link that serves the same decision, such as one to the proof, and where it sits.]
 
 ## The offer in one sentence
 
@@ -36,7 +36,7 @@ Fill as `story-brief.md`. Label facts, proposed copy and assumptions; mark missi
 
 ## Risk reversal
 
-[Actual supplied terms, preserved conditions, or "none supplied".]
+[Actual supplied terms, preserved conditions, or "none supplied". For a free or open-source tool: licence, cost, what installing changes, data it sends and how to remove it.]
 
 ## Page shape
 
