@@ -8,9 +8,11 @@ while imagery changes. Derive fonts, colors, density, imagery, and emphasis from
 the brief rather than a reference brand.
 
 1. Extract the supplied headline, body, captions, assets, action, and required
-   order. Keep factual copy unchanged unless rewriting is requested. When the
-   brief names a subject but supplies no reporting, explain what the reader can
-   see in the illustration. Source dates, places, attributed quotations and
+   order. Keep factual copy unchanged unless rewriting is requested. When an
+   illustrated explanation names a subject but supplies no reporting, explain what
+   the reader can see in the illustration. For a photographic sequence supplied
+   without captions, keep the page as silent as the photographer left it: describe
+   each image in its alternative text and add no visible captions. Source dates, places, attributed quotations and
    historical claims before using them. If the interaction needs an example
    record, label that record illustrative where the reader encounters it.
 2. For an illustrated explanation, frame the relationship the reader will
@@ -38,10 +40,16 @@ Complete remaining beats with composition that suits their content: image scale,
 alignment, or text measure may change while typography, spacing, emphasis, material,
 and motifs retain coherence. Free-flow reading sections need no decorative pin.
 
-On narrow screens, stack image and copy in the intended reading order and shorten
-or remove pins. Reduced motion shows the best explanatory frame in normal flow.
+On narrow screens, stack image and copy in the intended reading order and remove
+pins by default. Keep a shorter pin only when the meaning depends on two states
+sharing one frame, such as a registered before-and-after pair. Reduced motion shows the best explanatory frame in normal flow.
 Without JavaScript, all copy, images, navigation, and the primary action remain.
 
+An image-led page is mostly image weight. Size, encode and lazy-load each photograph
+as [media weight](implementation.md#media-weight) describes, and report the
+first-load transfer.
+
 Accept only when the story order and supplied facts are complete; opening, midpoint,
-hold, and close are composed; keyboard and browser-find order match the story; and
+hold, and close are composed; Tab order reaches every link and control in story
+order, and the document order (what a screen reader reads) follows the story; and
 the result's hierarchy, typography, material, and action belong to the brief.
