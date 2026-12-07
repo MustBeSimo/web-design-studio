@@ -156,8 +156,8 @@ Choose the form of `story-brief.md` from the decision the visitor faces.
 
 When handing work to a builder, supply a separate `page-copy.md` containing only
 visitor-facing text in reading order, including brand, navigation and footer text,
-and Markdown links to approved destinations or assets. Put the primary action in an
-actual link. Keep instructions, rationale,
+and Markdown links to approved destinations or assets. Link the primary action
+only when its destination is approved. Keep instructions, rationale,
 assumptions, unresolved facts and placeholder quotes in `story-brief.md`.
 Give the builder the page copy and approved assets with an explicit instruction to render the supplied wording and links verbatim. Check the rendered page for added or altered claims before accepting the handoff. Use the
 strategy brief for editorial review; in chat, format `page-copy.md` as above.
