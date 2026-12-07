@@ -26,7 +26,7 @@ with host-theme defaults. Agent discovery index: [llms.txt](llms.txt).
 npx skills add MustBeSimo/web-design-studio
 ```
 
-Pick one skill or all three. The command works with Claude Code, Cursor, Codex, Hermes, Kimi Code, Gemini CLI, OpenClaw and the other agents the [skills CLI](https://github.com/vercel-labs/skills#supported-agents) supports (it needs Node 22.20 or newer; the npm installer below runs on Node 18). Each skill is a text-only folder, under 120 KB for all three, with no account, key or paid service required.
+Pick one skill or all three. The command works with Claude Code, Cursor, Codex, Hermes, Kimi Code, Gemini CLI, OpenClaw and the other agents the [skills CLI](https://github.com/vercel-labs/skills#supported-agents) supports (it needs Node 22.20 or newer; the npm installer below runs on Node 18). Each skill is a text-only folder, about 130 KB for all three, with no account, key or paid service required.
 
 Then ask:
 
