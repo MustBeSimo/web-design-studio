@@ -67,28 +67,41 @@ export function useScrollRestore() {
       if (!restoring || saved === null) return;
       if (Math.abs(window.scrollY - saved) > 1) window.scrollTo({ top: saved, behavior: 'instant' });
     };
-    // Never save mid-restore: the page may still be too short to reach the saved place.
-    const save = () => {
-      if (restoring) return;
+    const write = ([key, y]: [string, number]) => {
       try {
-        // The entry can change while the page is open (a hash link adds one), so key the
-        // position by the entry current at save time.
-        window.sessionStorage.setItem(entryKey(), String(Math.round(window.scrollY)));
+        window.sessionStorage.setItem(key, String(y));
       } catch {
         // Storage failed after the probe: nothing to restore next time.
       }
     };
-    // Save as the reader scrolls (at most every 250 ms) and when the page is hidden,
-    // always under the entry current at that moment. There is no save on unmount: after
-    // a client-side navigation the destination entry may already be current.
+    // Each scroll captures its entry and position together, so a pair is always written
+    // under the entry it belongs to: the entry can change while the page is open (a hash
+    // link adds one), and after a client-side navigation the destination entry may
+    // already be current. Writes are throttled to 250 ms; when the entry changes, the
+    // previous entry's last pair is written at once. Nothing is saved mid-restore, when
+    // the page may still be too short to reach the saved place.
+    let pending: [string, number] | null = null;
     let throttle: number | undefined;
+    const flush = () => {
+      if (pending) write(pending);
+      pending = null;
+    };
     const onScroll = () => {
-      if (throttle !== undefined) return;
-      throttle = window.setTimeout(() => { throttle = undefined; save(); }, 250);
+      if (restoring) return;
+      const next: [string, number] = [entryKey(), Math.round(window.scrollY)];
+      if (pending && pending[0] !== next[0]) flush();
+      pending = next;
+      if (throttle === undefined) throttle = window.setTimeout(() => { throttle = undefined; flush(); }, 250);
     };
     // Check the guard before stopping: a reload while the page still grows must keep
     // the original place, not the clamped one.
-    const onPageHide = () => { const mid = restoring; stop(); if (!mid) save(); };
+    const onPageHide = () => {
+      const mid = restoring;
+      stop();
+      if (mid) return;
+      flush();
+      write([entryKey(), Math.round(window.scrollY)]);
+    };
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('pagehide', onPageHide);
 
@@ -112,6 +125,7 @@ export function useScrollRestore() {
         pendingRetire = window.setTimeout(() => { restoredThisDocument = true; }, 0);
       }
       window.clearTimeout(throttle);
+      flush(); // the last captured pair, under the entry it was captured in
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('pagehide', onPageHide);
       window.history.scrollRestoration = previous;
