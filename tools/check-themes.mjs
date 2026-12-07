@@ -5,7 +5,8 @@
  * For every themes/*.theme.json:
  *   1. Defines all required role keys (color: bg/surface/fg/fg-dim/accent/line; font: display/body/ui).
  *   2. After merging over the base token contract, every alias resolves (no dangling refs / cycles).
- *   3. `fg` clears WCAG AA contrast (>= 4.5:1) on `bg`, and `accent` differs from `bg`.
+ *   3. `fg` clears WCAG AA contrast (>= 4.5:1) on `bg`; `fg-dim` clears it on `bg` and `surface`
+ *      (it carries labels, captions and secondary copy, which are small text); `accent` differs from `bg`.
  *
  * Exit 0 = all themes sound. Zero dependencies.
  */
@@ -15,7 +16,14 @@ import { dirname, join, basename } from "node:path";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const TOKENS_DIR = join(ROOT, "tokens");
-const THEMES_DIR = join(ROOT, "themes");
+// --themes <dir> checks another directory (used by check-themes.test.mjs).
+const themesArg = process.argv.indexOf("--themes");
+const themesValue = themesArg > -1 ? process.argv[themesArg + 1] : undefined;
+if (themesArg > -1 && (!themesValue || themesValue.startsWith("--"))) {
+  console.error("✗ check-themes: --themes requires a directory");
+  process.exit(2);
+}
+const THEMES_DIR = themesValue ?? join(ROOT, "themes");
 
 const load = (p) => JSON.parse(readFileSync(p, "utf8"));
 function merge(a, b) {
@@ -90,19 +98,26 @@ for (const f of themeFiles) {
   }
 
   // contrast — resolve via the merged map (handles aliases) and normalize short hex,
-  // so a theme can't dodge the gate by aliasing or using #abc. fg AND fg-dim are checked.
+  // so a theme can't dodge the gate by aliasing or using #abc. Only opaque #RGB or
+  // #RRGGBB is scored: an alpha channel, a keyword, a non-colour alias or padding fails the
+  // theme (no trim: JavaScript strips a non-breaking space that the CSS build keeps).
   const hex6 = (v) => {
     if (typeof v !== "string") return null;
-    let h = v.trim();
+    let h = v;
     if (/^#[0-9a-fA-F]{3}$/.test(h)) h = "#" + h.slice(1).split("").map((c) => c + c).join("");
-    return /^#[0-9a-fA-F]{6}/.test(h) ? h.slice(0, 7) : null;
+    return /^#[0-9a-fA-F]{6}$/.test(h) ? h.toLowerCase() : null;
   };
   const rc = (role) => { const r = resolve(`semantic.color.${role}`); return r.ok ? hex6(r.value) : null; };
-  const bg = rc("bg"), fg = rc("fg"), fgDim = rc("fg-dim"), accent = rc("accent");
+  const bg = rc("bg"), surface = rc("surface"), fg = rc("fg"), fgDim = rc("fg-dim"), accent = rc("accent");
+  for (const [role, value] of [["bg", bg], ["surface", surface], ["fg", fg], ["fg-dim", fgDim], ["accent", accent]]) {
+    if (!value) errs.push(`${role} must resolve to an opaque #RGB or #RRGGBB colour for the contrast check`);
+  }
   let ratio = null;
   if (bg && fg) { ratio = contrast(fg, bg); if (ratio < 4.5) errs.push(`fg/bg contrast ${ratio.toFixed(2)}:1 < 4.5 (WCAG AA)`); }
-  else errs.push("fg/bg not resolvable to a hex value for the contrast check");
-  if (bg && fgDim) { const rd = contrast(fgDim, bg); if (rd < 3.0) errs.push(`fg-dim/bg contrast ${rd.toFixed(2)}:1 < 3.0 (secondary text needs AA-large)`); }
+  // fg-dim sets labels, captions and secondary copy (semantic.tokens.json): small text, so AA 4.5:1 on both grounds.
+  for (const [name, ground] of [["bg", bg], ["surface", surface]]) {
+    if (ground && fgDim) { const rd = contrast(fgDim, ground); if (rd < 4.5) errs.push(`fg-dim/${name} contrast ${rd.toFixed(2)}:1 < 4.5 (labels and captions are small text)`); }
+  }
   if (accent && bg && accent === bg) errs.push("accent equals bg");
 
   const name = basename(f).replace(/\.theme\.json$/, "");

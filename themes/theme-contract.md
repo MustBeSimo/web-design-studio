@@ -13,7 +13,7 @@ Every `themes/<system>.theme.json` **must** define, under `semantic`:
 
 | Group | Keys | Notes |
 |-------|------|-------|
-| `color` | `bg`, `surface`, `fg`, `fg-dim`, `accent`, `line` | hex (or alias for `line`); `fg` must clear WCAG AA on `bg`; exactly **one** `accent` |
+| `color` | `bg`, `surface`, `fg`, `fg-dim`, `accent`, `line` | hex (or alias for `line`); `fg` must clear WCAG AA on `bg`; `fg-dim` (labels, captions) must clear 4.5:1 on `bg` and `surface`; exactly **one** `accent` |
 | `font` | `display`, `body`, `ui` | alias a `core.font.*` stack (≤2 distinct families per the §4.8 rule) |
 
 ## Optional (re-voice motion / type)
