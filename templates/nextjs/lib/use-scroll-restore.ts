@@ -102,8 +102,22 @@ export function useScrollRestore() {
       flush();
       write([entryKey(), Math.round(window.scrollY)]);
     };
+    // With restoration manual, the browser no longer restores same-page Back/Forward
+    // (between chapter links): put the reader back at the destination entry's place.
+    const onPopState = () => {
+      stop();
+      flush(); // the departing entry's last pair
+      let value: string | null = null;
+      try {
+        value = window.sessionStorage.getItem(entryKey());
+      } catch {
+        value = null;
+      }
+      if (value !== null && Number.isFinite(Number(value))) window.scrollTo({ top: Number(value), behavior: 'instant' });
+    };
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('pagehide', onPageHide);
+    window.addEventListener('popstate', onPopState);
 
     const timer = window.setTimeout(stop, 4000);
     if (restoring) {
@@ -128,6 +142,7 @@ export function useScrollRestore() {
       flush(); // the last captured pair, under the entry it was captured in
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('pagehide', onPageHide);
+      window.removeEventListener('popstate', onPopState);
       window.history.scrollRestoration = previous;
     };
   }, []);
