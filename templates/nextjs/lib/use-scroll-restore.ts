@@ -18,13 +18,12 @@ const storageWorks = () => {
   }
 };
 
-// One position per history entry where the Navigation API names it (two visits to the
-// same path keep their own places); otherwise one per path.
-const entryKey = () => {
-  const nav = (window as Window & { navigation?: { currentEntry?: { key?: string } } }).navigation;
-  const id = nav?.currentEntry?.key;
-  return id ? `scroll-restore:entry:${id}` : `scroll-restore:path:${window.location.pathname}`;
-};
+// One position per history entry, as the Navigation API names it: two visits to the
+// same path, or a chapter link within it, keep their own places. Without it there is
+// no safe key (a path would merge / and /#deploy), so the hook leaves restoration native.
+const currentEntryId = () =>
+  (window as Window & { navigation?: { currentEntry?: { key?: string } } }).navigation?.currentEntry?.key;
+const entryKey = () => `scroll-restore:entry:${currentEntryId()}`;
 
 /**
  * A reload or a back/forward load restores the reader's scroll position before
@@ -35,13 +34,13 @@ const entryKey = () => {
  * history entry or hash changes, or four seconds pass.
  *
  * A page restored from the back/forward cache keeps its exact state and never runs
- * this; without JavaScript, or when session storage is unavailable, the browser
- * restores natively.
+ * this; without JavaScript, without the Navigation API, or when session storage is
+ * unavailable, the browser restores natively.
  */
 export function useScrollRestore() {
   useEffect(() => {
     window.clearTimeout(pendingRetire); // React's development double mount remounts at once
-    if (!storageWorks()) return;
+    if (!currentEntryId() || !storageWorks()) return;
     const previous = window.history.scrollRestoration;
     window.history.scrollRestoration = 'manual';
 
