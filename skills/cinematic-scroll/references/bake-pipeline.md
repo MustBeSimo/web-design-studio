@@ -39,8 +39,9 @@ too fast to read; shorten the move instead.
 Scrubbing benefits from frequent keyframes; it does not require every frame to be
 a keyframe. Start with a short GOP (15 frames at 30 fps below), then compare seek
 latency and bytes on target devices. Use `-g 1` only when its larger download buys
-a measured improvement. Use the source frame rate in place of 30, and keep the
-keyframe interval at half a second (`-g` equal to half the frame rate). If the handoff
+a measured improvement. Use the source frame rate in place of 30, and keep keyframes
+at most half a second apart: `-g` is the maximum GOP length in whole frames, so use
+half the frame rate rounded down (`-g 12` at 25 fps). If the handoff
 omits the frame rate, ask for the intended cadence; to proceed meanwhile, choose a
 rate that gives a three-to-eight-second sequence and record it as an assumption.
 The commands require `libx264`, plus `libvpx-vp9` and `libwebp` for the optional
@@ -93,8 +94,10 @@ production; do not bundle it into the site.
 - Scroll progress maps to time or frame index with one owner, reversible, and holds
   still while nearby copy must be read.
 - When copy names an exact instant (a caption at the moment a part releases), check
-  at the hold that the displayed frame matches that exported frame after `seeked`.
-  If scrubbed video cannot land on it reliably, use the canvas sequence.
+  at the hold that the presented frame matches that exported frame. `seeked` only
+  confirms the seek finished; verify the frame by its `mediaTime` from
+  `requestVideoFrameCallback` or by a visible detail. If scrubbed video cannot land
+  on it reliably, use the canvas sequence.
 - Failure of the clip, the frames or the decoder leaves the poster and all copy.
 - Cancel owned callbacks, remove listeners and release media/cache resources when
   the mechanism becomes ineligible or unmounts.

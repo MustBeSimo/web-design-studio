@@ -1,13 +1,15 @@
 # Splat scene
 
-Use Gaussian splats when the subject is a real, captured place or object and the
-brief supplies a capture or can produce one. Inspect its attributes first: ordinary
-XYZ/RGB point clouds and mesh PLY files are not Gaussian-splat captures. A 3D Gaussian
-Splatting PLY header lists, per vertex, position (`x`, `y`, `z`), `opacity`,
-`scale_0`–`scale_2`, `rot_0`–`rot_3` and colour as `f_dc_0`–`f_dc_2`, often with
-`f_rest_*` terms. If those fields are missing or named otherwise, ask for the exporter
-or convert with the capture tool rather than guessing a mapping. Keep ordinary point
-clouds and meshes on a suitable point/mesh renderer unless a conversion is explicitly part of the work.
+Use Gaussian splats when the subject is a real, captured place or object and the brief
+supplies a capture or can produce one. Inspect its attributes first: ordinary XYZ/RGB
+point clouds and mesh PLY files are not Gaussian-splat captures. In the original 3D
+Gaussian Splatting (Graphdeco) export convention, the PLY header lists, per vertex,
+position (`x`, `y`, `z`), `opacity`, `scale_0`–`scale_2`, `rot_0`–`rot_3` and colour
+as `f_dc_0`–`f_dc_2`, often with `f_rest_*` terms. Packed or compressed PLY variants
+use other layouts. If those fields are missing or named otherwise, ask for the
+exporter or convert with the capture tool rather than guessing a mapping. Keep
+ordinary point clouds and meshes on a suitable point/mesh renderer unless a conversion
+is explicitly part of the work.
 A splat scene is photoreal from the viewpoints that were captured and falls apart
 away from them, so the camera path is the design. Everything in the
 [real-time 3D](real-time-3d.md) scene contract applies.
