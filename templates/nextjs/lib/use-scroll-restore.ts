@@ -78,7 +78,18 @@ export function useScrollRestore() {
         // Storage failed after the probe: nothing to restore next time.
       }
     };
-    const onPageHide = () => { stop(); save(); };
+    // Save as the reader scrolls (at most every 250 ms) and when the page is hidden,
+    // always under the entry current at that moment. There is no save on unmount: after
+    // a client-side navigation the destination entry may already be current.
+    let throttle: number | undefined;
+    const onScroll = () => {
+      if (throttle !== undefined) return;
+      throttle = window.setTimeout(() => { throttle = undefined; save(); }, 250);
+    };
+    // Check the guard before stopping: a reload while the page still grows must keep
+    // the original place, not the clamped one.
+    const onPageHide = () => { const mid = restoring; stop(); if (!mid) save(); };
+    window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('pagehide', onPageHide);
 
     const timer = window.setTimeout(stop, 4000);
@@ -91,18 +102,17 @@ export function useScrollRestore() {
     }
 
     return () => {
-      const wasRestoring = restoring;
-      if (wasRestoring) {
+      if (restoring) {
         // Unmounted mid-restore: an immediate development remount resumes it; a real
-        // unmount retires it for this document. Either way, do not save a clamped place.
+        // unmount retires it for this document.
         observer.disconnect();
         window.clearTimeout(timer);
         for (const type of interrupts) window.removeEventListener(type, stop);
         restoring = false;
         pendingRetire = window.setTimeout(() => { restoredThisDocument = true; }, 0);
-      } else {
-        save();
       }
+      window.clearTimeout(throttle);
+      window.removeEventListener('scroll', onScroll);
       window.removeEventListener('pagehide', onPageHide);
       window.history.scrollRestoration = previous;
     };
