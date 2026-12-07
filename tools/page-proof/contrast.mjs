@@ -84,7 +84,9 @@ export function measureTargets(hidden, black, white, shown, width, height, targe
     }
     if (!ratios.length) return { key: t.key, strokes: 0, peak, median: null, p20: null, p10: null };
     ratios.sort((p, q) => p - q);
-    const at = (q) => ratios[Math.floor(ratios.length * q)];
+    // The k-th smallest, k = the share rounded up: p20 below a threshold means at least
+    // a fifth of the stroke pixels are below it.
+    const at = (q) => ratios[Math.max(0, Math.ceil(ratios.length * q) - 1)];
     return { key: t.key, strokes: ratios.length, peak, median: at(0.5), p20: at(0.2), p10: at(0.1) };
   });
 }
@@ -116,27 +118,39 @@ export function collectTargets() {
       .filter((r) => r.height >= 6 && r.width >= 2 && inView(r))
       .map((r) => ({ x: r.left, y: r.top, w: r.width, h: r.height }));
     if (!rects.length) continue;
-    const mid = rects.reduce((s, r) => s + r.y + r.h / 2, 0) / rects.length;
-    if (mid < innerHeight * 0.04 || mid > innerHeight * 0.96) continue; // a sliver at the viewport edge
-    const key = pathOf(el);
+    // Each element keeps one id for the whole run, so identical DOM paths never merge.
+    window.__contrastSeq = window.__contrastSeq || 0;
+    if (!el.__contrastId) el.__contrastId = String(++window.__contrastSeq);
+    const key = el.__contrastId;
     let entry = out.get(key);
     if (!entry) {
       const cs = getComputedStyle(el);
-      let opacity = 1, blended = false;
+      let opacity = 1, blended = false, fixed = false, scale = 1;
       for (let p = el; p; p = p.parentElement) {
         const s = getComputedStyle(p);
         opacity *= Number(s.opacity);
         if (s.mixBlendMode !== 'normal' || s.filter !== 'none') blended = true;
+        if (s.position === 'fixed' || s.position === 'sticky') fixed = true;
+        // Rendered size: the vertical scale of each transform, which rotation leaves at 1.
+        if (s.transform && s.transform !== 'none') {
+          const m = new DOMMatrixReadOnly(s.transform);
+          scale *= Math.hypot(m.m21, m.m22, m.m23);
+        }
+        if (s.scale && s.scale !== 'none') {
+          const v = s.scale.split(/\s+/).map(Number);
+          scale *= Math.abs(v.length > 1 ? v[1] : v[0]);
+        }
       }
-      // Rendered size: a transform scales the glyphs but not the computed font size.
-      const box = el.getBoundingClientRect();
-      const scale = el.offsetHeight > 0 ? box.height / el.offsetHeight : 1;
-      entry = { key, text: '', rects: [], opacity, blended,
+      entry = { key, label: pathOf(el), text: '', rects: [], opacity, blended, fixed,
         size: +(parseFloat(cs.fontSize) * (Number.isFinite(scale) && scale > 0 ? scale : 1)).toFixed(2),
         weight: parseInt(cs.fontWeight, 10) || 400 };
-      el.setAttribute('data-contrast-target', key);
       out.set(key, entry);
     }
+    // Scrolling text is measured away from the viewport's very edges; fixed and sticky
+    // text is read wherever it sits, so it is always measured.
+    const mid = rects.reduce((s, r) => s + r.y + r.h / 2, 0) / rects.length;
+    if (!entry.fixed && (mid < innerHeight * 0.04 || mid > innerHeight * 0.96)) continue;
+    el.setAttribute('data-contrast-target', key);
     entry.text = (entry.text + ' ' + node.textContent.trim()).trim().slice(0, 48);
     entry.rects.push(...rects);
   }
@@ -148,7 +162,7 @@ export function collectTargets() {
     }
   }
   for (const frame of document.querySelectorAll('iframe')) if (inView(frame.getBoundingClientRect())) skipped.iframe++;
-  return { targets: [...out.values()], skipped };
+  return { targets: [...out.values()].filter((t) => t.rects.length), skipped };
 }
 
 // Every other text node stays hidden in the hidden/black/white captures, so only the
@@ -245,7 +259,7 @@ export async function probeContrast(target, { mobile = false, dark = false, redu
         // that step themselves, so the rule does not apply to them.
         const covered = !t.blended && m.peak < 0.6 * 255 * t.opacity;
         const usable = !covered && !moved;
-        const list = seen.get(m.key) || { key: m.key, text: t.text, size: t.size, weight: t.weight, runs: [] };
+        const list = seen.get(m.key) || { key: m.key, label: t.label, text: t.text, size: t.size, weight: t.weight, runs: [] };
         list.runs.push({ opacity: t.opacity, covered, moved, peak: m.peak, strokes: m.strokes,
           median: usable ? m.median : null, p20: usable ? m.p20 : null, p10: usable ? m.p10 : null, at: count ? k / count : 0 });
         seen.set(m.key, list);
@@ -263,7 +277,7 @@ export async function probeContrast(target, { mobile = false, dark = false, redu
       if (!settled.length) { unmeasured++; continue; }
       const worst = settled.reduce((a, b) => (b.p20 < a.p20 ? b : a));
       const need = e.size >= 24 || (e.size >= 18.66 && e.weight >= 700) ? 3 : 4.5;
-      results.push({ key: e.key, text: e.text, size: e.size, need, opacity: +worst.opacity.toFixed(2),
+      results.push({ key: e.key, label: e.label, text: e.text, size: e.size, need, opacity: +worst.opacity.toFixed(2),
         p20: +worst.p20.toFixed(2), median: +worst.median.toFixed(2), p10: +worst.p10.toFixed(2),
         at: +worst.at.toFixed(2), pass: worst.p20 >= need,
         runs: e.runs.map((r) => ({ at: +r.at.toFixed(2), opacity: +r.opacity.toFixed(2), covered: r.covered, moved: r.moved,
@@ -285,7 +299,7 @@ if (isMain) {
   try {
     const report = await probeContrast(target, { mobile: flag('mobile'), dark: flag('dark'), reducedMotion: flag('reduced-motion'), steps: Number(opt('steps') || 0), browserPath: opt('browser') });
     const fails = report.results.filter((r) => !r.pass);
-    for (const r of fails) console.log(`FAIL a fifth of strokes below ${r.p20}:1 (need ${r.need}; median ${r.median}) at ${Math.round(r.at * 100)}% scroll, ${r.size}px :: ${r.key} "${r.text}"`);
+    for (const r of fails) console.log(`FAIL a fifth of strokes below ${r.p20}:1 (need ${r.need}; median ${r.median}) at ${Math.round(r.at * 100)}% scroll, ${r.size}px :: ${r.label} "${r.text}"`);
     const s = report.skipped;
     console.log(`contrast: ${report.results.length} text element(s) measured over ${report.steps} step(s); ${fails.length} below AA; ` +
       `${report.unmeasured} unmeasured; ${report.covered} only ever under another layer; ${report.unstable} step(s) dropped as moving; ` +

@@ -104,3 +104,11 @@ test('antialiased edge pixels are corrected to the text colour at full coverage'
   assert.equal(edge.strokes, 36);
   assert.ok(Math.abs(edge.p10 - solid.p10) < 0.05, `edge-corrected ${edge.p10} vs solid ${solid.p10}`);
 });
+
+test('exactly one stroke pixel in five below the threshold counts as a fifth', () => {
+  // A five-pixel glyph (x 2-6, y 2): black text, with the first pixel over black.
+  const bgAt = (x) => (x === 2 ? [0, 0, 0] : [255, 255, 255]);
+  const [r] = measure(captures({ bgAt, shown: [0, 0, 0], region: [2, 2, 7, 3] }), [{ key: 'five', rects }]);
+  assert.equal(r.strokes, 5);
+  assert.equal(r.p20, 1);
+});

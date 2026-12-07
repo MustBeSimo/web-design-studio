@@ -27,7 +27,11 @@ section{height:900px;display:flex;align-items:center;justify-content:center;gap:
 <p id="scaled" style="color:#949494;font-size:32px;transform:scale(.5);transform-origin:left">Large text scaled down to half.</p>
 <p id="partial" style="color:#000;display:inline-block;padding:0 4px;background:linear-gradient(90deg,#fff 55%,#000 55%)">Black text crossing onto a black panel here</p>
 <p class="gen" id="gen"></p>
+<p id="rotated" style="color:#949494;transform:rotate(8deg)">Small text rotated a little.</p>
 </section>
+<section class="twins"><div><div><div><div><div><div><div><p style="color:#111">Twin one, dark and readable.</p></div></div></div></div></div></div></div>
+<div><div><div><div><div><div><div><p style="color:#eee">Twin two, near white on white.</p></div></div></div></div></div></div></div></section>
+<div id="fixedfoot" style="position:fixed;bottom:0;right:0;color:#bbb;background:#fff;z-index:3;padding:0 6px">Fixed footer note</div>
 </body></html>`;
 
 test('contrast probe flags faint and faded text and passes readable text', async () => {
@@ -36,7 +40,8 @@ test('contrast probe flags faint and faded text and passes readable text', async
     const file = join(dir, 'index.html');
     writeFileSync(file, FIXTURE);
     const report = await probeContrast(file);
-    const by = Object.fromEntries(report.results.map((r) => [r.key, r]));
+    const by = Object.fromEntries(report.results.map((r) => [r.label, r]));
+    const byText = (s) => report.results.filter((r) => r.text.startsWith(s));
     assert.ok(by['#ok']?.pass, `ok: ${JSON.stringify(by['#ok'])}`);
     assert.ok(by['#white']?.pass, `white: ${JSON.stringify(by['#white'])}`);
     assert.equal(by['#low']?.pass, false, `low: ${JSON.stringify(by['#low'])}`);
@@ -53,6 +58,14 @@ test('contrast probe flags faint and faded text and passes readable text', async
     assert.equal(by['#scaled']?.pass, false, `scaled: ${JSON.stringify(by['#scaled'])}`);
     assert.equal(by['#partial']?.pass, false, `partial: ${JSON.stringify(by['#partial'])}`);
     assert.ok(report.skipped.generated >= 1, `generated ${JSON.stringify(report.skipped)}`);
+    // Codex's second round: rotation does not enlarge glyphs, twins under identical deep
+    // wrappers stay separate, and fixed text at the viewport edge is measured.
+    assert.ok(by['#rotated']?.size < 18, `rotated size ${by['#rotated']?.size}`);
+    assert.equal(by['#rotated']?.pass, false, `rotated: ${JSON.stringify(by['#rotated'])}`);
+    assert.equal(byText('Twin one').length, 1, 'twin one reported on its own');
+    assert.ok(byText('Twin one')[0].pass, 'twin one passes');
+    assert.equal(byText('Twin two')[0]?.pass, false, `twin two: ${JSON.stringify(byText('Twin two'))}`);
+    assert.equal(by['#fixedfoot']?.pass, false, `fixed footer: ${JSON.stringify(by['#fixedfoot'])}`);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
