@@ -68,8 +68,9 @@ A poster can paint quickly while a film downloads megabytes behind it, so measur
 first-load transfer with the cache disabled at desktop and phone widths, not only
 paint time, and report it in the handoff.
 
-- Give the opening image explicit dimensions and high fetch priority. Lazy-load
-  every other image, including those inside a closed menu, dialog or disclosure.
+- Keep images in the first viewport eager, with explicit dimensions, and give the
+  likely largest one `fetchpriority="high"`. Lazy-load images below the first
+  viewport or inside a closed menu, dialog or disclosure.
 - Size stills to their largest rendered width and prefer AVIF or WebP with a
   fallback. Aim for roughly 500 KB of images per chapter on desktop and 200 KB on
   phones.
