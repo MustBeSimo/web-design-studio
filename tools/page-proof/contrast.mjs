@@ -207,7 +207,7 @@ export function collectTargets() {
       // children) together with the text, so the CSS colour over the captured background can
       // overstate contrast: below full opacity the shown pixels decide. Reveals lose nothing,
       // since they are judged once finished.
-      const simple = colour && opacity >= 0.99 && !blended && !pseudoColour && cs.webkitTextFillColor === cs.color && cs.backgroundClip !== 'text' &&
+      const simple = colour && opacity === 1 && !blended && !pseudoColour && cs.webkitTextFillColor === cs.color && cs.backgroundClip !== 'text' &&
         cs.webkitBackgroundClip !== 'text' && cs.getPropertyValue('-webkit-text-stroke-width') === '0px';
       const css = simple ? [colour[0], colour[1], colour[2], colour[3] * opacity] : null;
       entry = { key, label: pathOf(el), text: '', rects: [], opacity, blended, fixed, ariaHidden, css,
