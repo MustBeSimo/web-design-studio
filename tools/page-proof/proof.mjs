@@ -49,6 +49,7 @@ import { pathToFileURL } from 'node:url';
 import { blankRuns, sweep } from './sweep.mjs';
 import { inspectLayout } from './layout.mjs';
 import { classifyRequestFailure } from './request-failure.mjs';
+import { createTransferLog } from './transfer.mjs';
 
 const args = process.argv.slice(2);
 if (!args.length || args[0].startsWith('--')) {
@@ -305,45 +306,16 @@ const pushMotion = (fraction, message) => {
 // from CDP, summed after the initial settle and before any scrolling. LCP is left to
 // Lighthouse: this browser forces software rendering for repeatable CI, which delayed the
 // showcase home's LCP from about 0.4 s to 3 s, so its paint timings would overstate LCP.
-// Only HTTP(S) requests count (data: and blob: URLs are not network transfer). A redirect
-// reuses its request ID, so its response gets its own entry. Bytes accumulate as chunks
-// arrive, so a film still downloading at the cutoff counts what it has used so far.
-const transfer = new Map();
-const awaitingResponse = new Set();
-let redirectCount = 0;
-let networkActivityAt = Date.now();
-const isHttp = (url) => /^https?:/i.test(url);
+// Byte accounting lives in transfer.mjs (unit-tested with synthetic events): HTTP(S) only,
+// redirects kept, cache hits free, and in-flight bytes counted even when Chrome has not yet
+// sent the encoded size updates for an uncompressed body.
+const transfer = createTransferLog();
 const network = await page.context().newCDPSession(page);
 await network.send('Network.enable');
-network.on('Network.requestWillBeSent', (e) => {
-  networkActivityAt = Date.now();
-  if (e.redirectResponse && isHttp(e.redirectResponse.url)) {
-    transfer.set(`${e.requestId}#redirect${++redirectCount}`,
-      { url: e.redirectResponse.url, bytes: e.redirectResponse.encodedDataLength ?? 0, done: true });
-  }
-  if (isHttp(e.request.url)) {
-    transfer.set(e.requestId, { url: e.request.url, bytes: 0, done: false });
-    awaitingResponse.add(e.requestId);
-  }
-});
-network.on('Network.responseReceived', (e) => { networkActivityAt = Date.now(); awaitingResponse.delete(e.requestId); });
-network.on('Network.dataReceived', (e) => {
-  networkActivityAt = Date.now();
-  const entry = transfer.get(e.requestId);
-  if (entry && !entry.done) entry.bytes += e.encodedDataLength ?? 0;
-});
-network.on('Network.loadingFinished', (e) => {
-  networkActivityAt = Date.now();
-  awaitingResponse.delete(e.requestId);
-  const entry = transfer.get(e.requestId);
-  if (entry) { entry.bytes = e.encodedDataLength; entry.done = true; }
-});
-network.on('Network.loadingFailed', (e) => {
-  networkActivityAt = Date.now();
-  awaitingResponse.delete(e.requestId);
-  const entry = transfer.get(e.requestId);
-  if (entry) entry.done = true;
-});
+for (const name of ['requestWillBeSent', 'requestServedFromCache', 'responseReceived', 'dataReceived',
+  'loadingFinished', 'loadingFailed']) {
+  network.on('Network.' + name, (e) => transfer[name](e));
+}
 // --first-load records once the network has been quiet for 2 s: no request started, no byte
 // received and no request still waiting for its first byte. It gives up at 15 s and says so
 // (`capped`), because a stream may never go quiet. Without the flag nothing is recorded: a
@@ -354,20 +326,10 @@ async function settledFirstLoad() {
   const started = Date.now();
   let capped = true;
   while (Date.now() - started < 15000) {
-    if (Date.now() - networkActivityAt >= 2000 && awaitingResponse.size === 0) { capped = false; break; }
+    if (Date.now() - transfer.lastActivityAt() >= 2000 && transfer.awaitingResponse() === 0) { capped = false; break; }
     await page.waitForTimeout(250);
   }
-  return { ...firstLoadRecord(), waitedMs: Date.now() - started, capped };
-}
-function firstLoadRecord() {
-  const entries = [...transfer.values()];
-  return {
-    bytes: entries.reduce((sum, entry) => sum + entry.bytes, 0),
-    requests: entries.length,
-    inFlight: entries.filter((entry) => !entry.done).length,
-    largest: entries.filter((entry) => entry.bytes > 0).sort((a, b) => b.bytes - a.bytes).slice(0, 5)
-      .map(({ url, bytes }) => ({ url, bytes })),
-  };
+  return { ...transfer.record(), waitedMs: Date.now() - started, capped };
 }
 
 const FONT_WAIT_MS = 10000;
