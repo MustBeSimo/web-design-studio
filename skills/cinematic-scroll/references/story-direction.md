@@ -12,6 +12,11 @@ Reduce the brief to four decisions:
 - **Change:** what becomes newly visible or understandable.
 - **Action:** the useful next step after the story.
 
+When the brief leaves the story itself open (an "origin story" may mean the founder
+or the material's provenance), state the reading you chose at the top of the board,
+mark the evidence it needs (interview, photograph, sourcing record) as pending, and
+name the alternative in one line.
+
 Choose a recurring visual motif that belongs to the subject. Examples include an
 assembly separating into functional layers, a route connecting real locations, a
 publication revealing its spreads, or a material changing under light. Avoid using
@@ -37,7 +42,9 @@ A useful starting shape for one scrubbed reveal is:
 
 - establish during the first fifth;
 - transform through the middle;
-- hold the resolved state long enough to read;
+- hold the resolved state long enough to read, written as scroll distance (for
+  example, 0.6 viewport heights) during which the copy stays still; give durations
+  only for timed motion;
 - release cleanly into normal flow.
 
 Inspect the midpoint. Two partly visible scenes are not automatically an intentional
@@ -53,4 +60,6 @@ material, camera language, and negative space consistent across the sequence.
 
 Complete one vertical slice before expanding: readable opening, signature change,
 release, and mobile/static equivalent. This reveals concept and geometry problems
-while they are still cheap to fix.
+while they are still cheap to fix. For a storyboard without a build, the slice is
+a set of annotated panels (opening, signature midpoint, readable hold, release, and
+the mobile and static frames); no timed animatic is required.
