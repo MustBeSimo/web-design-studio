@@ -1,7 +1,8 @@
 # Scoring reference
 
 The four calculation blocks, seventeen taste deductions and critical caps below
-retain the values in this repository's audit-mode.md. They are inherited audit
+retain the values in this repository's audit-mode.md, except the two lab LCP
+deductions under Performance, which are a newer rule. They are inherited audit
 thresholds, not house-style design defaults. The user's brand still determines
 typography, palette and visual treatment. Explain any conflict between an inherited
 aesthetic check and the project's stated intent instead of silently changing a rule.
@@ -56,8 +57,18 @@ for images loading during scroll:                deduct 10 points
 for no passive: true on scroll:                  deduct 15 points
 for mobile layer budget exceeded:                deduct 10 points
 for setState in scroll handler:                  deduct 25 points
+for lab LCP over 2.5 s on the phone profile:     deduct 10 points
+for lab LCP over 4 s on the phone profile:       deduct 20 points (instead of 10)
 score = max(0, baseScore - deductions)
 ```
+
+The LCP thresholds are the Core Web Vitals bands (good up to 2.5 s, poor above 4 s).
+Measure LCP on a cold navigation, before scrolling, with the cache disabled, in a
+390×844 touch profile throttled like Lighthouse's mobile defaults (4× CPU slowdown,
+Slow 4G), and record the settings used. A lab run on one device is not field data;
+say so beside the score. Without an LCP entry from that profile, mark LCP not
+assessed and the Performance score provisional; never infer an LCP deduction from
+transfer size, load time or a desktop measurement.
 
 ## Accessibility
 
@@ -131,6 +142,11 @@ score = max(0, baseScore - deductions)
 - For default easing, count distinct authored rules, including implicit easing
   on transitions. State the selectors; reused instances in a grid count once.
   Explain repetition penalties in the context of a collection's navigation.
+- Report first-load transfer with its largest requests even when paint is fast: a
+  poster can paint quickly while a film downloads behind it. Weight alone carries no
+  deduction. List it under warnings when autoplaying media, or images that are
+  offscreen or inside closed menus, account for most of it, with the saving each
+  repair would bring.
 - Keep the input schedule separate from reading rhythm. A scripted ten-second
   journey measures rendering under that input; it supplies no reader dwell time.
   Report the threshold and denominator for jank, and the source and sampling
