@@ -79,7 +79,11 @@ re-enters a pin, skips content or prevents a requested destination from settling
 ## Text contrast
 
 Run an automated contrast check when a browser is available, such as axe-core's
-`color-contrast` rule. Scroll each flagged element to its reading position (centred,
+`color-contrast` rule. Count what it could not decide (text over a gradient, image,
+video or overlapping layer, which axe reports as incomplete) as unmeasured, not
+passing: measure that text against the rendered pixels behind it, captured with the
+text hidden, or record it as not assessed. On image-led pages most text falls here.
+Scroll each flagged element to its reading position (centred,
 or as high as the page lets it rise near the end), let its reveal settle and measure
 again: text still fading in at the first scan is not a finding; text that fails once
 settled is. Use WCAG AA: 4.5:1 for body, caption, label and footer text, and 3:1 for
