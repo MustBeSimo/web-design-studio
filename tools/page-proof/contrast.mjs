@@ -124,12 +124,13 @@ export function measureTargets(hidden, black, white, shown, width, height, targe
       const l1 = lum(tr, tg, tb), l2 = lum(hidden[i], hidden[i + 1], hidden[i + 2]);
       ratios.push((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05));
     }
-    if (!ratios.length) return { key: t.key, strokes: 0, peak, exposure, median: null, p20: null, p10: null };
+    const path = useCss ? 'css' : 'pixels';
+    if (!ratios.length) return { key: t.key, strokes: 0, peak, exposure, path, median: null, p20: null, p10: null };
     ratios.sort((p, q) => p - q);
     // The k-th smallest, k = the share rounded up: p20 below a threshold means at least
     // a fifth of the stroke pixels are below it.
     const at = (q) => ratios[Math.max(0, Math.ceil(ratios.length * q) - 1)];
-    return { key: t.key, strokes: ratios.length, peak, exposure, median: at(0.5), p20: at(0.2), p10: at(0.1) };
+    return { key: t.key, strokes: ratios.length, peak, exposure, path, median: at(0.5), p20: at(0.2), p10: at(0.1) };
   });
 }
 
@@ -402,7 +403,7 @@ export async function probeContrast(target, { mobile = false, dark = false, redu
         // Size and weight per step: a header can shrink on scroll and change its threshold.
         const need = t.size >= 24 || (t.size >= 18.66 && t.weight >= 700) ? 3 : 4.5;
         const y = Math.round(t.rects.reduce((sum, r) => sum + r.y + r.h / 2, 0) / t.rects.length);
-        list.runs.push({ opacity: t.opacity, size: t.size, need, y, covered, moved, peak: m.peak, exposure: m.exposure, strokes: m.strokes,
+        list.runs.push({ opacity: t.opacity, size: t.size, need, y, covered, moved, peak: m.peak, exposure: m.exposure, path: m.path, strokes: m.strokes,
           median: usable ? m.median : null, p20: usable ? m.p20 : null, p10: usable ? m.p10 : null,
           raw: moved ? null : { p20: m.p20, median: m.median, p10: m.p10 }, at: count ? k / count : 0 });
         seen.set(m.key, list);
@@ -444,7 +445,7 @@ export async function probeContrast(target, { mobile = false, dark = false, redu
       const worst = settled.reduce((a, b) => (b.p20 / b.need < a.p20 / a.need ? b : a));
       const result = { key: e.key, label: e.label, text: e.text, ariaHidden: e.ariaHidden, size: worst.size, need: worst.need, opacity: +worst.opacity.toFixed(2),
         p20: +worst.p20.toFixed(2), median: +worst.median.toFixed(2), p10: +worst.p10.toFixed(2),
-        at: +worst.at.toFixed(2), pass: worst.p20 >= worst.need,
+        at: +worst.at.toFixed(2), pass: worst.p20 >= worst.need, path: worst.path,
         runs: e.runs.map((r) => ({ at: +r.at.toFixed(2), opacity: +r.opacity.toFixed(2), size: r.size, need: r.need, covered: r.covered, moved: r.moved,
           peak: r.peak, strokes: r.strokes, p20: r.p20 === null ? null : +r.p20.toFixed(2) })) };
       // Text held in place across scroll steps (fixed, sticky or pinned) does not scroll
