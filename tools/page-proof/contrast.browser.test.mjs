@@ -15,6 +15,7 @@ section{height:900px;display:flex;align-items:center;justify-content:center;gap:
 .gen::before{content:'Generated words';color:#ccc}
 .firstline::first-line{color:#eee}
 .nearline::first-line{color:#808080}
+.pseudocard::before{content:'';position:absolute;inset:0;z-index:-1;background:#a0a0a0}
 @keyframes fadecolour{to{color:#eee}}
 .pseudo{position:relative;isolation:isolate;color:#444;padding:8px;display:inline-block}
 .pseudo::before{content:'';position:absolute;inset:0;z-index:-1;color:#000;background:currentColor}
@@ -55,6 +56,7 @@ section{height:900px;display:flex;align-items:center;justify-content:center;gap:
 <p id="firstline" class="firstline" style="color:#666">A first line painted near white.</p>
 <p id="nearline" class="nearline" style="color:#767676">Just passing grey, first line a touch lighter.</p>
 <div style="opacity:.85;background:#a0a0a0;padding:8px;width:420px"><p id="groupcard" style="color:#292929;margin:0">Dark text on a translucent grey card.</p></div>
+<div class="pseudocard" style="opacity:.85;position:relative;isolation:isolate;padding:8px;width:420px"><p id="pseudocard" style="color:#292929;margin:0">Dark text on a translucent card painted by ::before.</p></div>
 <p id="pseudo" class="pseudo">Dark grey on a black pseudo backdrop.</p>
 <p id="flicker" style="color:#111;border-bottom:1px solid currentColor">A label a script dims while the probe captures.</p></section>
 <div id="fixedfoot" style="position:fixed;bottom:0;right:0;color:#bbb;background:#fff;z-index:3;padding:0 6px">Fixed footer note</div>
@@ -147,6 +149,7 @@ test('contrast probe flags faint and faded text and passes readable text', async
     assert.equal(by['#nearline']?.pass, false, `near line: ${JSON.stringify(by['#nearline'])}`);
     // A translucent card composites its background with the text: judged as rendered (4.06:1).
     assert.equal(by['#groupcard']?.pass, false, `group card: ${JSON.stringify(by['#groupcard'])}`);
+    assert.equal(by['#pseudocard']?.pass, false, `pseudo card: ${JSON.stringify(by['#pseudocard'])}`);
     assert.equal(by['#pinned']?.pass, false, `pinned: ${JSON.stringify(by['#pinned'])}`);
   } finally {
     rmSync(dir, { recursive: true, force: true });

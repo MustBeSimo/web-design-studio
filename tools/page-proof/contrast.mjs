@@ -170,15 +170,11 @@ export function collectTargets() {
     let entry = out.get(key);
     if (!entry) {
       const cs = getComputedStyle(el);
-      let opacity = 1, blended = false, fixed = false, zoom = 1, painted = false, groupPainted = false;
+      let opacity = 1, blended = false, fixed = false, zoom = 1;
       const matrices = []; // innermost first
       for (let p = el; p; p = p.parentElement) {
         const s = getComputedStyle(p);
         opacity *= Number(s.opacity);
-        // A translucent group composites its own painted background together with the
-        // text, so the CSS colour over the captured background would overstate contrast.
-        if (!/rgba?\(0, 0, 0, 0\)|transparent/.test(s.backgroundColor) || s.backgroundImage !== 'none') painted = true;
-        if (Number(s.opacity) < 1 && painted) groupPainted = true;
         if (s.mixBlendMode !== 'normal' || s.filter !== 'none') blended = true;
         if (s.position === 'fixed' || s.position === 'sticky') fixed = true;
         // Each element's transform in CSS order: translate, rotate, scale, then transform.
@@ -207,7 +203,11 @@ export function collectTargets() {
       const colour = rgba(cs.color);
       // ::first-line and ::first-letter can repaint part of the text in another colour.
       const pseudoColour = ['::first-line', '::first-letter'].some((ps) => getComputedStyle(el, ps).color !== cs.color);
-      const simple = colour && !blended && !groupPainted && !pseudoColour && cs.webkitTextFillColor === cs.color && cs.backgroundClip !== 'text' &&
+      // A translucent group composites whatever it paints (backgrounds, pseudo-elements,
+      // children) together with the text, so the CSS colour over the captured background can
+      // overstate contrast: below full opacity the shown pixels decide. Reveals lose nothing,
+      // since they are judged once finished.
+      const simple = colour && opacity >= 0.99 && !blended && !pseudoColour && cs.webkitTextFillColor === cs.color && cs.backgroundClip !== 'text' &&
         cs.webkitBackgroundClip !== 'text' && cs.getPropertyValue('-webkit-text-stroke-width') === '0px';
       const css = simple ? [colour[0], colour[1], colour[2], colour[3] * opacity] : null;
       entry = { key, label: pathOf(el), text: '', rects: [], opacity, blended, fixed, ariaHidden, css,
