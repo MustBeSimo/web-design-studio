@@ -36,7 +36,7 @@ Register interest in a planned shared shift-note tool and possible research sess
 |---|---|---|---|
 | Intended to gather shift notes in one place | Working prototype: not supplied | The handoff problem | Show intent only; no claim of working capability yet. |
 | Helps teams miss fewer tasks | Comparative evidence: not supplied | Omit from proposed copy | Unsupported outcome; do not publish this claim. |
-| Joining does not grant immediate access | Fictional scenario brief above | What joining means, beside the form | Illustrative only; real team must approve actual terms. |
+| Joining adds you to a list for research invitations | Fictional scenario brief above | What joining means, beside the form | Supported by the scenario. Access terms are not supplied, so the page neither promises nor denies access. |
 
 ## Risk reversal
 
@@ -61,7 +61,7 @@ Search title, description and indexable FAQ: not applicable to this decision.
 
 1. What is this? State the concept and research stage; cite approved team intent beside it; point to joining.
 2. Does it fit our handoffs? Show the labelled concept beside the intended task; prototype not supplied; repeat the same action.
-3. What happens next? Explain invitations and missing timing; place approved contact terms beside the form before enabling it.
+3. What happens next? Explain what the research list is for; keep the missing timing in the decision note, not on the page; place approved contact terms beside the form before enabling it.
 
 ## Constraints to preserve verbatim
 

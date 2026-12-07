@@ -1,6 +1,6 @@
 # Remediation plan template
 
-Write the template below to remediation-plan.md. It retains the report fields and
+Write the template below to the requested destination (default remediation-plan.md). It retains the report fields and
 check thresholds from this repository's audit-mode.md, with the current product
 name and sentence case headings. These are audit fields, not design defaults.
 
@@ -58,7 +58,7 @@ Provisional in Status and leave Weighted blank.
 |---|---|---|---|---|
 | Pacing | [evidence] | [−N (cap N)] | [−N or none] | [100 − N − N = XX] |
 | Performance | [evidence] | [−N (cap N)] | [−N or none] | [100 − N − N = XX] |
-| Accessibility | [evidence] | [−N (cap N)] | [−N, critical cap or none] | [min(100 − N − N, 29) = XX] |
+| Accessibility | [evidence] | [−N (cap N)] | [−N, critical cap or none] | [100 − N − N = XX; wrap in min(…, 29) only when the cap's condition holds] |
 | Emotional Arc | [evidence] | [−N (cap N)] | [−N or none] | [100 − N − N = XX] |
 
 ### Taste guardrail check

@@ -17,7 +17,7 @@ then motion. Do not begin a layout or animation merely to discover what to say.
 ## Direct handoff for a settled offer
 
 When the brief already supplies one audience, one offer, the approved CTA and
-destination, and identifies the available proof, finish here. A missing price,
+destination, and a simple proof list, finish here. A missing price,
 testimonial or registration policy belongs in the editorial gaps.
 
 1. Write a decision note with the audience and arrival context, offer, evidence,
@@ -134,8 +134,8 @@ outline is not evidence that conversion will improve.
 
 ## Decide search intent
 
-Choose noindex for time-bound offers or ad-only pages. Choose index for evergreen
-offers that answer a lasting search intent, with a title, description and a
+Decide for the specific URL: noindex for a time-bound or ad-only page, index for an
+evergreen page meant for organic search, with a title, description and a
 plain-language FAQ using supported answers. Record the decision and reason in the
 brief. Mark the indexing directive as an implementation requirement; hiding a link
 does not establish that a page is excluded from indexing.
@@ -144,7 +144,7 @@ does not establish that a page is excluded from indexing.
 
 Choose the form of `story-brief.md` from the decision the visitor faces.
 
-- **One offer and one supplied action:** write a short decision note directly.
+- **One offer, one supplied action and simple proof:** write a short decision note.
   In one paragraph identify the audience, arrival promise, offer and action.
   List the available proof, unresolved objections or terms, and indexing decision
   with its reason. Use the order of the approved copy below as the reading order.
@@ -155,12 +155,12 @@ Choose the form of `story-brief.md` from the decision the visitor faces.
   document unresolved evidence.
 
 When handing work to a builder, supply a separate `page-copy.md` containing only
-visitor-facing text in reading order and Markdown links to approved destinations
-or assets. Put the primary action in an actual link. Keep instructions, rationale,
+visitor-facing text in reading order, including brand, navigation and footer text,
+and Markdown links to approved destinations or assets. Link the primary action
+only when its destination is approved. Keep instructions, rationale,
 assumptions, unresolved facts and placeholder quotes in `story-brief.md`.
 Give the builder the page copy and approved assets with an explicit instruction to render the supplied wording and links verbatim. Check the rendered page for added or altered claims before accepting the handoff. Use the
-strategy brief for editorial review. If returning everything in chat, provide
-a heading `## page-copy.md` followed immediately by its own fenced Markdown block.
+strategy brief for editorial review; in chat, format `page-copy.md` as above.
 Before releasing the page copy, compare each sentence with the original inputs.
 For every term about payment, registration or delivery, point to the exact
 source wording in the editorial brief. Delete the term from visitor copy when
