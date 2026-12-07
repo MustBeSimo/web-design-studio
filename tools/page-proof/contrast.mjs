@@ -39,7 +39,9 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 /**
  * Pure: measure targets against four RGBA captures of the same viewport.
  * Serialized into a helper page, so it must not reference anything outside itself.
- * targets: [{ key, rects: [{x, y, w, h}] }]
+ * targets: [{ key, rects: [{x, y, w, h}], css?, opacity? }] — css [r, g, b, alpha] is the
+ * text colour when nothing alters it; without it, or when a layer covers the text, the
+ * colour is recovered from the shown capture.
  * returns: [{ key, strokes, peak, exposure, median, p20, p10 }] (contrasts are null
  * with no strokes); peak is the largest even black-to-white step among stroke pixels,
  * which a translucent layer over the text reduces; exposure is the same with no
@@ -77,24 +79,58 @@ export function measureTargets(hidden, black, white, shown, width, height, targe
       strokes.push([i, lo]);
     }
     const ratios = [];
+    // The CSS colour stands in for the rendered one only when the shown pixels agree with
+    // it. Antialiasing shifts them by a few levels; a veil, mask, ::first-line colour or
+    // anything else that changes the letters shifts them by far more, and then the shown
+    // pixels decide. A layer that shrinks the black-to-white step rules it out as well.
+    // Thin small text never fills a pixel (its step peaks near 94%), so a step cut-off
+    // cannot tell it from a faint veil; the colour-gap check below catches stronger veils.
+    let useCss = !!t.css && peak >= 0.6 * 255 * (t.opacity ?? 1);
+    if (useCss) {
+      const gaps = [];
+      for (const [i, lo] of strokes) {
+        const c = lo / peak;
+        if (c < 0.9) continue;
+        let gap = 0;
+        for (let k = 0; k < 3; k++) {
+          const recovered = clamp((shown[i + k] - (1 - c) * hidden[i + k]) / c);
+          const expected = t.css[k] * t.css[3] + hidden[i + k] * (1 - t.css[3]);
+          gap = Math.max(gap, Math.abs(recovered - expected));
+        }
+        gaps.push(gap);
+      }
+      gaps.sort((p, q) => p - q);
+      if (!gaps.length || gaps[Math.floor(gaps.length / 2)] > 24) useCss = false;
+    }
     for (const [i, lo] of strokes) {
       // Coverage: how much of this pixel the glyph fills, from its black-to-white step.
       // An antialiased pixel shows text and background blended, so recover the text
       // colour at full coverage, keeping pixels the glyph mostly fills.
       const c = lo / peak;
       if (c < 0.75) continue;
-      const tr = clamp((shown[i] - (1 - c) * hidden[i]) / c);
-      const tg = clamp((shown[i + 1] - (1 - c) * hidden[i + 1]) / c);
-      const tb = clamp((shown[i + 2] - (1 - c) * hidden[i + 2]) / c);
+      let tr, tg, tb;
+      if (useCss) {
+        // Nothing alters the text colour, so use its CSS value over the real background:
+        // browsers blend antialiased text non-linearly, which makes recovered pixels read light.
+        const a = t.css[3];
+        tr = t.css[0] * a + hidden[i] * (1 - a);
+        tg = t.css[1] * a + hidden[i + 1] * (1 - a);
+        tb = t.css[2] * a + hidden[i + 2] * (1 - a);
+      } else {
+        tr = clamp((shown[i] - (1 - c) * hidden[i]) / c);
+        tg = clamp((shown[i + 1] - (1 - c) * hidden[i + 1]) / c);
+        tb = clamp((shown[i + 2] - (1 - c) * hidden[i + 2]) / c);
+      }
       const l1 = lum(tr, tg, tb), l2 = lum(hidden[i], hidden[i + 1], hidden[i + 2]);
       ratios.push((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05));
     }
-    if (!ratios.length) return { key: t.key, strokes: 0, peak, exposure, median: null, p20: null, p10: null };
+    const path = useCss ? 'css' : 'pixels';
+    if (!ratios.length) return { key: t.key, strokes: 0, peak, exposure, path, median: null, p20: null, p10: null };
     ratios.sort((p, q) => p - q);
     // The k-th smallest, k = the share rounded up: p20 below a threshold means at least
     // a fifth of the stroke pixels are below it.
     const at = (q) => ratios[Math.max(0, Math.ceil(ratios.length * q) - 1)];
-    return { key: t.key, strokes: ratios.length, peak, exposure, median: at(0.5), p20: at(0.2), p10: at(0.1) };
+    return { key: t.key, strokes: ratios.length, peak, exposure, path, median: at(0.5), p20: at(0.2), p10: at(0.1) };
   });
 }
 
@@ -162,7 +198,20 @@ export function collectTargets() {
       // aria-hidden lettering may be decoration (exempt) or visible copy hidden by mistake;
       // it is measured and its failures are reported for review, not as failures.
       const ariaHidden = !!el.closest('[aria-hidden="true"]');
-      entry = { key, label: pathOf(el), text: '', rects: [], opacity, blended, fixed, ariaHidden,
+      // The CSS colour stands for the rendered one unless a filter, blend mode, separate fill
+      // colour or background-clipped fill changes the glyphs; then the shown pixels decide.
+      const rgba = (v) => { const m = /rgba?\(([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+([\d.]+))?/.exec(v); return m ? [+m[1], +m[2], +m[3], m[4] === undefined ? 1 : +m[4]] : null; };
+      const colour = rgba(cs.color);
+      // ::first-line and ::first-letter can repaint part of the text in another colour.
+      const pseudoColour = ['::first-line', '::first-letter'].some((ps) => getComputedStyle(el, ps).color !== cs.color);
+      // A translucent group composites whatever it paints (backgrounds, pseudo-elements,
+      // children) together with the text, so the CSS colour over the captured background can
+      // overstate contrast: below full opacity the shown pixels decide. Reveals lose nothing,
+      // since they are judged once finished.
+      const simple = colour && opacity === 1 && !blended && !pseudoColour && cs.webkitTextFillColor === cs.color && cs.backgroundClip !== 'text' &&
+        cs.webkitBackgroundClip !== 'text' && cs.getPropertyValue('-webkit-text-stroke-width') === '0px';
+      const css = simple ? [colour[0], colour[1], colour[2], colour[3] * opacity] : null;
+      entry = { key, label: pathOf(el), text: '', rects: [], opacity, blended, fixed, ariaHidden, css,
         size: +(parseFloat(cs.fontSize) * (Number.isFinite(scale) && scale > 0 ? scale : 1)).toFixed(2),
         weight: parseInt(cs.fontWeight, 10) || 400 };
       out.set(key, entry);
@@ -173,6 +222,7 @@ export function collectTargets() {
     const viewH = vv.height * vv.scale;
     if (!entry.fixed && (mid < viewH * 0.04 || mid > viewH * 0.96)) continue;
     el.setAttribute('data-contrast-target', key);
+    if (!entry.box) { const b = el.getBoundingClientRect(); entry.box = [b.left, b.top]; }
     entry.text = (entry.text + ' ' + node.textContent.trim()).trim().slice(0, 48);
     entry.rects.push(...rects);
   }
@@ -205,7 +255,9 @@ export function collectTargets() {
 const STATE_CSS = (color) => '*:not(svg):not(svg *){color:transparent!important;-webkit-text-fill-color:transparent!important;' +
   'text-shadow:none!important;-webkit-text-stroke:0!important;caret-color:transparent!important;' +
   'text-decoration-color:transparent!important;transition:none!important}' +
-  `[data-contrast-target]{color:${color}!important;-webkit-text-fill-color:${color}!important;text-decoration-color:${color}!important}`;
+  // Underlines and other decorations stay hidden: contrast is judged on the letters, and a
+  // faint decorative underline would otherwise count as stroke pixels.
+  `[data-contrast-target]{color:${color}!important;-webkit-text-fill-color:${color}!important;text-decoration-color:transparent!important}`;
 
 function findBrowser(explicit) {
   const candidates = [explicit, process.env.CHROME_PATH,
@@ -311,7 +363,8 @@ export async function probeContrast(target, { mobile = false, dark = false, redu
         for (const el of document.querySelectorAll('[data-contrast-target]')) {
           let o = 1;
           for (let p = el; p; p = p.parentElement) o *= Number(getComputedStyle(p).opacity);
-          out[el.getAttribute('data-contrast-target')] = o;
+          const b = el.getBoundingClientRect();
+          out[el.getAttribute('data-contrast-target')] = { o, x: b.left, y: b.top };
           el.removeAttribute('data-contrast-target');
         }
         for (const a of window.__contrastPaused || []) a.play(); // only those the page was running
@@ -331,11 +384,15 @@ export async function probeContrast(target, { mobile = false, dark = false, redu
         const [hidden, black, white, shown] = await Promise.all([shots.hidden, shots.black, shots.white, shots.shown].map(decode));
         const measure = new Function('return (' + src + ')')();
         return measure(hidden.data, black.data, white.data, shown.data, hidden.w, hidden.h, targets);
-      }, { shots, targets: found.targets.map(({ key, rects }) => ({ key, rects })), src: measureTargets.toString() });
+      }, { shots, targets: found.targets.map(({ key, rects, css, opacity }) => ({ key, rects, css, opacity })), src: measureTargets.toString() });
       const byKey = new Map(found.targets.map((t) => [t.key, t]));
       for (const m of measured) {
         const t = byKey.get(m.key);
-        const moved = Math.abs((opacityAfter[m.key] ?? t.opacity) - t.opacity) > 0.02;
+        // Script can move or fade an element while CSS animations are paused; the four
+        // captures then disagree, so drop the step.
+        const after = opacityAfter[m.key];
+        const moved = !!after && (Math.abs(after.o - t.opacity) > 0.02 ||
+          Math.abs(after.x - t.box[0]) > 0.5 || Math.abs(after.y - t.box[1]) > 0.5);
         if (moved) unstable++;
         // Uncovered text switching from black to white moves about 255 x its element
         // opacity; much less means a layer lies over it. Filters and blend modes change
@@ -346,7 +403,7 @@ export async function probeContrast(target, { mobile = false, dark = false, redu
         // Size and weight per step: a header can shrink on scroll and change its threshold.
         const need = t.size >= 24 || (t.size >= 18.66 && t.weight >= 700) ? 3 : 4.5;
         const y = Math.round(t.rects.reduce((sum, r) => sum + r.y + r.h / 2, 0) / t.rects.length);
-        list.runs.push({ opacity: t.opacity, size: t.size, need, y, covered, moved, peak: m.peak, exposure: m.exposure, strokes: m.strokes,
+        list.runs.push({ opacity: t.opacity, size: t.size, need, y, covered, moved, peak: m.peak, exposure: m.exposure, path: m.path, strokes: m.strokes,
           median: usable ? m.median : null, p20: usable ? m.p20 : null, p10: usable ? m.p10 : null,
           raw: moved ? null : { p20: m.p20, median: m.median, p10: m.p10 }, at: count ? k / count : 0 });
         seen.set(m.key, list);
@@ -388,7 +445,7 @@ export async function probeContrast(target, { mobile = false, dark = false, redu
       const worst = settled.reduce((a, b) => (b.p20 / b.need < a.p20 / a.need ? b : a));
       const result = { key: e.key, label: e.label, text: e.text, ariaHidden: e.ariaHidden, size: worst.size, need: worst.need, opacity: +worst.opacity.toFixed(2),
         p20: +worst.p20.toFixed(2), median: +worst.median.toFixed(2), p10: +worst.p10.toFixed(2),
-        at: +worst.at.toFixed(2), pass: worst.p20 >= worst.need,
+        at: +worst.at.toFixed(2), pass: worst.p20 >= worst.need, path: worst.path,
         runs: e.runs.map((r) => ({ at: +r.at.toFixed(2), opacity: +r.opacity.toFixed(2), size: r.size, need: r.need, covered: r.covered, moved: r.moved,
           peak: r.peak, strokes: r.strokes, p20: r.p20 === null ? null : +r.p20.toFixed(2) })) };
       // Text held in place across scroll steps (fixed, sticky or pinned) does not scroll
