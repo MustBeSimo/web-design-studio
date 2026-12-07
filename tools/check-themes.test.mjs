@@ -45,6 +45,7 @@ for (const [label, mutate, role] of [
   ["fg-dim aliased to a non-colour token", (c) => { c["fg-dim"].$value = "{semantic.font.body}"; }, "fg-dim"],
   ["a transparent surface", (c) => { c.surface.$value = "transparent"; }, "surface"],
   ["an 8-digit hex with alpha in bg", (c) => { c.bg.$value = "#F5F0E880"; }, "bg"],
+  ["a value padded with a non-breaking space", (c) => { c["fg-dim"].$value = "\u00A0#776C61"; }, "fg-dim"],
 ]) {
   test(`${label} fails instead of being scored as opaque or skipped`, () => {
     const r = run(mutate);

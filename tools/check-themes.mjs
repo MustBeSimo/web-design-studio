@@ -94,10 +94,11 @@ for (const f of themeFiles) {
 
   // contrast — resolve via the merged map (handles aliases) and normalize short hex,
   // so a theme can't dodge the gate by aliasing or using #abc. Only opaque #RGB or
-  // #RRGGBB is scored: an alpha channel, a keyword or a non-colour alias fails the theme.
+  // #RRGGBB is scored: an alpha channel, a keyword, a non-colour alias or padding fails the
+  // theme (no trim: JavaScript strips a non-breaking space that the CSS build keeps).
   const hex6 = (v) => {
     if (typeof v !== "string") return null;
-    let h = v.trim();
+    let h = v;
     if (/^#[0-9a-fA-F]{3}$/.test(h)) h = "#" + h.slice(1).split("").map((c) => c + c).join("");
     return /^#[0-9a-fA-F]{6}$/.test(h) ? h : null;
   };
