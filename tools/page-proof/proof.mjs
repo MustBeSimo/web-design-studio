@@ -302,13 +302,17 @@ const pushMotion = (fraction, message) => {
 // (a stalled font CDN) would otherwise fail the whole run after 30 s, so bound the
 // wait, capture through CDP without it, and report the font as an advisory.
 const FONT_WAIT_MS = 10000;
+const SHOT_TIMEOUT_MS = 90000;
 let cdp;
 async function capture(file, f) {
   const fontsSettled = await page.evaluate(ms => Promise.race([
     document.fonts.ready.then(() => true),
     new Promise(resolve => setTimeout(() => resolve(false), ms)),
   ]), FONT_WAIT_MS);
-  if (fontsSettled) return page.screenshot({ path: file });
+  // Heavy WebGL under software GL, sharing CPUs with parallel runs (showcase CI runs three
+  // at a time on two cores), can take longer than Playwright's 30 s default to produce a
+  // frame. A page that never renders still fails, at 90 s instead of 30.
+  if (fontsSettled) return page.screenshot({ path: file, timeout: SHOT_TIMEOUT_MS });
   cdp ??= await page.context().newCDPSession(page);
   const { data } = await cdp.send('Page.captureScreenshot', { format: 'png' });
   fs.writeFileSync(file, Buffer.from(data, 'base64'));
