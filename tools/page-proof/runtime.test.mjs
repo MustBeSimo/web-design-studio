@@ -233,3 +233,38 @@ test('page-proof records first-load transfer and its largest requests', async t 
   assert.ok(firstLoad.requests >= 2, 'the document and stylesheet are both counted');
   assert.match(firstLoad.largest[0].url, /\/big\.css$/, 'the largest request is named');
 });
+
+test('first-load transfer counts redirects and requests still in flight, not data URLs', async t => {
+  const out = mkdtempSync(join(tmpdir(), 'cinematic-first-load-edges-'));
+  t.after(() => rmSync(out, { recursive: true, force: true }));
+  const hanging = new Set();
+  const server = createServer((req, res) => {
+    if (req.url === '/moved.css') { res.writeHead(302, { Location: '/style.css' }); res.end(); return; }
+    if (req.url === '/style.css') { res.setHeader('Content-Type', 'text/css'); res.end('h1{color:#222}'); return; }
+    if (req.url === '/stream.bin') {
+      // Like a film still downloading at the cutoff: 40 KB arrive, the response never ends.
+      res.writeHead(200, { 'Content-Type': 'application/octet-stream' });
+      res.write(Buffer.alloc(40000, 1));
+      hanging.add(res);
+      return;
+    }
+    if (req.url === '/favicon.ico') { res.writeHead(204); res.end(); return; }
+    res.setHeader('Content-Type', 'text/html');
+    res.end('<!doctype html><meta name="viewport" content="width=device-width"><title>Edges</title>' +
+      '<link rel="stylesheet" href="/moved.css"><h1>Edges</h1>' +
+      '<img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">' +
+      '<script>fetch("/stream.bin").then(r => r.body.getReader().read())</script>');
+  });
+  await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
+  t.after(() => new Promise(resolve => { for (const res of hanging) res.destroy(); server.close(resolve); }));
+  const dir = join(out, 'edges');
+  await execute(process.execPath, [tool, 'http://127.0.0.1:' + server.address().port + '/', '--out', dir,
+    '--wait', '300', '--shots', '0'], { timeout: 90000 }).catch(() => {});
+  const firstLoad = JSON.parse(readFileSync(join(dir, 'proof.json'), 'utf8')).firstLoad;
+  const urls = firstLoad.largest.map(entry => entry.url);
+  assert.ok(firstLoad.bytes >= 40000, `bytes received so far for an unfinished response count (got ${firstLoad.bytes})`);
+  assert.ok(firstLoad.inFlight >= 1, 'the unfinished request is reported as in flight');
+  assert.ok(urls.some(url => /\/moved\.css$/.test(url)), 'the redirect response keeps its own entry');
+  assert.ok(urls.some(url => /\/style\.css$/.test(url)), 'the redirect target is counted too');
+  assert.ok(!urls.some(url => url.startsWith('data:')), 'data URLs are not network transfer');
+});

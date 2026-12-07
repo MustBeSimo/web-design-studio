@@ -305,21 +305,41 @@ const pushMotion = (fraction, message) => {
 // from CDP, summed after the initial settle and before any scrolling. LCP is left to
 // Lighthouse: this browser forces software rendering for repeatable CI, which delayed the
 // showcase home's LCP from about 0.4 s to 3 s, so its paint timings would overstate LCP.
+// Only HTTP(S) requests count (data: and blob: URLs are not network transfer). A redirect
+// reuses its request ID, so its response gets its own entry. Bytes accumulate as chunks
+// arrive, so a film still downloading at the cutoff counts what it has used so far.
 const transfer = new Map();
+let redirectCount = 0;
+const isHttp = (url) => /^https?:/i.test(url);
 const network = await page.context().newCDPSession(page);
 await network.send('Network.enable');
-network.on('Network.responseReceived', (e) => { transfer.set(e.requestId, { url: e.response.url, bytes: 0 }); });
+network.on('Network.requestWillBeSent', (e) => {
+  if (e.redirectResponse && isHttp(e.redirectResponse.url)) {
+    transfer.set(`${e.requestId}#redirect${++redirectCount}`,
+      { url: e.redirectResponse.url, bytes: e.redirectResponse.encodedDataLength ?? 0, done: true });
+  }
+  if (isHttp(e.request.url)) transfer.set(e.requestId, { url: e.request.url, bytes: 0, done: false });
+});
+network.on('Network.dataReceived', (e) => {
+  const entry = transfer.get(e.requestId);
+  if (entry && !entry.done) entry.bytes += e.encodedDataLength || e.dataLength || 0;
+});
 network.on('Network.loadingFinished', (e) => {
-  const entry = transfer.get(e.requestId) ?? { url: '', bytes: 0 };
-  entry.bytes = e.encodedDataLength;
-  transfer.set(e.requestId, entry);
+  const entry = transfer.get(e.requestId);
+  if (entry) { entry.bytes = e.encodedDataLength; entry.done = true; }
+});
+network.on('Network.loadingFailed', (e) => {
+  const entry = transfer.get(e.requestId);
+  if (entry) entry.done = true;
 });
 function firstLoadRecord() {
-  const entries = [...transfer.values()].filter((entry) => entry.bytes > 0);
+  const entries = [...transfer.values()];
   return {
     bytes: entries.reduce((sum, entry) => sum + entry.bytes, 0),
     requests: entries.length,
-    largest: [...entries].sort((a, b) => b.bytes - a.bytes).slice(0, 5).map(({ url, bytes }) => ({ url, bytes })),
+    inFlight: entries.filter((entry) => !entry.done).length,
+    largest: entries.filter((entry) => entry.bytes > 0).sort((a, b) => b.bytes - a.bytes).slice(0, 5)
+      .map(({ url, bytes }) => ({ url, bytes })),
   };
 }
 
