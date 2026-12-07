@@ -5,7 +5,8 @@
  * For every themes/*.theme.json:
  *   1. Defines all required role keys (color: bg/surface/fg/fg-dim/accent/line; font: display/body/ui).
  *   2. After merging over the base token contract, every alias resolves (no dangling refs / cycles).
- *   3. `fg` clears WCAG AA contrast (>= 4.5:1) on `bg`, and `accent` differs from `bg`.
+ *   3. `fg` clears WCAG AA contrast (>= 4.5:1) on `bg`; `fg-dim` clears it on `bg` and `surface`
+ *      (it carries labels, captions and secondary copy, which are small text); `accent` differs from `bg`.
  *
  * Exit 0 = all themes sound. Zero dependencies.
  */
@@ -98,11 +99,14 @@ for (const f of themeFiles) {
     return /^#[0-9a-fA-F]{6}/.test(h) ? h.slice(0, 7) : null;
   };
   const rc = (role) => { const r = resolve(`semantic.color.${role}`); return r.ok ? hex6(r.value) : null; };
-  const bg = rc("bg"), fg = rc("fg"), fgDim = rc("fg-dim"), accent = rc("accent");
+  const bg = rc("bg"), surface = rc("surface"), fg = rc("fg"), fgDim = rc("fg-dim"), accent = rc("accent");
   let ratio = null;
   if (bg && fg) { ratio = contrast(fg, bg); if (ratio < 4.5) errs.push(`fg/bg contrast ${ratio.toFixed(2)}:1 < 4.5 (WCAG AA)`); }
   else errs.push("fg/bg not resolvable to a hex value for the contrast check");
-  if (bg && fgDim) { const rd = contrast(fgDim, bg); if (rd < 3.0) errs.push(`fg-dim/bg contrast ${rd.toFixed(2)}:1 < 3.0 (secondary text needs AA-large)`); }
+  // fg-dim sets labels, captions and secondary copy (semantic.tokens.json): small text, so AA 4.5:1 on both grounds.
+  for (const [name, ground] of [["bg", bg], ["surface", surface]]) {
+    if (ground && fgDim) { const rd = contrast(fgDim, ground); if (rd < 4.5) errs.push(`fg-dim/${name} contrast ${rd.toFixed(2)}:1 < 4.5 (labels and captions are small text)`); }
+  }
   if (accent && bg && accent === bg) errs.push("accent equals bg");
 
   const name = basename(f).replace(/\.theme\.json$/, "");

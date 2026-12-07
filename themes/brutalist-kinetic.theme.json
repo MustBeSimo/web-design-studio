@@ -6,7 +6,7 @@
       "bg":      { "$value": "#D9D7D0" },
       "surface": { "$value": "#C7C5BD" },
       "fg":      { "$value": "#141414" },
-      "fg-dim":  { "$value": "#56544E" },
+      "fg-dim":  { "$value": "#54524C" },
       "accent":  { "$value": "#FF4D00" },
       "line":    { "$value": "{core.color.alpha.line-on-light}" }
     },
