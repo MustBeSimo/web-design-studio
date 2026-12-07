@@ -37,9 +37,10 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
  * Pure: measure targets against four RGBA captures of the same viewport.
  * Serialized into a helper page, so it must not reference anything outside itself.
  * targets: [{ key, rects: [{x, y, w, h}] }]
- * returns: [{ key, strokes, peak, median, p20, p10 }] (contrasts are null with no
- * strokes); peak is the largest even black-to-white step found, which a translucent
- * layer over the text reduces.
+ * returns: [{ key, strokes, peak, exposure, median, p20, p10 }] (contrasts are null
+ * with no strokes); peak is the largest even black-to-white step among stroke pixels,
+ * which a translucent layer over the text reduces; exposure is the same with no
+ * minimum, so faint text that shows through at all is distinguished from hidden text.
  */
 export function measureTargets(hidden, black, white, shown, width, height, targets) {
   const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
@@ -59,14 +60,16 @@ export function measureTargets(hidden, black, white, shown, width, height, targe
   for (const set of boxes) for (const i of set) owners.set(i, (owners.get(i) || 0) + 1);
   return targets.map((t, n) => {
     const strokes = [];
-    let peak = 0;
+    let peak = 0, exposure = 0;
     for (const i of boxes[n]) {
       if (owners.get(i) > 1) continue; // shared with another measured element
       const dr = white[i] - black[i], dg = white[i + 1] - black[i + 1], db = white[i + 2] - black[i + 2];
       const lo = Math.min(dr, dg, db), hi = Math.max(dr, dg, db);
       // Text switched from black to white moves every channel by about the same
       // amount; a background that changed between captures does not.
-      if (lo < 16 || hi - lo > 48) continue;
+      if (lo < 2 || hi - lo > 48) continue;
+      if (lo > exposure) exposure = lo;
+      if (lo < 16) continue;
       if (lo > peak) peak = lo;
       strokes.push([i, lo]);
     }
@@ -83,12 +86,12 @@ export function measureTargets(hidden, black, white, shown, width, height, targe
       const l1 = lum(tr, tg, tb), l2 = lum(hidden[i], hidden[i + 1], hidden[i + 2]);
       ratios.push((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05));
     }
-    if (!ratios.length) return { key: t.key, strokes: 0, peak, median: null, p20: null, p10: null };
+    if (!ratios.length) return { key: t.key, strokes: 0, peak, exposure, median: null, p20: null, p10: null };
     ratios.sort((p, q) => p - q);
     // The k-th smallest, k = the share rounded up: p20 below a threshold means at least
     // a fifth of the stroke pixels are below it.
     const at = (q) => ratios[Math.max(0, Math.ceil(ratios.length * q) - 1)];
-    return { key: t.key, strokes: ratios.length, peak, median: at(0.5), p20: at(0.2), p10: at(0.1) };
+    return { key: t.key, strokes: ratios.length, peak, exposure, median: at(0.5), p20: at(0.2), p10: at(0.1) };
   });
 }
 
@@ -212,7 +215,8 @@ export async function probeContrast(target, { mobile = false, dark = false, redu
       await page.evaluate((y) => window.scrollTo(0, y), count ? Math.round((max * k) / count) : 0);
       await page.waitForTimeout(1200);
       await page.evaluate(() => {
-        for (const a of document.getAnimations()) a.pause();
+        window.__contrastPaused = document.getAnimations().filter((a) => a.playState === 'running');
+        for (const a of window.__contrastPaused) a.pause();
         for (const v of document.querySelectorAll('video')) { v.dataset.contrastWasPlaying = String(!v.paused); v.pause(); }
       });
       const found = await page.evaluate(collectTargets);
@@ -264,7 +268,8 @@ export async function probeContrast(target, { mobile = false, dark = false, redu
           out[el.getAttribute('data-contrast-target')] = o;
           el.removeAttribute('data-contrast-target');
         }
-        for (const a of document.getAnimations()) a.play();
+        for (const a of window.__contrastPaused || []) a.play(); // only those the page was running
+        window.__contrastPaused = [];
         for (const v of document.querySelectorAll('video')) if (v.dataset.contrastWasPlaying === 'true') v.play().catch(() => {});
         return out;
       });
@@ -292,7 +297,7 @@ export async function probeContrast(target, { mobile = false, dark = false, redu
         const covered = !t.blended && m.peak < 0.6 * 255 * t.opacity;
         const usable = !covered && !moved;
         const list = seen.get(m.key) || { key: m.key, label: t.label, text: t.text, size: t.size, weight: t.weight, runs: [] };
-        list.runs.push({ opacity: t.opacity, covered, moved, peak: m.peak, strokes: m.strokes,
+        list.runs.push({ opacity: t.opacity, covered, moved, peak: m.peak, exposure: m.exposure, strokes: m.strokes,
           median: usable ? m.median : null, p20: usable ? m.p20 : null, p10: usable ? m.p10 : null, at: count ? k / count : 0 });
         seen.set(m.key, list);
       }
@@ -305,6 +310,10 @@ export async function probeContrast(target, { mobile = false, dark = false, redu
       if (brightest < 0.02) continue; // never visible: at most the first frame of a fade
       // Below 10% element opacity no colour pair reaches 3:1, and the black-to-white step
       // is too small to find strokes or tell a covering layer: fail it as too faint.
+      // Faint text must show at some step (half its expected black-to-white step); text
+      // that is faint and also behind an opaque layer is counted as covered instead.
+      const exposed = e.runs.some((r) => r.exposure >= Math.max(2, 0.5 * 255 * r.opacity));
+      if (brightest < 0.1 && !exposed) { covered++; continue; }
       if (brightest < 0.1) {
         results.push({ key: e.key, label: e.label, text: e.text, size: e.size, need, opacity: +brightest.toFixed(2),
           p20: null, median: null, p10: null, at: null, pass: false, note: 'too faint to read: element opacity never reaches 10%' });

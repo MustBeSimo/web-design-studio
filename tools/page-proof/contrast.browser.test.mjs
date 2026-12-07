@@ -13,6 +13,7 @@ section{height:900px;display:flex;align-items:center;justify-content:center;gap:
 .photo{background:linear-gradient(90deg,#d6d6d6,#bcbcbc)}
 .dark{background:#141414}
 .gen::before{content:'Generated words';color:#ccc}
+@keyframes fadecolour{to{color:#eee}}
 </style></head><body>
 <header style="position:fixed;top:0;left:0;right:0;height:120px;background:rgba(20,20,20,.9);z-index:2"></header>
 <div id="under" style="position:fixed;top:60px;left:400px;color:#999;z-index:1">Text that only ever sits under the header.</div>
@@ -35,7 +36,10 @@ section{height:900px;display:flex;align-items:center;justify-content:center;gap:
 <p id="oncard-low" style="color:#444">Dark grey on a black currentColor card.</p>
 <p id="oncard-ok" style="color:#888">Mid grey on a black currentColor card.</p></div>
 <input id="field" value="Near white typed value" style="color:#eee;border:1px solid #ccc">
-<p id="faint" style="opacity:.04">A helper line at four percent opacity.</p></section>
+<p id="faint" style="opacity:.04">A helper line at four percent opacity.</p>
+<p id="paused" style="color:#000;animation:fadecolour 1s linear infinite paused">Black label whose colour animation the page keeps paused.</p>
+<div style="position:relative"><p id="behind" style="opacity:.06">Faint text fully behind a panel.</p>
+<div style="position:absolute;inset:0;background:#fff"></div></div></section>
 <div id="fixedfoot" style="position:fixed;bottom:0;right:0;color:#bbb;background:#fff;z-index:3;padding:0 6px">Fixed footer note</div>
 </body></html>`;
 
@@ -77,6 +81,10 @@ test('contrast probe flags faint and faded text and passes readable text', async
     assert.ok(by['#oncard-ok']?.pass, `on card ok: ${JSON.stringify(by['#oncard-ok'])}`);
     assert.ok(report.skipped.form >= 1, `form ${JSON.stringify(report.skipped)}`);
     assert.equal(by['#faint']?.pass, false, `faint: ${JSON.stringify(by['#faint'])}`);
+    // Round four: an animation the page keeps paused stays paused; faint text behind a
+    // panel is covered, not failed.
+    assert.ok(by['#paused']?.pass, `paused: ${JSON.stringify(by['#paused'])}`);
+    assert.equal(by['#behind'], undefined, `behind: ${JSON.stringify(by['#behind'])}`);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
