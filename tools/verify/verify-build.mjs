@@ -72,6 +72,8 @@ export function verify(options, { cwd = process.cwd(), root = ROOT, execute = sp
       name, ok: r.status === 0 || advisoryFailure, code: r.status, skipped,
       ...(advisory ? { advisory: true, advisoryFailure } : {}),
       detail: output.split('\n').filter(Boolean).slice(-6).join('\n').slice(-1600),
+      // Evidence the handoff should quote even when the step passes, such as page weight.
+      note: output.split('\n').find(line => line.startsWith('first load:')),
     });
   }
   const node = (name, file, args = [], config) => run(name, process.execPath, [join(root, file), ...args], config);
@@ -150,7 +152,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
       console.log('verify-build: ' + report.verdict);
       for (const step of report.steps) {
         const state = step.skipped ? 'SKIP' : step.advisoryFailure ? 'ADVISE' : step.ok ? 'PASS' : 'FAIL';
-        console.log('  ' + state + ' ' + step.name + (step.ok && !step.advisoryFailure ? '' : '\n    ' + step.detail));
+        console.log('  ' + state + ' ' + step.name + (step.ok && !step.advisoryFailure ? '' : '\n    ' + step.detail) +
+          (step.note && step.ok && !step.advisoryFailure ? '\n    ' + step.note : ''));
       }
     }
     process.exitCode = report.exitCode;

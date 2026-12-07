@@ -332,6 +332,22 @@ network.on('Network.loadingFailed', (e) => {
   const entry = transfer.get(e.requestId);
   if (entry) entry.done = true;
 });
+// --first-load waits until no new bytes arrive for 2 s (at most 15 s) before recording, so a
+// film whose source is set after load still counts; without the flag nothing is recorded,
+// because a number taken at an arbitrary settle point would understate media-heavy pages.
+const FIRST_LOAD = args.includes('--first-load');
+async function settledFirstLoad() {
+  const started = Date.now();
+  let last = -1;
+  let quietSince = started;
+  while (Date.now() - started < 15000) {
+    const total = [...transfer.values()].reduce((sum, entry) => sum + entry.bytes, 0);
+    if (total !== last) { last = total; quietSince = Date.now(); }
+    else if (Date.now() - quietSince >= 2000) break;
+    await page.waitForTimeout(250);
+  }
+  return { ...firstLoadRecord(), waitedMs: Date.now() - started };
+}
 function firstLoadRecord() {
   const entries = [...transfer.values()];
   return {
@@ -379,7 +395,8 @@ try {
     console.log('Rendered WebGL frame confirmed');
   }
   await page.waitForTimeout(Math.max(WAIT, 1200));
-  firstLoad = firstLoadRecord();
+  // A local file transfers nothing over the network; report it as unmeasured, not zero.
+  firstLoad = FIRST_LOAD && /^https?:/i.test(url) ? await settledFirstLoad() : null;
 
   if (args.includes('--sweep')) {
     sweepSamples = await sweep(page, OUT);

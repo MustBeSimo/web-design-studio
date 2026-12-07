@@ -176,3 +176,13 @@ test('failure takes precedence over skipped evidence', () => {
   assert.equal(summarize([{ ok: false }, { ok: false, skipped: true }]).exitCode, 1);
   assert.equal(summarize([{ ok: false, skipped: true }], true).exitCode, 1);
 });
+
+test('a passing page-proof matrix still reports its first-load summary', t => {
+  const report = verify(parseArgs(['index.html', '--runtime']), { cwd: fixture(t),
+    execute: (cmd, args) => args[0].endsWith('matrix.mjs')
+      ? { status: 0, stdout: 'PASS desktop\nfirst load: desktop 7.89 MB, mobile 5.38 MB\npage-proof matrix: PASS' }
+      : clean() });
+  const step = report.steps.find(s => s.name === 'page-proof matrix');
+  assert.equal(step.ok, true);
+  assert.equal(step.note, 'first load: desktop 7.89 MB, mobile 5.38 MB');
+});

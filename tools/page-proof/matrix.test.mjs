@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { profiles, runMatrix } from './matrix.mjs';
+import { firstLoadSummary, profiles, runMatrix } from './matrix.mjs';
 
 function run(t, failingProfile, status) {
   const out = mkdtempSync(join(tmpdir(), 'cinematic-matrix-test-'));
@@ -27,6 +27,8 @@ test('matrix actually requests touch, reduced-motion and disabled-JS browser con
   assert.ok(calls.some(a => a.includes('--mobile') && a.includes('--reduced-motion')));
   assert.ok(calls.some(a => a.includes('--no-js')));
   assert.ok(calls.every(a => a.includes('--check-layout')));
+  const measured = calls.filter(a => a.includes('--first-load')).map(a => a[a.indexOf('--out') + 1].split('/').pop());
+  assert.deepEqual(measured.sort(), ['desktop', 'mobile'], 'first-load weight is measured on the desktop and mobile profiles only');
 });
 test('focused runs execute only the requested browser profiles', t => {
   const selectedProfiles = profiles.filter(profile => ['desktop', 'mobile'].includes(profile.name));
@@ -54,4 +56,33 @@ test('exit zero without a report is not evidence', t => {
   const out = mkdtempSync(join(tmpdir(), 'cinematic-empty-proof-test-'));
   t.after(() => rmSync(out, { recursive: true, force: true }));
   assert.equal(runMatrix('x.html', { out, execute: () => ({ status: 0 }) }).exitCode, 2);
+});
+
+test('each profile keeps its first-load record and the summary names desktop and mobile', t => {
+  const out = mkdtempSync(join(tmpdir(), 'cinematic-first-load-matrix-'));
+  t.after(() => rmSync(out, { recursive: true, force: true }));
+  const report = runMatrix('x.html', { out, execute: (cmd, args) => {
+    const dir = args[args.indexOf('--out') + 1];
+    mkdirSync(dir, { recursive: true });
+    const mobile = dir.endsWith('/mobile');
+    const firstLoad = { bytes: mobile ? 5380000 : 7890000, requests: 12, inFlight: 0,
+      largest: [{ url: 'https://example.com/assets/' + (mobile ? 'film-mobile.mp4' : 'film.mp4'), bytes: mobile ? 780000 : 6830000 }] };
+    writeFileSync(join(dir, 'proof.json'), JSON.stringify({ verdict: 'CLEAN', shots: ['shot.png'], firstLoad }));
+    return { status: 0, stdout: '' };
+  } });
+  assert.equal(report.profiles.find(p => p.name === 'mobile').firstLoad.bytes, 5380000);
+  assert.equal(firstLoadSummary(report),
+    'first load: desktop 7.89 MB (largest 6.83 MB film.mp4), mobile 5.38 MB (largest 0.78 MB film-mobile.mp4)');
+});
+
+test('a local file target says first load was not measured instead of reporting zero', t => {
+  const out = mkdtempSync(join(tmpdir(), 'cinematic-first-load-file-'));
+  t.after(() => rmSync(out, { recursive: true, force: true }));
+  const report = runMatrix('/tmp/site/index.html', { out, execute: (cmd, args) => {
+    const dir = args[args.indexOf('--out') + 1];
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'proof.json'), JSON.stringify({ verdict: 'CLEAN', shots: ['shot.png'] }));
+    return { status: 0, stdout: '' };
+  } });
+  assert.equal(firstLoadSummary(report), 'first load: not measured for a local file; serve it over HTTP and rerun');
 });
