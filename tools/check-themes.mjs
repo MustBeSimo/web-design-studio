@@ -18,7 +18,12 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const TOKENS_DIR = join(ROOT, "tokens");
 // --themes <dir> checks another directory (used by check-themes.test.mjs).
 const themesArg = process.argv.indexOf("--themes");
-const THEMES_DIR = themesArg > -1 && process.argv[themesArg + 1] ? process.argv[themesArg + 1] : join(ROOT, "themes");
+const themesValue = themesArg > -1 ? process.argv[themesArg + 1] : undefined;
+if (themesArg > -1 && (!themesValue || themesValue.startsWith("--"))) {
+  console.error("✗ check-themes: --themes requires a directory");
+  process.exit(2);
+}
+const THEMES_DIR = themesValue ?? join(ROOT, "themes");
 
 const load = (p) => JSON.parse(readFileSync(p, "utf8"));
 function merge(a, b) {

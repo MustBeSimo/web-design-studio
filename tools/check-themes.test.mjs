@@ -28,6 +28,14 @@ function run(mutate) {
   }
 }
 
+test("--themes without a directory exits with an error instead of checking the default", () => {
+  let code = 0, out = "";
+  try { execFileSync("node", [CLI, "--themes"], { encoding: "utf8", stdio: "pipe" }); }
+  catch (e) { code = e.status; out = `${e.stdout}${e.stderr}`; }
+  assert.notEqual(code, 0);
+  assert.match(out, /--themes requires a directory/);
+});
+
 test("a shipped theme passes unchanged", () => {
   const r = run(() => {});
   assert.equal(r.code, 0, r.out);
