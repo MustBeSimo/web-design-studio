@@ -96,7 +96,10 @@ An element fails when a fifth or more of its stroke pixels fall below WCAG AA: 4
 account. It is judged at the steps where its element opacity is highest (a finished
 reveal), at the worst of those, so a translucent colour such as an inactive label at
 `white/35` is judged as shown and a background that darkens on scroll is judged at its
-worst. It exits 1 when an element fails (0 with `--advisory`) and prints each failure with
+worst. Size includes transforms and CSS `zoom`, and each step is judged at its own size.
+`aria-hidden` text is measured too; its failures print as REVIEW and do not fail the run,
+since only a person can confirm it is decoration. It exits 1 when an element fails (0 with
+`--advisory`) and prints each failure with
 its worst-fifth and median contrast and scroll position; `--json` adds every step. Use
 `--dark` and `--reduced-motion` for those profiles.
 

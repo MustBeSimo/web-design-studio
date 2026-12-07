@@ -31,6 +31,7 @@ section{height:900px;display:flex;align-items:center;justify-content:center;gap:
 <p id="partial" style="color:#000;display:inline-block;padding:0 4px;background:linear-gradient(90deg,#fff 55%,#000 55%)">Black text crossing onto a black panel here</p>
 <p class="gen" id="gen"></p>
 <p id="rotated" style="color:#949494;transform:rotate(8deg)">Small text rotated a little.</p>
+<p id="zoomed" style="color:#949494;font-size:32px;zoom:.5">Large text halved by CSS zoom.</p>
 </section>
 <section class="twins"><div><div><div><div><div><div><div><p style="color:#111">Twin one, dark and readable.</p></div></div></div></div></div></div></div>
 <div><div><div><div><div><div><div><p style="color:#eee">Twin two, near white on white.</p></div></div></div></div></div></div></div></section>
@@ -71,7 +72,9 @@ test('contrast probe flags faint and faded text and passes readable text', async
     assert.ok(by['#low'].median < 3, `low median ${by['#low'].median}`);
     assert.equal(by['#faded']?.pass, false, `faded: ${JSON.stringify(by['#faded'])}`);
     assert.ok(by['#faded'].median > 2.5 && by['#faded'].median < 4.5, `faded median ${by['#faded'].median}`);
-    assert.equal(by['#deco'], undefined, 'aria-hidden decoration is not measured');
+    // aria-hidden lettering is measured; its failure is listed for review, not failed.
+    assert.equal(by['#deco']?.ariaHidden, true, `deco: ${JSON.stringify(by['#deco'])}`);
+    assert.equal(by['#deco'].pass, false);
     assert.equal(by['#under'], undefined, `text only ever under a header is not judged: ${JSON.stringify(by['#under'])}`);
     assert.ok(report.covered >= 1, `covered count ${report.covered}`);
     // Codex's reproductions: the rendered colour, the rendered size and the worst fifth decide.
@@ -104,6 +107,27 @@ test('contrast probe flags faint and faded text and passes readable text', async
     assert.equal(by['#pseudo']?.pass, false, `pseudo: ${JSON.stringify(by['#pseudo'])}`);
     assert.ok(by['#pseudo'].p20 < 3, `pseudo ${by['#pseudo'].p20}`);
     assert.ok(report.unstable >= 1, `unstable ${report.unstable}`);
+    // Round six: CSS zoom shrinks the rendered size.
+    assert.ok(by['#zoomed']?.size < 18, `zoomed size ${by['#zoomed']?.size}`);
+    assert.equal(by['#zoomed']?.pass, false, `zoomed: ${JSON.stringify(by['#zoomed'])}`);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('on a phone, a page without a viewport meta tag maps text boxes to screenshot pixels', async () => {
+  // No meta viewport: the phone lays out 980px wide and scales it down to 390.
+  const dir = mkdtempSync(join(tmpdir(), 'contrast-nometa-'));
+  try {
+    const file = join(dir, 'index.html');
+    writeFileSync(file, '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>no meta</title></head>' +
+      '<body style="margin:0;background:#fff;font:32px Arial,sans-serif">' +
+      '<p id="pale" style="color:#eee;margin:200px 40px">Pale label on a desktop-width page.</p>' +
+      '<p id="dark" style="color:#111;margin:40px">Dark label on a desktop-width page.</p></body></html>');
+    const report = await probeContrast(file, { mobile: true });
+    const by = Object.fromEntries(report.results.map((r) => [r.label, r]));
+    assert.equal(by['#pale']?.pass, false, `pale: ${JSON.stringify(by['#pale'])}`);
+    assert.ok(by['#dark']?.pass, `dark: ${JSON.stringify(by['#dark'])}`);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

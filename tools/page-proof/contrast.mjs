@@ -11,6 +11,9 @@
  * capture gives the rendered text colour (after fill colour, filters, blend modes
  * and opacity) and the hidden capture the background beneath it.
  *
+ * aria-hidden text is measured too, and its failures are listed for review rather than
+ * failed: WCAG exempts pure decoration, which only a person can confirm.
+ *
  * An element fails when a fifth or more of its stroke pixels fall below WCAG AA:
  * 4.5:1, or 3:1 for text rendered at 24px or larger (18.66px bold). It is judged at
  * the steps where its element opacity is highest (a finished reveal), at the worst
@@ -108,19 +111,22 @@ export function collectTargets() {
     }
     return parts.join(' > ');
   };
-  const inView = (r) => r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
+  // The screenshot shows the visual viewport. Without a viewport meta tag a phone lays
+  // the page out wider and scales it down, so map CSS boxes to screenshot pixels.
+  const vv = window.visualViewport || { offsetLeft: 0, offsetTop: 0, width: innerWidth, height: innerHeight, scale: 1 };
+  const inView = (r) => r.bottom > vv.offsetTop && r.top < vv.offsetTop + vv.height && r.right > vv.offsetLeft && r.left < vv.offsetLeft + vv.width;
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   const range = document.createRange();
   while (walker.nextNode()) {
     const node = walker.currentNode;
     const el = node.parentElement;
     if (!el || !/\S/.test(node.textContent)) continue;
-    if (el.closest('script,style,noscript,template,svg,canvas,[aria-hidden="true"]')) continue;
+    if (el.closest('script,style,noscript,template,svg,canvas')) continue;
     if (!el.checkVisibility({ visibilityProperty: true })) continue;
     range.selectNodeContents(node);
     const rects = [...range.getClientRects()]
       .filter((r) => r.height >= 6 && r.width >= 2 && inView(r))
-      .map((r) => ({ x: r.left, y: r.top, w: r.width, h: r.height }));
+      .map((r) => ({ x: (r.left - vv.offsetLeft) * vv.scale, y: (r.top - vv.offsetTop) * vv.scale, w: r.width * vv.scale, h: r.height * vv.scale }));
     if (!rects.length) continue;
     // Each element keeps one id for the whole run, so identical DOM paths never merge.
     window.__contrastSeq = window.__contrastSeq || 0;
@@ -144,8 +150,13 @@ export function collectTargets() {
           const v = s.scale.split(/\s+/).map(Number);
           scale *= Math.abs(v.length > 1 ? v[1] : v[0]);
         }
+        const zoom = parseFloat(s.zoom);
+        if (Number.isFinite(zoom) && zoom > 0) scale *= zoom; // CSS zoom also shrinks the glyphs
       }
-      entry = { key, label: pathOf(el), text: '', rects: [], opacity, blended, fixed,
+      // aria-hidden lettering may be decoration (exempt) or visible copy hidden by mistake;
+      // it is measured and its failures are reported for review, not as failures.
+      const ariaHidden = !!el.closest('[aria-hidden="true"]');
+      entry = { key, label: pathOf(el), text: '', rects: [], opacity, blended, fixed, ariaHidden,
         size: +(parseFloat(cs.fontSize) * (Number.isFinite(scale) && scale > 0 ? scale : 1)).toFixed(2),
         weight: parseInt(cs.fontWeight, 10) || 400 };
       out.set(key, entry);
@@ -153,7 +164,8 @@ export function collectTargets() {
     // Scrolling text is measured away from the viewport's very edges; fixed and sticky
     // text is read wherever it sits, so it is always measured.
     const mid = rects.reduce((s, r) => s + r.y + r.h / 2, 0) / rects.length;
-    if (!entry.fixed && (mid < innerHeight * 0.04 || mid > innerHeight * 0.96)) continue;
+    const viewH = vv.height * vv.scale;
+    if (!entry.fixed && (mid < viewH * 0.04 || mid > viewH * 0.96)) continue;
     el.setAttribute('data-contrast-target', key);
     entry.text = (entry.text + ' ' + node.textContent.trim()).trim().slice(0, 48);
     entry.rects.push(...rects);
@@ -316,7 +328,7 @@ export async function probeContrast(target, { mobile = false, dark = false, redu
         // that step themselves, so the rule does not apply to them.
         const covered = !t.blended && m.peak < 0.6 * 255 * t.opacity;
         const usable = !covered && !moved;
-        const list = seen.get(m.key) || { key: m.key, label: t.label, text: t.text, size: t.size, weight: t.weight, runs: [] };
+        const list = seen.get(m.key) || { key: m.key, label: t.label, text: t.text, ariaHidden: t.ariaHidden, runs: [] };
         // Size and weight per step: a header can shrink on scroll and change its threshold.
         const need = t.size >= 24 || (t.size >= 18.66 && t.weight >= 700) ? 3 : 4.5;
         list.runs.push({ opacity: t.opacity, size: t.size, need, covered, moved, peak: m.peak, exposure: m.exposure, strokes: m.strokes,
@@ -337,7 +349,7 @@ export async function probeContrast(target, { mobile = false, dark = false, redu
       const exposed = e.runs.some((r) => r.exposure >= Math.max(2, 0.5 * 255 * r.opacity));
       if (brightest < 0.1 && !exposed) { covered++; continue; }
       if (brightest < 0.1) {
-        results.push({ key: e.key, label: e.label, text: e.text, size: brightRun.size, need: brightRun.need, opacity: +brightest.toFixed(2),
+        results.push({ key: e.key, label: e.label, text: e.text, ariaHidden: e.ariaHidden, size: brightRun.size, need: brightRun.need, opacity: +brightest.toFixed(2),
           p20: null, median: null, p10: null, at: null, pass: false, note: 'too faint to read: element opacity never reaches 10%' });
         continue;
       }
@@ -349,7 +361,7 @@ export async function probeContrast(target, { mobile = false, dark = false, redu
       if (!settled.length) { unmeasured++; continue; }
       // The worst step relative to its own threshold.
       const worst = settled.reduce((a, b) => (b.p20 / b.need < a.p20 / a.need ? b : a));
-      results.push({ key: e.key, label: e.label, text: e.text, size: worst.size, need: worst.need, opacity: +worst.opacity.toFixed(2),
+      results.push({ key: e.key, label: e.label, text: e.text, ariaHidden: e.ariaHidden, size: worst.size, need: worst.need, opacity: +worst.opacity.toFixed(2),
         p20: +worst.p20.toFixed(2), median: +worst.median.toFixed(2), p10: +worst.p10.toFixed(2),
         at: +worst.at.toFixed(2), pass: worst.p20 >= worst.need,
         runs: e.runs.map((r) => ({ at: +r.at.toFixed(2), opacity: +r.opacity.toFixed(2), size: r.size, need: r.need, covered: r.covered, moved: r.moved,
@@ -370,13 +382,14 @@ if (isMain) {
   if (!target) { console.error('usage: contrast.mjs <url|file> [--mobile] [--dark] [--reduced-motion] [--steps N] [--json out.json] [--advisory]'); process.exit(2); }
   try {
     const report = await probeContrast(target, { mobile: flag('mobile'), dark: flag('dark'), reducedMotion: flag('reduced-motion'), steps: Number(opt('steps') || 0), browserPath: opt('browser') });
-    const fails = report.results.filter((r) => !r.pass);
-    for (const r of fails) {
+    const fails = report.results.filter((r) => !r.pass && !r.ariaHidden);
+    const review = report.results.filter((r) => !r.pass && r.ariaHidden);
+    for (const r of [...fails, ...review]) {
       const why = r.note ?? `a fifth of strokes below ${r.p20}:1 (need ${r.need}; median ${r.median}) at ${Math.round(r.at * 100)}% scroll`;
-      console.log(`FAIL ${why}, ${r.size}px :: ${r.label} "${r.text}"`);
+      console.log(`${r.ariaHidden ? 'REVIEW (aria-hidden: exempt only if decoration)' : 'FAIL'} ${why}, ${r.size}px :: ${r.label} "${r.text}"`);
     }
     const s = report.skipped;
-    console.log(`contrast: ${report.results.length} text element(s) measured over ${report.steps} step(s); ${fails.length} below AA; ` +
+    console.log(`contrast: ${report.results.length} text element(s) measured over ${report.steps} step(s); ${fails.length} below AA; ${review.length} aria-hidden for review; ` +
       `${report.unmeasured} unmeasured; ${report.covered} only ever under another layer; ${report.unstable} step(s) dropped as moving; ` +
       `not measured: ${s.generated} generated, ${s.iframe} iframe, ${s.form} form field`);
     if (opt('json')) fs.writeFileSync(opt('json'), JSON.stringify(report, null, 2));
