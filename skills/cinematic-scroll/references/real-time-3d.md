@@ -95,7 +95,8 @@ stable views in normal flow.
 
 ## Proof
 
-Verify the poster before renderer initialization and after a simulated failure.
+Verify the poster (or, when no render exists, the equivalent static composition)
+before renderer initialization and after a simulated failure.
 Exercise resize, restored scroll position, context recovery, page visibility, and
 cleanup. Use a real device for performance claims; software rendering can prove
 layout and error handling but not GPU speed.

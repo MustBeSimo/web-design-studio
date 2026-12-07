@@ -48,9 +48,9 @@ A useful starting shape for one scrubbed reveal is:
 - release cleanly into normal flow.
 
 The companion scroll-audit skill scores three pacing measures: each pin spans 150 to
-400vh of scroll, at least 80vh of free-flow reading follows a pin before the next one,
-and a title is fully readable by 75% of its reveal interval. Plan within them, and name
-any deliberate exception and its reason in the handoff.
+400vh of scroll, at least 80vh of free-flow reading follows every pin, and each title
+is fully readable by 75% of its containing pin or chapter. Plan within them, and name
+any deliberate exception, such as a shorter phone pin, and its reason in the handoff.
 
 Inspect the midpoint. Two partly visible scenes are not automatically an intentional
 transition. Keep copy still during its reading interval and let the visual layer

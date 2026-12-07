@@ -39,9 +39,9 @@ transitions, and content hidden behind fixed elements. Inspect the actual scene 
 testing an interactive control.
 
 Measure pacing against the measures scroll-audit scores: each pin's scroll length
-(150 to 400vh), the free-flow reading after it (at least 80vh before the next pin), and
-the point at which each title becomes fully readable (by 75% of its reveal). Report
-any deliberate exception with its reason.
+(150 to 400vh), the free-flow reading after every pin (at least 80vh), and the point at
+which each title becomes fully readable (by 75% of its containing pin or chapter).
+Report any deliberate exception with its reason.
 
 Those four captures miss what happens between chapters. Sample the whole scroll
 at even steps (every 5% suits most pages), letting each stop settle, and confirm
