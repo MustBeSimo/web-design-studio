@@ -23,10 +23,11 @@
  *
  * Left out and counted: steps where a layer covers the text (a fixed header it
  * scrolls under), steps where the text's opacity changed during the captures, and
- * generated (::before/::after) or iframe text. Canvas and SVG text are not text
- * nodes and are not seen. Pixels inside two measured elements are dropped as
- * ambiguous; a border or icon painted in currentColor inside a text box can count
- * as stroke pixels.
+ * generated (::before/::after), iframe and form-field text. Canvas and SVG text
+ * are not text nodes and are not seen. Pixels inside two measured elements are
+ * dropped as ambiguous. Colours painted in currentColor are frozen during the
+ * captures so they stay put. Text whose element opacity peaks between 2% and 10% fails
+ * as too faint (no colour pair reaches 3:1 there); below 2% it is treated as unseen.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -94,7 +95,7 @@ export function measureTargets(hidden, black, white, shown, width, height, targe
 /** Serialized into the page: visible text elements in the viewport, marked for the captures. */
 export function collectTargets() {
   const out = new Map();
-  const skipped = { generated: 0, iframe: 0 };
+  const skipped = { generated: 0, iframe: 0, form: 0 };
   const pathOf = (el) => {
     const parts = [];
     for (let n = el; n && n !== document.body && parts.length < 6; n = n.parentElement) {
@@ -162,6 +163,12 @@ export function collectTargets() {
     }
   }
   for (const frame of document.querySelectorAll('iframe')) if (inView(frame.getBoundingClientRect())) skipped.iframe++;
+  // Form values, placeholders and input-button labels are painted text but not text nodes.
+  for (const f of document.querySelectorAll('input,textarea,select')) {
+    if (!inView(f.getBoundingClientRect()) || !f.checkVisibility({ visibilityProperty: true })) continue;
+    if (['hidden', 'checkbox', 'radio', 'range', 'color', 'file', 'image'].includes((f.type || '').toLowerCase())) continue;
+    if ((f.value && String(f.value).trim()) || f.placeholder) skipped.form++;
+  }
   return { targets: [...out.values()].filter((t) => t.rects.length), skipped };
 }
 
@@ -199,7 +206,7 @@ export async function probeContrast(target, { mobile = false, dark = false, redu
     const { vh, max } = await page.evaluate(() => ({ vh: innerHeight, max: Math.max(0, document.documentElement.scrollHeight - innerHeight) }));
     const count = steps > 0 ? steps : Math.ceil(max / (vh * 0.5));
     const seen = new Map();
-    const skipped = { generated: 0, iframe: 0 };
+    const skipped = { generated: 0, iframe: 0, form: 0 };
     let unstable = 0;
     for (let k = 0; k <= count; k++) {
       await page.evaluate((y) => window.scrollTo(0, y), count ? Math.round((max * k) / count) : 0);
@@ -211,10 +218,31 @@ export async function probeContrast(target, { mobile = false, dark = false, redu
       const found = await page.evaluate(collectTargets);
       skipped.generated = Math.max(skipped.generated, found.skipped.generated);
       skipped.iframe = Math.max(skipped.iframe, found.skipped.iframe);
+      skipped.form = Math.max(skipped.form, found.skipped.form);
       const shots = {};
       if (found.targets.length) {
         shots.shown = (await page.screenshot({ type: 'png' })).toString('base64');
-        await page.evaluate(() => { const s = document.createElement('style'); s.id = '__contrast_state'; document.head.append(s); });
+        // The capture styles change every element's color, so anything painted in
+        // currentColor (a card's background, a border, an icon) would change with it.
+        // Freeze each colour that equals the element's text colour first.
+        await page.evaluate(() => {
+          const props = ['background-color', 'border-top-color', 'border-right-color', 'border-bottom-color',
+            'border-left-color', 'outline-color', 'column-rule-color', 'fill', 'stroke'];
+          window.__contrastFrozen = [];
+          for (const el of document.querySelectorAll('*')) {
+            const cs = getComputedStyle(el);
+            const frozen = [];
+            for (const p of props) if (cs.getPropertyValue(p) === cs.color) frozen.push([p, cs.getPropertyValue(p)]);
+            for (const p of ['box-shadow', 'background-image', 'text-shadow']) {
+              const v = cs.getPropertyValue(p);
+              if (v && v !== 'none' && (v.includes(cs.color) || /currentcolor/i.test(v))) frozen.push([p, v]);
+            }
+            if (!frozen.length) continue;
+            window.__contrastFrozen.push([el, el.getAttribute('style')]);
+            for (const [p, v] of frozen) el.style.setProperty(p, v, 'important');
+          }
+          const s = document.createElement('style'); s.id = '__contrast_state'; document.head.append(s);
+        });
         for (const [name, color] of [['hidden', 'transparent'], ['black', '#000'], ['white', '#fff']]) {
           await page.evaluate((css) => { document.getElementById('__contrast_state').textContent = css; }, STATE_CSS(color));
           await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
@@ -226,6 +254,10 @@ export async function probeContrast(target, { mobile = false, dark = false, redu
       const opacityAfter = await page.evaluate(() => {
         const out = {};
         document.getElementById('__contrast_state')?.remove();
+        for (const [el, style] of window.__contrastFrozen || []) {
+          if (style === null) el.removeAttribute('style'); else el.setAttribute('style', style);
+        }
+        window.__contrastFrozen = [];
         for (const el of document.querySelectorAll('[data-contrast-target]')) {
           let o = 1;
           for (let p = el; p; p = p.parentElement) o *= Number(getComputedStyle(p).opacity);
@@ -268,15 +300,23 @@ export async function probeContrast(target, { mobile = false, dark = false, redu
     const results = [];
     let unmeasured = 0, covered = 0;
     for (const e of seen.values()) {
+      const need = e.size >= 24 || (e.size >= 18.66 && e.weight >= 700) ? 3 : 4.5;
+      const brightest = Math.max(...e.runs.map((r) => r.opacity));
+      if (brightest < 0.02) continue; // never visible: at most the first frame of a fade
+      // Below 10% element opacity no colour pair reaches 3:1, and the black-to-white step
+      // is too small to find strokes or tell a covering layer: fail it as too faint.
+      if (brightest < 0.1) {
+        results.push({ key: e.key, label: e.label, text: e.text, size: e.size, need, opacity: +brightest.toFixed(2),
+          p20: null, median: null, p10: null, at: null, pass: false, note: 'too faint to read: element opacity never reaches 10%' });
+        continue;
+      }
       const open = e.runs.filter((r) => !r.covered);
       if (!open.length) { covered++; continue; }
-      if (Math.max(...open.map((r) => r.opacity)) < 0.05) continue; // never visible
       // A reveal animates element opacity: judge only the steps where it has finished.
       const peak = Math.max(...open.map((r) => r.opacity));
       const settled = open.filter((r) => r.opacity >= peak - 0.02 && r.p20 !== null);
       if (!settled.length) { unmeasured++; continue; }
       const worst = settled.reduce((a, b) => (b.p20 < a.p20 ? b : a));
-      const need = e.size >= 24 || (e.size >= 18.66 && e.weight >= 700) ? 3 : 4.5;
       results.push({ key: e.key, label: e.label, text: e.text, size: e.size, need, opacity: +worst.opacity.toFixed(2),
         p20: +worst.p20.toFixed(2), median: +worst.median.toFixed(2), p10: +worst.p10.toFixed(2),
         at: +worst.at.toFixed(2), pass: worst.p20 >= need,
@@ -299,11 +339,14 @@ if (isMain) {
   try {
     const report = await probeContrast(target, { mobile: flag('mobile'), dark: flag('dark'), reducedMotion: flag('reduced-motion'), steps: Number(opt('steps') || 0), browserPath: opt('browser') });
     const fails = report.results.filter((r) => !r.pass);
-    for (const r of fails) console.log(`FAIL a fifth of strokes below ${r.p20}:1 (need ${r.need}; median ${r.median}) at ${Math.round(r.at * 100)}% scroll, ${r.size}px :: ${r.label} "${r.text}"`);
+    for (const r of fails) {
+      const why = r.note ?? `a fifth of strokes below ${r.p20}:1 (need ${r.need}; median ${r.median}) at ${Math.round(r.at * 100)}% scroll`;
+      console.log(`FAIL ${why}, ${r.size}px :: ${r.label} "${r.text}"`);
+    }
     const s = report.skipped;
     console.log(`contrast: ${report.results.length} text element(s) measured over ${report.steps} step(s); ${fails.length} below AA; ` +
       `${report.unmeasured} unmeasured; ${report.covered} only ever under another layer; ${report.unstable} step(s) dropped as moving; ` +
-      `not measured: ${s.generated} generated, ${s.iframe} iframe`);
+      `not measured: ${s.generated} generated, ${s.iframe} iframe, ${s.form} form field`);
     if (opt('json')) fs.writeFileSync(opt('json'), JSON.stringify(report, null, 2));
     process.exit(fails.length && !flag('advisory') ? 1 : 0);
   } catch (e) {

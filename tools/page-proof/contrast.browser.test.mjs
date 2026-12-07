@@ -31,6 +31,11 @@ section{height:900px;display:flex;align-items:center;justify-content:center;gap:
 </section>
 <section class="twins"><div><div><div><div><div><div><div><p style="color:#111">Twin one, dark and readable.</p></div></div></div></div></div></div></div>
 <div><div><div><div><div><div><div><p style="color:#eee">Twin two, near white on white.</p></div></div></div></div></div></div></div></section>
+<section><div style="color:#000;background:currentColor;padding:24px">
+<p id="oncard-low" style="color:#444">Dark grey on a black currentColor card.</p>
+<p id="oncard-ok" style="color:#888">Mid grey on a black currentColor card.</p></div>
+<input id="field" value="Near white typed value" style="color:#eee;border:1px solid #ccc">
+<p id="faint" style="opacity:.04">A helper line at four percent opacity.</p></section>
 <div id="fixedfoot" style="position:fixed;bottom:0;right:0;color:#bbb;background:#fff;z-index:3;padding:0 6px">Fixed footer note</div>
 </body></html>`;
 
@@ -66,6 +71,12 @@ test('contrast probe flags faint and faded text and passes readable text', async
     assert.ok(byText('Twin one')[0].pass, 'twin one passes');
     assert.equal(byText('Twin two')[0]?.pass, false, `twin two: ${JSON.stringify(byText('Twin two'))}`);
     assert.equal(by['#fixedfoot']?.pass, false, `fixed footer: ${JSON.stringify(by['#fixedfoot'])}`);
+    // Round three: currentColor backgrounds stay put, form text is counted, faint text fails.
+    assert.equal(by['#oncard-low']?.pass, false, `on card low: ${JSON.stringify(by['#oncard-low'])}`);
+    assert.ok(by['#oncard-low'].p20 < 3, `on card low ${by['#oncard-low'].p20}`);
+    assert.ok(by['#oncard-ok']?.pass, `on card ok: ${JSON.stringify(by['#oncard-ok'])}`);
+    assert.ok(report.skipped.form >= 1, `form ${JSON.stringify(report.skipped)}`);
+    assert.equal(by['#faint']?.pass, false, `faint: ${JSON.stringify(by['#faint'])}`);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

@@ -102,9 +102,11 @@ its worst-fifth and median contrast and scroll position; `--json` adds every ste
 
 Left out and counted in the summary: steps where a layer covers the text (a fixed header
 it scrolls under), steps where script changed the text's opacity during the captures, and
-generated (`::before`/`::after`) or iframe text. Canvas and SVG text are not text nodes and
-are not seen. Pixels inside two measured elements are dropped as ambiguous, and a border or
-icon painted in `currentColor` inside a text box can count as stroke pixels.
+generated (`::before`/`::after`), iframe and form-field text. Canvas and SVG text are not
+text nodes and are not seen. Pixels inside two measured elements are dropped as ambiguous.
+Colours painted in `currentColor` are frozen during the captures so they do not change
+with the text. Text whose element opacity peaks between 2% and 10% fails as too faint, since
+no colour pair reaches 3:1 there; below 2% it is treated as never shown.
 
 ## Final evidence matrix
 
