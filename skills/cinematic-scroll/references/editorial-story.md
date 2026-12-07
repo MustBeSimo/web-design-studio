@@ -23,7 +23,8 @@ the brief rather than a reference brand.
    Let the focal image, mask, crop, layered depth, or authored diagram carry motion
    while the reading column holds.
    Default to a relative track with a `100svh` sticky stage and normal-flow beats;
-   make the stage relative and stack the same content on mobile/reduced motion.
+   make the stage relative and stack the same content on mobile/reduced motion,
+   except a registered pair kept under a short pin (see narrow screens below).
 4. Derive one progress value from real section geometry. Map the signature state
    from it so reverse scroll retraces the change. For an explanatory diagram,
    derive labels and readouts from the depicted state. Scrub across each label
@@ -45,9 +46,10 @@ pins by default. Keep a shorter pin only when the meaning depends on two states
 sharing one frame, such as a registered before-and-after pair. Reduced motion shows the best explanatory frame in normal flow.
 Without JavaScript, all copy, images, navigation, and the primary action remain.
 
-An image-led page is mostly image weight. Size, encode and lazy-load each photograph
-as [media weight](implementation.md#media-weight) describes, and report the
-first-load transfer.
+An image-led page is mostly image weight. Size and encode each photograph, keep
+first-viewport photographs eager and lazy-load offscreen ones, as
+[media weight](implementation.md#media-weight) describes, and report the first-load
+transfer.
 
 Accept only when the story order and supplied facts are complete; opening, midpoint,
 hold, and close are composed; Tab order reaches every link and control in story

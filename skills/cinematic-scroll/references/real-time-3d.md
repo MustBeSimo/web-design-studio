@@ -45,7 +45,8 @@ transition that removes enhancement and restores all chapters/actions. Await the
 poster's `load`/`decode` result with a bounded timeout before announcing a settled
 fallback, so the declared state never precedes its visual evidence. When the brief
 supplies only a model, capture a still from a successful render during preflight
-and ship it as the poster.
+and ship it as the poster. If the model never renders, use an equivalent static
+composition as the fallback and report the 3D scene as unfinished.
 
 Repair missing paths, imports or decoders within the task's permitted resources.
 If supplied assets are immutable or unavailable, preserve the exact failure and
