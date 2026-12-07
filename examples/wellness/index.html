@@ -42,6 +42,7 @@
     --sage-2:   #9DAA87;
     --moss:     #45533C;  /* deep moss */
     --clay:     #C08457;  /* warm terracotta */
+    --clay-deep: #966744; /* CTA: 4.5:1 with surface text */
     --clay-2:   #D9A074;
     --bloom:    #B66C7E;  /* soft dried-rose accent */
     --line:     rgba(43,42,34,.12);
@@ -201,13 +202,13 @@
   .cta{
     margin-top:clamp(26px,3vw,40px); display:inline-flex; align-items:center; gap:12px;
     padding:14px 30px;
-    border:1.5px solid var(--clay); color:var(--surface); background:var(--clay);
+    border:1.5px solid var(--clay-deep); color:var(--surface); background:var(--clay-deep);
     border-radius:999px;
     font-family:var(--mono); font-size:11px; letter-spacing:.2em; text-transform:uppercase;
     text-decoration:none;
     transition:background .3s cubic-bezier(.22,1,.36,1), color .3s, transform .3s cubic-bezier(.22,1,.36,1);
   }
-  .cta:hover{ background:transparent; color:var(--clay); transform:translateY(-2px); }
+  .cta:hover{ text-decoration:underline; text-underline-offset:4px; transform:translateY(-2px); }
 
   /* scroll-cue badge (hero only) */
   .cuewrap{
@@ -543,7 +544,7 @@ function specimenSVG(kind){
         <g opacity=".55">${Array.from({length:5},(_,i)=>`<circle cx="${150+i*26}" cy="${430+(i%2)*14}" r="5" fill="#7C5A3A"/>`).join('')}</g>
       </g>`;
   }
-  return `<svg viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" role="img">${back}${body}</svg>`;
+  return `<svg viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">${back}${body}</svg>`;
 }
 
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));

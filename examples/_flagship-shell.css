@@ -34,7 +34,7 @@
 @media (max-width: 540px) {
   .cs-flagship-nav { left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); bottom: max(8px, env(safe-area-inset-bottom)); justify-content: space-between; }
   .cs-flagship-nav__mark { padding-inline: 9px; }
-  .cs-flagship-nav__mark span { display: none; }
+  .cs-flagship-nav__mark span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .cs-flagship-nav__next { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 @media (prefers-reduced-motion: reduce) {
