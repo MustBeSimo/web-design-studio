@@ -46,6 +46,7 @@ for (const [label, mutate, role] of [
   ["a transparent surface", (c) => { c.surface.$value = "transparent"; }, "surface"],
   ["an 8-digit hex with alpha in bg", (c) => { c.bg.$value = "#F5F0E880"; }, "bg"],
   ["a value padded with a non-breaking space", (c) => { c["fg-dim"].$value = "\u00A0#776C61"; }, "fg-dim"],
+  ["an accent equal to bg written with an opaque alpha byte", (c) => { c.accent.$value = c.bg.$value + "FF"; }, "accent"],
 ]) {
   test(`${label} fails instead of being scored as opaque or skipped`, () => {
     const r = run(mutate);

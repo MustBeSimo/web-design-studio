@@ -104,7 +104,7 @@ for (const f of themeFiles) {
   };
   const rc = (role) => { const r = resolve(`semantic.color.${role}`); return r.ok ? hex6(r.value) : null; };
   const bg = rc("bg"), surface = rc("surface"), fg = rc("fg"), fgDim = rc("fg-dim"), accent = rc("accent");
-  for (const [role, value] of [["bg", bg], ["surface", surface], ["fg", fg], ["fg-dim", fgDim]]) {
+  for (const [role, value] of [["bg", bg], ["surface", surface], ["fg", fg], ["fg-dim", fgDim], ["accent", accent]]) {
     if (!value) errs.push(`${role} must resolve to an opaque #RGB or #RRGGBB colour for the contrast check`);
   }
   let ratio = null;
