@@ -8,6 +8,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createGzip } from 'node:zlib';
 
 const execute = promisify(execFile);
 const tool = join(dirname(fileURLToPath(import.meta.url)), 'proof.mjs');
@@ -209,4 +210,74 @@ test('story sweep recognises plain text, a delayed reveal and consecutive ghoste
   assert.match(copyAt(100), /ritual/);
   assert.equal(copyAt(50), null);
   assert.equal(report.errors.filter(e => e.kind === 'story-copy').length, 1);
+});
+
+test('page-proof records first-load transfer and its largest requests', async t => {
+  const out = mkdtempSync(join(tmpdir(), 'cinematic-first-load-'));
+  t.after(() => rmSync(out, { recursive: true, force: true }));
+  const padding = '/*' + 'x'.repeat(60000) + '*/';
+  const server = createServer((req, res) => {
+    if (req.url === '/big.css') { res.setHeader('Content-Type', 'text/css'); res.end(padding + 'h1{color:#222}'); return; }
+    if (req.url === '/favicon.ico') { res.writeHead(204); res.end(); return; }
+    res.setHeader('Content-Type', 'text/html');
+    res.end('<!doctype html><meta name="viewport" content="width=device-width"><title>Weight</title>' +
+      '<link rel="stylesheet" href="/big.css"><h1>First load</h1>');
+  });
+  await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const base = 'http://127.0.0.1:' + server.address().port + '/';
+  const dir = join(out, 'plain');
+  await execute(process.execPath, [tool, base, '--out', dir, '--wait', '300', '--shots', '0'], { timeout: 90000 });
+  const firstLoad = JSON.parse(readFileSync(join(dir, 'proof.json'), 'utf8')).firstLoad;
+  assert.ok(firstLoad, 'proof.json has a firstLoad record');
+  assert.ok(firstLoad.bytes >= 60000, `transfer counts the 60 KB stylesheet (got ${firstLoad.bytes})`);
+  assert.ok(firstLoad.requests >= 2, 'the document and stylesheet are both counted');
+  assert.match(firstLoad.largest[0].url, /\/big\.css$/, 'the largest request is named');
+});
+
+test('first-load transfer counts redirects and requests still in flight, not data URLs', async t => {
+  const out = mkdtempSync(join(tmpdir(), 'cinematic-first-load-edges-'));
+  t.after(() => rmSync(out, { recursive: true, force: true }));
+  const hanging = new Set();
+  const server = createServer((req, res) => {
+    if (req.url === '/moved.css') { res.writeHead(302, { Location: '/style.css' }); res.end(); return; }
+    if (req.url === '/style.css') { res.setHeader('Content-Type', 'text/css'); res.end('h1{color:#222}'); return; }
+    if (req.url === '/stream.bin') {
+      // Like a film still downloading at the cutoff: 40 KB arrive, the response never ends.
+      res.writeHead(200, { 'Content-Type': 'application/octet-stream' });
+      res.write(Buffer.alloc(40000, 1));
+      hanging.add(res);
+      return;
+    }
+    if (req.url === '/zipped.bin') {
+      // 200 KB that compresses to a few hundred bytes, also still downloading: wire bytes count, not decoded size.
+      res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Encoding': 'gzip' });
+      const gzip = createGzip();
+      gzip.pipe(res);
+      gzip.write(Buffer.alloc(200000, 0));
+      gzip.flush();
+      hanging.add(res);
+      return;
+    }
+    if (req.url === '/favicon.ico') { res.writeHead(204); res.end(); return; }
+    res.setHeader('Content-Type', 'text/html');
+    res.end('<!doctype html><meta name="viewport" content="width=device-width"><title>Edges</title>' +
+      '<link rel="stylesheet" href="/moved.css"><h1>Edges</h1>' +
+      '<img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">' +
+      '<script>fetch("/stream.bin").then(r => r.body.getReader().read());' +
+      'fetch("/zipped.bin").then(r => r.body.getReader().read())</script>');
+  });
+  await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
+  t.after(() => new Promise(resolve => { for (const res of hanging) res.destroy(); server.close(resolve); }));
+  const dir = join(out, 'edges');
+  await execute(process.execPath, [tool, 'http://127.0.0.1:' + server.address().port + '/', '--out', dir,
+    '--wait', '300', '--shots', '0'], { timeout: 90000 }).catch(() => {});
+  const firstLoad = JSON.parse(readFileSync(join(dir, 'proof.json'), 'utf8')).firstLoad;
+  const urls = firstLoad.largest.map(entry => entry.url);
+  assert.ok(firstLoad.bytes >= 40000, `bytes received so far for an unfinished response count (got ${firstLoad.bytes})`);
+  assert.ok(firstLoad.inFlight >= 1, 'the unfinished request is reported as in flight');
+  assert.ok(urls.some(url => /\/moved\.css$/.test(url)), 'the redirect response keeps its own entry');
+  assert.ok(urls.some(url => /\/style\.css$/.test(url)), 'the redirect target is counted too');
+  assert.ok(!urls.some(url => url.startsWith('data:')), 'data URLs are not network transfer');
+  assert.ok(firstLoad.bytes < 150000, `compressed bytes count as sent, not as decoded (got ${firstLoad.bytes})`);
 });
