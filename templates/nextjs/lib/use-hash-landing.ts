@@ -21,13 +21,13 @@ export function useHashLanding(ids: readonly string[]) {
   useEffect(() => {
     window.clearTimeout(pendingRetire); // React's development double mount remounts at once
     if (landedThisDocument) return;
+    // Only a fresh load of this route at this hash: history, reload, a hash followed
+    // later in the page, or a client-side arrival from another route is not a deep link.
     const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
-    if (navigation && navigation.type !== 'navigate') return;
-
+    if (!navigation || navigation.type !== 'navigate') return;
+    const loaded = new URL(navigation.name);
     const hash = window.location.hash;
-    // Only the hash this document was opened at: an in-page hash followed later is not a deep link.
-    const loadedHash = navigation ? new URL(navigation.name).hash : hash;
-    if (hash !== loadedHash) return;
+    if (loaded.pathname !== window.location.pathname || loaded.hash !== hash) return;
     let id = '';
     try {
       id = decodeURIComponent(hash.slice(1));
