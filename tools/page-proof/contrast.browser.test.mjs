@@ -54,6 +54,7 @@ section{height:900px;display:flex;align-items:center;justify-content:center;gap:
 <div style="position:absolute;inset:0;background:rgba(255,255,255,.3)"></div></div>
 <p id="firstline" class="firstline" style="color:#666">A first line painted near white.</p>
 <p id="nearline" class="nearline" style="color:#767676">Just passing grey, first line a touch lighter.</p>
+<div style="opacity:.85;background:#a0a0a0;padding:8px;width:420px"><p id="groupcard" style="color:#292929;margin:0">Dark text on a translucent grey card.</p></div>
 <p id="pseudo" class="pseudo">Dark grey on a black pseudo backdrop.</p>
 <p id="flicker" style="color:#111;border-bottom:1px solid currentColor">A label a script dims while the probe captures.</p></section>
 <div id="fixedfoot" style="position:fixed;bottom:0;right:0;color:#bbb;background:#fff;z-index:3;padding:0 6px">Fixed footer note</div>
@@ -144,6 +145,8 @@ test('contrast probe flags faint and faded text and passes readable text', async
     assert.equal(by['#firstline']?.pass, false, `first line: ${JSON.stringify(by['#firstline'])}`);
     // A ::first-line repaint is detected even when its colour is only a few levels off.
     assert.equal(by['#nearline']?.pass, false, `near line: ${JSON.stringify(by['#nearline'])}`);
+    // A translucent card composites its background with the text: judged as rendered (4.06:1).
+    assert.equal(by['#groupcard']?.pass, false, `group card: ${JSON.stringify(by['#groupcard'])}`);
     assert.equal(by['#pinned']?.pass, false, `pinned: ${JSON.stringify(by['#pinned'])}`);
   } finally {
     rmSync(dir, { recursive: true, force: true });
