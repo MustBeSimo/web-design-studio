@@ -41,7 +41,9 @@ aborted request for a video file (`ERR_ABORTED`, common during seeking; the rule
 the extension and error, not intent), a script blocked by the page's policy in a
 `--no-js` run, and the cases below. Verify codecs in branded Chrome.
 A web font that has not finished loading after 10 s does not fail the run: the shot
-is captured without waiting for it and reported as a `fonts` advisory.
+is captured without waiting for it and reported as a `fonts` advisory. Each shot may take
+up to 90 s to capture, because heavy WebGL under software rendering on a shared runner can
+exceed Playwright's 30 s default; a page that never renders still fails.
 A page that declares no icon makes the browser request `/favicon.ico` on its own; a 404
 there is reported as a `favicon` advisory, not a runtime error. An icon the page declares
 is an authored asset, so a missing one still fails.
