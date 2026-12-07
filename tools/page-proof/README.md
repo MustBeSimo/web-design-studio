@@ -72,6 +72,37 @@ the skills' media-weight check. It records no LCP: page-proof forces software re
 repeatable CI, which delayed the showcase home's LCP from about 0.4 s to 3 s, so measure LCP
 with Lighthouse's mobile preset in a browser with hardware rendering.
 
+## Text contrast on rendered pixels
+
+```bash
+npm run proof:contrast -- http://localhost:3000
+node tools/page-proof/contrast.mjs ./index.html --mobile --json contrast.json
+```
+
+Automated checkers such as axe-core leave text over gradients, images, video and
+overlapping layers undecided: on the Next.js template's Editions home axe decided 1 of
+110 text elements. `contrast.mjs` measures that text instead. It scrolls in steps of
+half a viewport (`--steps N` to override). At each settled step it pauses animations and
+video and takes three viewport captures in which only the measured text changes: hidden,
+black and white, with every other text node hidden throughout. Pixels where the black and
+white captures differ by an even step on all three channels are letter strokes; the
+hidden capture gives the background beneath them, which is compared with the text's
+computed colour at its effective opacity.
+
+Each element is judged at the steps where its element opacity is highest (a finished
+reveal), at the lowest median contrast among them, so a translucent colour such as an
+inactive label at `white/35` is judged as shown and a background that darkens on scroll is
+judged at its worst. Thresholds are WCAG AA: 4.5:1, or 3:1 for text 24px or larger
+(18.66px bold). It exits 1 when an element fails (0 with `--advisory`) and prints each
+failure with its median, lowest-10% contrast and scroll position. Use `--dark` and
+`--reduced-motion` for those profiles.
+
+Steps where a layer covers the text (a fixed header it scrolls under) are left out; text
+only ever covered is counted apart. Pixels inside two measured elements are left out as
+ambiguous. Canvas text, SVG text and gradient-filled text (`background-clip: text`) are not
+measured, and a border or icon painted in `currentColor` inside a text box can count as
+stroke pixels.
+
 ## Final evidence matrix
 
 ```bash
