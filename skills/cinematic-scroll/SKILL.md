@@ -139,8 +139,9 @@ arrows out of the name. Compare approved text with both DOM text and visible cas
 computed text-transform before changing the source copy. Exercise the signature
 interaction forward and backward in one normal browser view, then run focused checks
 after relevant repairs. At final polish inspect desktop, mobile, reduced motion,
-no-JS/failure fallback, keyboard order, reverse scroll, resize, and the real route
-using the [browser matrix](references/verification.md#browser-matrix).
+no-JS/failure fallback, keyboard order, reverse scroll, resize, first-load weight,
+and the real route using the
+[browser matrix](references/verification.md#browser-matrix).
 Review opening, midpoint, readable hold, and closing frames. Do not repeat an
 unchanged failure or present missing evidence as a pass.
 Run no-JavaScript checks in a browser with scripting disabled. Prove its exact

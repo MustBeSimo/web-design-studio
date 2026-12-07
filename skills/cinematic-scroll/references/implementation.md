@@ -62,6 +62,21 @@ For reduced motion, remove continuous movement and scroll hijacking rather than
 merely changing durations to zero. Make the settled state visible and preserve the
 same content and destination links.
 
+## Media weight
+
+A poster can paint quickly while a film downloads megabytes behind it, so measure
+first-load transfer with the cache disabled at desktop and phone widths, not only
+paint time, and report it in the handoff.
+
+- Give the opening image explicit dimensions and high fetch priority. Lazy-load
+  every other image, including those inside a closed menu, dialog or disclosure.
+- Size stills to their largest rendered width and prefer AVIF or WebP with a
+  fallback. Aim for roughly 500 KB of images per chapter on desktop and 200 KB on
+  phones.
+- Encode a shorter, smaller video for phones and choose the source before setting
+  `src`. Use `preload="none"` with a poster, start playback only in view, and skip
+  autoplay when the visitor asks to save data.
+
 ## Failure states
 
 Media, module, and renderer failures need designed outcomes. Reserve aspect ratios,

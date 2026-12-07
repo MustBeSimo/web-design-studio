@@ -10,6 +10,8 @@ rendered route, and a clean browser console cannot prove good composition.
 - Confirm the output contains semantic headings, useful alternatives, visible focus,
   and a reachable primary action.
 - Confirm every animation and renderer has bounded setup and cleanup.
+- Measure first-load transfer at desktop and phone widths and check it against
+  [media weight](implementation.md#media-weight).
 
 ## Browser matrix
 
