@@ -4,6 +4,7 @@ import React from 'react';
 import { ScrollBackgroundMorph } from 'choreo-3d';
 import { editionChapters, editionThemes } from '@/lib/editions-manifest';
 import { ChapterScene } from '@/components/ChapterScene';
+import { useHashLanding } from '@/lib/use-hash-landing';
 
 /**
  * Editions release page orchestrator.
@@ -25,6 +26,8 @@ const NO_SCRIPT_CSS =
   '[data-editions] .editions-text{height:auto!important;min-height:100vh;padding-bottom:4rem}' +
   // Narrow screens get the desktop markup without scripts, so display titles scale with the viewport.
   '@media (max-width:480px){[data-editions] .editions-text :is(h1,h2){font-size:11vw!important;overflow-wrap:anywhere}}</style>';
+
+const CHAPTER_IDS = editionChapters.map((chapter) => chapter.id);
 
 export function EditionsPage() {
   const [activeId, setActiveId] = React.useState(editionChapters[0]?.id ?? null);
@@ -53,6 +56,8 @@ export function EditionsPage() {
     nodes.forEach((node) => observer.observe(node));
     return () => observer.disconnect();
   }, []);
+
+  useHashLanding(CHAPTER_IDS);
 
   return (
     <main
