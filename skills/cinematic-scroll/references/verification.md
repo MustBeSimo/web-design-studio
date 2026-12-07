@@ -42,9 +42,10 @@ Those four captures miss what happens between chapters. Sample the whole scroll
 at even steps (every 5% suits most pages), letting each stop settle, and confirm
 each stop shows readable story copy or a deliberate image beat. A deliberate beat
 shows the subject changing in a way the visitor could describe (compare its frames),
-has readable copy at the stops on either side, and lasts at most two stops. Any other
-run of two or more stops without readable copy is a dead zone; fix the handoff, not
-the sampler.
+has readable copy on either side, and lasts no longer than the reveal needs. Stop
+counts depend on sample spacing, so treat a run of two or more blank stops at 5% as
+where to look, then judge what the frames communicate: a blank stretch that is not
+such a beat is a dead zone; fix the handoff, not the sampler.
 In server-rendered builds, also treat a hydration warning in the console as a fail.
 
 ## Honest outcomes
