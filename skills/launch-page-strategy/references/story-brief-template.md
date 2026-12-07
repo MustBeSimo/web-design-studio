@@ -8,7 +8,7 @@ Fill as `story-brief.md`. Label facts, proposed copy and assumptions; mark missi
 
 ## The one primary action
 
-[Exact label, supplied destination and what happens after activation. Mark an unknown destination unresolved. List any subordinate link that serves the same decision, such as one to the proof, and where it sits.]
+[Exact label, supplied destination and what happens after activation. Mark an unknown destination unresolved; `page-copy.md` then shows the CTA label without a link, and the handoff is not link-ready. List any subordinate link that serves the same decision, such as one to the proof, and where it sits.]
 
 ## The offer in one sentence
 

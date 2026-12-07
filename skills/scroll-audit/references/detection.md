@@ -18,8 +18,9 @@ behavior being measured; record any instrumentation and its limitations.
 Inspect sticky and fixed positioning, pin configurations and the section's actual
 movement relative to scrolling. Distinguish persistent navigation from a story pin.
 Record each chapter's selector, start, end, scroll distance in viewport-height units,
-release behavior and the free-flow interval before the next pin. Count consecutive
-pins and note jumps, overlaps or content that cannot be reached by keyboard.
+release behavior and the free-flow interval after each release, through the next pin
+or the end of the page. Count consecutive pins and note jumps, overlaps or content
+that cannot be reached by keyboard.
 
 For a horizontal gallery driven by vertical scrolling, the pin distance is the
 vertical document scroll while the section stays pinned; record the horizontal track
