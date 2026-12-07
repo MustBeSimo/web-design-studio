@@ -87,13 +87,15 @@ the end), let its reveal settle and measure again: text still fading in at the f
 scan is not a finding; text that fails once settled is. Use WCAG AA: 4.5:1 for body,
 caption, label and footer text, and 3:1 for text 24px or larger (18.66px bold).
 
-For text over imagery, take two screenshots at the same settled position, with any
-video paused on one frame: one as shown, and one with only the lettering hidden (for
-example `color: transparent`), so layout, scrims and background stay identical. The
-pixels that differ are the letter strokes. Compare the text's computed colour, at
-its effective opacity, with the background beneath those strokes, not with the gaps
-between words. Deduct only for confirmed failures; when material text stays
-unmeasured, mark Accessibility provisional.
+For text over imagery, take three screenshots at the same settled position, with any
+video paused on one frame: one as shown, one with only the lettering hidden (for
+example `color: transparent`), and one with only the lettering set to a colour far
+from the background, such as pure magenta. Layout, scrims and background stay
+identical across them. The pixels where the third differs from the second are the
+letter strokes, even when the text colour matches the photo. Compare the text's
+computed colour, at its effective opacity, with the background beneath those
+strokes, not with the gaps between words. Deduct only for confirmed failures; when
+material text stays unmeasured, mark Accessibility provisional.
 
 When a scroll-driven background changes continuously, check each line across the
 stretch where it is readable, including lines the first scan passed, and record its
