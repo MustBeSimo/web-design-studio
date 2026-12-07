@@ -624,7 +624,9 @@
   function onScroll() {
     targetScroll = pageProgress();
     if (hudFill) hudFill.style.transform = 'scaleX(' + targetScroll.toFixed(3) + ')';
-    session?.invalidate();
+    // Under reduced motion the camera holds one still frame, so scrolling changes nothing
+    // the shader draws: skip the full-screen raymarch rather than redraw the same frame.
+    if (!reduced) session?.invalidate();
   }
   let ticking = false;
   window.addEventListener('scroll', () => {
