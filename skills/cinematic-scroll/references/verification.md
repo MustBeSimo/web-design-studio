@@ -6,7 +6,9 @@ rendered route, and a clean browser console cannot prove good composition.
 ## Source and build checks
 
 - Run the project's existing format, type, test, and build commands.
-- Confirm links and asset paths resolve from the deployed base path.
+- Confirm links and asset paths resolve from the deployed base path. Without a
+  deployment URL, serve the output under a nested local path, activate every link
+  and asset there, and report the eventual deployment as unverified.
 - Confirm the output contains semantic headings, useful alternatives, visible focus,
   and a reachable primary action.
 - Confirm every animation and renderer has bounded setup and cleanup.
@@ -24,6 +26,7 @@ Inspect at least these profiles when the available browser tooling supports them
 | Reduced motion | Are pinning, parallax, autoplay, and loops removed? |
 | Narrow + reduced motion | Is the simplified composition still complete? |
 | Enhancement unavailable | Does the core story and action remain usable? |
+| Enhancement fails after start | With scripts on but a module, model or media blocked, do the poster, copy and actions return? |
 
 Also test keyboard order, reverse scroll, resize, direct navigation to anchors, and
 restored scroll position when the implementation uses pinned or scrubbed sequences.
@@ -37,8 +40,12 @@ testing an interactive control.
 
 Those four captures miss what happens between chapters. Sample the whole scroll
 at even steps (every 5% suits most pages), letting each stop settle, and confirm
-each stop shows readable story copy or a deliberate image beat. Two consecutive
-stops without readable copy are a dead zone; fix the handoff, not the sampler.
+each stop shows readable story copy or a deliberate image beat. A deliberate beat
+shows the subject changing in a way the visitor could describe (compare its frames),
+has readable copy on either side, and lasts no longer than the reveal needs. Stop
+counts depend on sample spacing, so treat a run of two or more blank stops at 5% as
+where to look, then judge what the frames communicate: a blank stretch that is not
+such a beat is a dead zone; fix the handoff, not the sampler.
 In server-rendered builds, also treat a hydration warning in the console as a fail.
 
 ## Honest outcomes
