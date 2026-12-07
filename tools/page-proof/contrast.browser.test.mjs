@@ -12,6 +12,7 @@ body{margin:0;font:16px/1.4 Arial,Helvetica,sans-serif;background:#fff;color:#11
 section{height:900px;display:flex;align-items:center;justify-content:center;gap:40px}
 .photo{background:linear-gradient(90deg,#d6d6d6,#bcbcbc)}
 .dark{background:#141414}
+.gen::before{content:'Generated words';color:#ccc}
 </style></head><body>
 <header style="position:fixed;top:0;left:0;right:0;height:120px;background:rgba(20,20,20,.9);z-index:2"></header>
 <div id="under" style="position:fixed;top:60px;left:400px;color:#999;z-index:1">Text that only ever sits under the header.</div>
@@ -20,6 +21,13 @@ section{height:900px;display:flex;align-items:center;justify-content:center;gap:
 <section class="dark"><p id="faded" style="color:#fff;opacity:.35">Faded white text on near black.</p></section>
 <section class="dark"><p id="white" style="color:#fff">White text on near black.</p>
 <span id="deco" aria-hidden="true" style="color:#222;font-size:80px">IV</span></section>
+<section style="flex-direction:column;align-items:flex-start;padding-left:200px">
+<p id="fill" style="color:#000;-webkit-text-fill-color:#eee">Black by colour, near white by fill colour.</p>
+<p id="filtered" style="color:#aaa;filter:brightness(.65)">Pale grey darkened by a filter.</p>
+<p id="scaled" style="color:#949494;font-size:32px;transform:scale(.5);transform-origin:left">Large text scaled down to half.</p>
+<p id="partial" style="color:#000;display:inline-block;padding:0 4px;background:linear-gradient(90deg,#fff 55%,#000 55%)">Black text crossing onto a black panel here</p>
+<p class="gen" id="gen"></p>
+</section>
 </body></html>`;
 
 test('contrast probe flags faint and faded text and passes readable text', async () => {
@@ -38,6 +46,13 @@ test('contrast probe flags faint and faded text and passes readable text', async
     assert.equal(by['#deco'], undefined, 'aria-hidden decoration is not measured');
     assert.equal(by['#under'], undefined, `text only ever under a header is not judged: ${JSON.stringify(by['#under'])}`);
     assert.ok(report.covered >= 1, `covered count ${report.covered}`);
+    // Codex's reproductions: the rendered colour, the rendered size and the worst fifth decide.
+    assert.equal(by['#fill']?.pass, false, `fill: ${JSON.stringify(by['#fill'])}`);
+    assert.ok(by['#filtered']?.pass, `filtered: ${JSON.stringify(by['#filtered'])}`);
+    assert.ok(by['#scaled']?.size < 18, `scaled size ${by['#scaled']?.size}`);
+    assert.equal(by['#scaled']?.pass, false, `scaled: ${JSON.stringify(by['#scaled'])}`);
+    assert.equal(by['#partial']?.pass, false, `partial: ${JSON.stringify(by['#partial'])}`);
+    assert.ok(report.skipped.generated >= 1, `generated ${JSON.stringify(report.skipped)}`);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

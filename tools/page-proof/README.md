@@ -83,25 +83,28 @@ Automated checkers such as axe-core leave text over gradients, images, video and
 overlapping layers undecided: on the Next.js template's Editions home axe decided 1 of
 110 text elements. `contrast.mjs` measures that text instead. It scrolls in steps of
 half a viewport (`--steps N` to override). At each settled step it pauses animations and
-video and takes three viewport captures in which only the measured text changes: hidden,
-black and white, with every other text node hidden throughout. Pixels where the black and
-white captures differ by an even step on all three channels are letter strokes; the
-hidden capture gives the background beneath them, which is compared with the text's
-computed colour at its effective opacity.
+video and takes four viewport captures: the page as shown, then three in which only the
+measured text changes (hidden, black, white) while every other text node stays hidden.
+Pixels where the black and white captures differ by an even step on all three channels
+are letter strokes, and the size of that step gives each pixel's coverage. At those
+pixels the shown capture gives the rendered text colour, after fill colour, filters,
+blend modes and opacity, corrected for antialiasing; the hidden capture gives the
+background beneath it.
 
-Each element is judged at the steps where its element opacity is highest (a finished
-reveal), at the lowest median contrast among them, so a translucent colour such as an
-inactive label at `white/35` is judged as shown and a background that darkens on scroll is
-judged at its worst. Thresholds are WCAG AA: 4.5:1, or 3:1 for text 24px or larger
-(18.66px bold). It exits 1 when an element fails (0 with `--advisory`) and prints each
-failure with its median, lowest-10% contrast and scroll position. Use `--dark` and
-`--reduced-motion` for those profiles.
+An element fails when a fifth or more of its stroke pixels fall below WCAG AA: 4.5:1, or
+3:1 for text rendered at 24px or larger (18.66px bold), with transforms taken into
+account. It is judged at the steps where its element opacity is highest (a finished
+reveal), at the worst of those, so a translucent colour such as an inactive label at
+`white/35` is judged as shown and a background that darkens on scroll is judged at its
+worst. It exits 1 when an element fails (0 with `--advisory`) and prints each failure with
+its worst-fifth and median contrast and scroll position; `--json` adds every step. Use
+`--dark` and `--reduced-motion` for those profiles.
 
-Steps where a layer covers the text (a fixed header it scrolls under) are left out; text
-only ever covered is counted apart. Pixels inside two measured elements are left out as
-ambiguous. Canvas text, SVG text and gradient-filled text (`background-clip: text`) are not
-measured, and a border or icon painted in `currentColor` inside a text box can count as
-stroke pixels.
+Left out and counted in the summary: steps where a layer covers the text (a fixed header
+it scrolls under), steps where script changed the text's opacity during the captures, and
+generated (`::before`/`::after`) or iframe text. Canvas and SVG text are not text nodes and
+are not seen. Pixels inside two measured elements are dropped as ambiguous, and a border or
+icon painted in `currentColor` inside a text box can count as stroke pixels.
 
 ## Final evidence matrix
 

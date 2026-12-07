@@ -4,94 +4,95 @@
  *
  * Automated checkers leave text over gradients, images, video and overlapping
  * layers undecided. This tool scrolls the page in steps. At each settled step it
- * pauses animations and video, takes three viewport captures with the measured text
- * hidden, black and white while all other text stays hidden (layout, scrims and
- * background unchanged), takes the
- * pixels where the black and white captures differ as letter strokes, and compares
- * each text element's computed colour, at its effective opacity, with the hidden
- * capture beneath those strokes. Each element is judged at the steps where its
- * element opacity is highest (its settled reveal), at its lowest median contrast
- * there; a colour that is itself translucent (an inactive nav label at white/35,
- * say) is a designed state and is judged as shown. WCAG AA thresholds: 4.5:1, or
- * 3:1 for text 24px or larger (18.66px bold).
+ * pauses animations and video and takes four viewport captures: the page as shown,
+ * then three in which only the measured text changes (hidden, black, white) while
+ * all other text stays hidden. Pixels where the black and white captures differ by
+ * an even step on all three channels are letter strokes. At those pixels the shown
+ * capture gives the rendered text colour (after fill colour, filters, blend modes
+ * and opacity) and the hidden capture the background beneath it.
+ *
+ * An element fails when a fifth or more of its stroke pixels fall below WCAG AA:
+ * 4.5:1, or 3:1 for text rendered at 24px or larger (18.66px bold). It is judged at
+ * the steps where its element opacity is highest (a finished reveal), at the worst
+ * of those; a translucent colour, such as an inactive label at white/35, is a
+ * designed state and is judged as shown.
  *
  * Usage: node tools/page-proof/contrast.mjs <url|file> [--mobile] [--dark]
  *          [--reduced-motion] [--steps N] [--json out.json] [--advisory]
  * Exit 1 when an element fails (0 with --advisory), 2 on setup errors.
  *
- * Limits: text drawn into canvas, SVG text, and gradient-filled text
- * (background-clip: text) are not measured; the report counts what it skipped.
- * Steps where a translucent or opaque layer covers the text (a fixed header it
- * scrolls under) are left out; text that is only ever covered is counted apart.
- * Borders and icons painted with currentColor inside a text element's box can be
- * counted as strokes.
+ * Left out and counted: steps where a layer covers the text (a fixed header it
+ * scrolls under), steps where the text's opacity changed during the captures, and
+ * generated (::before/::after) or iframe text. Canvas and SVG text are not text
+ * nodes and are not seen. Pixels inside two measured elements are dropped as
+ * ambiguous; a border or icon painted in currentColor inside a text box can count
+ * as stroke pixels.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
 /**
- * Pure: measure targets against three RGBA captures of the same viewport.
+ * Pure: measure targets against four RGBA captures of the same viewport.
  * Serialized into a helper page, so it must not reference anything outside itself.
- * targets: [{ key, rects: [{x, y, w, h}], rgb: [r, g, b], alpha }]
- * returns: [{ key, strokes, peak, median, p10 }] (median/p10 are null with no strokes);
- * peak is the largest even black-to-white step found, which a translucent layer over
- * the text (a fixed header it scrolls under, say) reduces.
+ * targets: [{ key, rects: [{x, y, w, h}] }]
+ * returns: [{ key, strokes, peak, median, p20, p10 }] (contrasts are null with no
+ * strokes); peak is the largest even black-to-white step found, which a translucent
+ * layer over the text reduces.
  */
-export function measureTargets(hidden, black, white, width, height, targets) {
+export function measureTargets(hidden, black, white, shown, width, height, targets) {
   const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
   const lum = (r, g, b) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
-  const owners = new Map(); // pixel index -> number of targets whose boxes include it
-  for (const t of targets) {
-    const mine = new Set();
-    for (const r of t.rects) {
+  const clamp = (v) => Math.max(0, Math.min(255, v));
+  const boxPixels = (rects) => {
+    const set = new Set();
+    for (const r of rects) {
       const x0 = Math.max(0, Math.floor(r.x)), y0 = Math.max(0, Math.floor(r.y));
       const x1 = Math.min(width, Math.ceil(r.x + r.w)), y1 = Math.min(height, Math.ceil(r.y + r.h));
-      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) mine.add((y * width + x) * 4);
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) set.add((y * width + x) * 4);
     }
-    for (const i of mine) owners.set(i, (owners.get(i) || 0) + 1);
-  }
-  return targets.map((t) => {
-    const seen = new Set();
+    return set;
+  };
+  const boxes = targets.map((t) => boxPixels(t.rects));
+  const owners = new Map(); // pixel index -> number of targets whose boxes include it
+  for (const set of boxes) for (const i of set) owners.set(i, (owners.get(i) || 0) + 1);
+  return targets.map((t, n) => {
     const strokes = [];
     let peak = 0;
-    for (const r of t.rects) {
-      const x0 = Math.max(0, Math.floor(r.x)), y0 = Math.max(0, Math.floor(r.y));
-      const x1 = Math.min(width, Math.ceil(r.x + r.w)), y1 = Math.min(height, Math.ceil(r.y + r.h));
-      for (let y = y0; y < y1; y++) {
-        for (let x = x0; x < x1; x++) {
-          const i = (y * width + x) * 4;
-          if (seen.has(i) || owners.get(i) > 1) continue; // shared with another measured element
-          seen.add(i);
-          const dr = white[i] - black[i], dg = white[i + 1] - black[i + 1], db = white[i + 2] - black[i + 2];
-          const lo = Math.min(dr, dg, db), hi = Math.max(dr, dg, db);
-          // Text switched from black to white moves every channel by about the same
-          // amount; a background that changed between captures does not.
-          if (lo < 16 || hi - lo > 48) continue;
-          if (lo > peak) peak = lo;
-          strokes.push([i, lo]);
-        }
-      }
+    for (const i of boxes[n]) {
+      if (owners.get(i) > 1) continue; // shared with another measured element
+      const dr = white[i] - black[i], dg = white[i + 1] - black[i + 1], db = white[i + 2] - black[i + 2];
+      const lo = Math.min(dr, dg, db), hi = Math.max(dr, dg, db);
+      // Text switched from black to white moves every channel by about the same
+      // amount; a background that changed between captures does not.
+      if (lo < 16 || hi - lo > 48) continue;
+      if (lo > peak) peak = lo;
+      strokes.push([i, lo]);
     }
     const ratios = [];
     for (const [i, lo] of strokes) {
-      if (lo < peak * 0.5) continue; // keep glyph interiors, drop thin antialiased edges
-      const br = hidden[i], bg = hidden[i + 1], bb = hidden[i + 2];
-      const a = t.alpha;
-      const fr = t.rgb[0] * a + br * (1 - a), fg = t.rgb[1] * a + bg * (1 - a), fb = t.rgb[2] * a + bb * (1 - a);
-      const l1 = lum(fr, fg, fb), l2 = lum(br, bg, bb);
+      // Coverage: how much of this pixel the glyph fills, from its black-to-white step.
+      // An antialiased pixel shows text and background blended, so recover the text
+      // colour at full coverage, keeping pixels the glyph mostly fills.
+      const c = lo / peak;
+      if (c < 0.75) continue;
+      const tr = clamp((shown[i] - (1 - c) * hidden[i]) / c);
+      const tg = clamp((shown[i + 1] - (1 - c) * hidden[i + 1]) / c);
+      const tb = clamp((shown[i + 2] - (1 - c) * hidden[i + 2]) / c);
+      const l1 = lum(tr, tg, tb), l2 = lum(hidden[i], hidden[i + 1], hidden[i + 2]);
       ratios.push((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05));
     }
-    if (!ratios.length) return { key: t.key, strokes: 0, peak, median: null, p10: null };
+    if (!ratios.length) return { key: t.key, strokes: 0, peak, median: null, p20: null, p10: null };
     ratios.sort((p, q) => p - q);
-    return { key: t.key, strokes: ratios.length, peak, median: ratios[Math.floor(ratios.length / 2)], p10: ratios[Math.floor(ratios.length * 0.1)] };
+    const at = (q) => ratios[Math.floor(ratios.length * q)];
+    return { key: t.key, strokes: ratios.length, peak, median: at(0.5), p20: at(0.2), p10: at(0.1) };
   });
 }
 
-/** Serialized into the page: visible text elements whose text sits in the reading band. */
+/** Serialized into the page: visible text elements in the viewport, marked for the captures. */
 export function collectTargets() {
   const out = new Map();
-  let skipped = 0;
+  const skipped = { generated: 0, iframe: 0 };
   const pathOf = (el) => {
     const parts = [];
     for (let n = el; n && n !== document.body && parts.length < 6; n = n.parentElement) {
@@ -101,6 +102,7 @@ export function collectTargets() {
     }
     return parts.join(' > ');
   };
+  const inView = (r) => r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   const range = document.createRange();
   while (walker.nextNode()) {
@@ -111,33 +113,46 @@ export function collectTargets() {
     if (!el.checkVisibility({ visibilityProperty: true })) continue;
     range.selectNodeContents(node);
     const rects = [...range.getClientRects()]
-      .filter((r) => r.height >= 6 && r.width >= 2 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth)
+      .filter((r) => r.height >= 6 && r.width >= 2 && inView(r))
       .map((r) => ({ x: r.left, y: r.top, w: r.width, h: r.height }));
     if (!rects.length) continue;
     const mid = rects.reduce((s, r) => s + r.y + r.h / 2, 0) / rects.length;
     if (mid < innerHeight * 0.04 || mid > innerHeight * 0.96) continue; // a sliver at the viewport edge
-    const cs = getComputedStyle(el);
-    if (cs.backgroundClip === 'text' || cs.webkitBackgroundClip === 'text') { skipped++; continue; }
-    const m = cs.color.match(/rgba?\(([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+([\d.]+))?/);
-    if (!m) { skipped++; continue; }
-    let opacity = 1;
-    for (let p = el; p; p = p.parentElement) opacity *= Number(getComputedStyle(p).opacity);
     const key = pathOf(el);
-    el.setAttribute('data-contrast-target', '');
-    const entry = out.get(key) || {
-      key, text: '', rects: [], rgb: [+m[1], +m[2], +m[3]], opacity,
-      alpha: (m[4] === undefined ? 1 : +m[4]) * opacity,
-      size: parseFloat(cs.fontSize), weight: parseInt(cs.fontWeight, 10) || 400,
-    };
+    let entry = out.get(key);
+    if (!entry) {
+      const cs = getComputedStyle(el);
+      let opacity = 1, blended = false;
+      for (let p = el; p; p = p.parentElement) {
+        const s = getComputedStyle(p);
+        opacity *= Number(s.opacity);
+        if (s.mixBlendMode !== 'normal' || s.filter !== 'none') blended = true;
+      }
+      // Rendered size: a transform scales the glyphs but not the computed font size.
+      const box = el.getBoundingClientRect();
+      const scale = el.offsetHeight > 0 ? box.height / el.offsetHeight : 1;
+      entry = { key, text: '', rects: [], opacity, blended,
+        size: +(parseFloat(cs.fontSize) * (Number.isFinite(scale) && scale > 0 ? scale : 1)).toFixed(2),
+        weight: parseInt(cs.fontWeight, 10) || 400 };
+      el.setAttribute('data-contrast-target', key);
+      out.set(key, entry);
+    }
     entry.text = (entry.text + ' ' + node.textContent.trim()).trim().slice(0, 48);
     entry.rects.push(...rects);
-    out.set(key, entry);
   }
+  // Text this probe cannot isolate, counted so the report does not overstate coverage.
+  for (const el of document.body.querySelectorAll('*')) {
+    for (const pseudo of ['::before', '::after']) {
+      const content = getComputedStyle(el, pseudo).content;
+      if (content && content !== 'none' && content !== 'normal' && /\p{L}/u.test(content) && inView(el.getBoundingClientRect())) skipped.generated++;
+    }
+  }
+  for (const frame of document.querySelectorAll('iframe')) if (inView(frame.getBoundingClientRect())) skipped.iframe++;
   return { targets: [...out.values()], skipped };
 }
 
-// Every other text node stays hidden in all three captures, so only the measured
-// elements' letters change between them.
+// Every other text node stays hidden in the hidden/black/white captures, so only the
+// measured elements' letters change between them.
 const STATE_CSS = (color) => '*:not(svg):not(svg *){color:transparent!important;-webkit-text-fill-color:transparent!important;' +
   'text-shadow:none!important;-webkit-text-stroke:0!important;caret-color:transparent!important;' +
   'text-decoration-color:transparent!important;transition:none!important}' +
@@ -150,7 +165,7 @@ function findBrowser(explicit) {
   return candidates.find((c) => c && fs.existsSync(c));
 }
 
-/** Run the probe; returns { results, skipped, unmeasured, steps }. */
+/** Run the probe; returns { results, skipped, unmeasured, covered, unstable, steps }. */
 export async function probeContrast(target, { mobile = false, dark = false, reducedMotion = false, steps = 0, browserPath } = {}) {
   const exe = findBrowser(browserPath);
   if (!exe) throw new Error('no Chrome/Chromium found; set $CHROME_PATH');
@@ -168,32 +183,46 @@ export async function probeContrast(target, { mobile = false, dark = false, redu
     await page.goto(url, { waitUntil: 'load', timeout: 60000 });
     await page.waitForTimeout(2000);
     const { vh, max } = await page.evaluate(() => ({ vh: innerHeight, max: Math.max(0, document.documentElement.scrollHeight - innerHeight) }));
-    const count = steps > 0 ? steps : Math.min(80, Math.ceil(max / (vh * 0.5)));
+    const count = steps > 0 ? steps : Math.ceil(max / (vh * 0.5));
     const seen = new Map();
-    let skipped = 0;
+    const skipped = { generated: 0, iframe: 0 };
+    let unstable = 0;
     for (let k = 0; k <= count; k++) {
       await page.evaluate((y) => window.scrollTo(0, y), count ? Math.round((max * k) / count) : 0);
       await page.waitForTimeout(1200);
-      const found = await page.evaluate(collectTargets);
-      skipped += found.skipped;
-      if (!found.targets.length) continue;
       await page.evaluate(() => {
         for (const a of document.getAnimations()) a.pause();
         for (const v of document.querySelectorAll('video')) { v.dataset.contrastWasPlaying = String(!v.paused); v.pause(); }
-        const s = document.createElement('style'); s.id = '__contrast_state'; document.head.append(s);
       });
+      const found = await page.evaluate(collectTargets);
+      skipped.generated = Math.max(skipped.generated, found.skipped.generated);
+      skipped.iframe = Math.max(skipped.iframe, found.skipped.iframe);
       const shots = {};
-      for (const [name, color] of [['hidden', 'transparent'], ['black', '#000'], ['white', '#fff']]) {
-        await page.evaluate((css) => { document.getElementById('__contrast_state').textContent = css; }, STATE_CSS(color));
-        await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-        shots[name] = (await page.screenshot({ type: 'png' })).toString('base64');
+      if (found.targets.length) {
+        shots.shown = (await page.screenshot({ type: 'png' })).toString('base64');
+        await page.evaluate(() => { const s = document.createElement('style'); s.id = '__contrast_state'; document.head.append(s); });
+        for (const [name, color] of [['hidden', 'transparent'], ['black', '#000'], ['white', '#fff']]) {
+          await page.evaluate((css) => { document.getElementById('__contrast_state').textContent = css; }, STATE_CSS(color));
+          await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+          shots[name] = (await page.screenshot({ type: 'png' })).toString('base64');
+        }
       }
-      await page.evaluate(() => {
+      // Script-driven opacity can keep changing while CSS animations are paused:
+      // re-read each element's opacity after the captures and drop the step if it moved.
+      const opacityAfter = await page.evaluate(() => {
+        const out = {};
         document.getElementById('__contrast_state')?.remove();
-        for (const el of document.querySelectorAll('[data-contrast-target]')) el.removeAttribute('data-contrast-target');
+        for (const el of document.querySelectorAll('[data-contrast-target]')) {
+          let o = 1;
+          for (let p = el; p; p = p.parentElement) o *= Number(getComputedStyle(p).opacity);
+          out[el.getAttribute('data-contrast-target')] = o;
+          el.removeAttribute('data-contrast-target');
+        }
         for (const a of document.getAnimations()) a.play();
         for (const v of document.querySelectorAll('video')) if (v.dataset.contrastWasPlaying === 'true') v.play().catch(() => {});
+        return out;
       });
+      if (!found.targets.length) continue;
       const measured = await helper.evaluate(async ({ shots, targets, src }) => {
         const decode = async (b64) => {
           const bmp = await createImageBitmap(await (await fetch('data:image/png;base64,' + b64)).blob());
@@ -202,41 +231,45 @@ export async function probeContrast(target, { mobile = false, dark = false, redu
           ctx.drawImage(bmp, 0, 0);
           return { data: ctx.getImageData(0, 0, bmp.width, bmp.height).data, w: bmp.width, h: bmp.height };
         };
-        const [hidden, black, white] = await Promise.all([decode(shots.hidden), decode(shots.black), decode(shots.white)]);
+        const [hidden, black, white, shown] = await Promise.all([shots.hidden, shots.black, shots.white, shots.shown].map(decode));
         const measure = new Function('return (' + src + ')')();
-        return measure(hidden.data, black.data, white.data, hidden.w, hidden.h, targets);
-      }, { shots, targets: found.targets, src: measureTargets.toString() });
+        return measure(hidden.data, black.data, white.data, shown.data, hidden.w, hidden.h, targets);
+      }, { shots, targets: found.targets.map(({ key, rects }) => ({ key, rects })), src: measureTargets.toString() });
       const byKey = new Map(found.targets.map((t) => [t.key, t]));
       for (const m of measured) {
         const t = byKey.get(m.key);
-        const list = seen.get(m.key) || { key: m.key, text: t.text, size: t.size, weight: t.weight, rgb: t.rgb, runs: [] };
-        // Uncovered text switching from black to white moves about 255 x its element opacity;
-        // much less means something translucent lies over it at this step.
-        const covered = m.peak < 0.6 * 255 * t.opacity;
-        list.runs.push({ alpha: t.alpha, opacity: t.opacity, covered, peak: m.peak, strokes: m.strokes,
-          median: covered ? null : m.median, p10: covered ? null : m.p10, at: count ? k / count : 0 });
+        const moved = Math.abs((opacityAfter[m.key] ?? t.opacity) - t.opacity) > 0.02;
+        if (moved) unstable++;
+        // Uncovered text switching from black to white moves about 255 x its element
+        // opacity; much less means a layer lies over it. Filters and blend modes change
+        // that step themselves, so the rule does not apply to them.
+        const covered = !t.blended && m.peak < 0.6 * 255 * t.opacity;
+        const usable = !covered && !moved;
+        const list = seen.get(m.key) || { key: m.key, text: t.text, size: t.size, weight: t.weight, runs: [] };
+        list.runs.push({ opacity: t.opacity, covered, moved, peak: m.peak, strokes: m.strokes,
+          median: usable ? m.median : null, p20: usable ? m.p20 : null, p10: usable ? m.p10 : null, at: count ? k / count : 0 });
         seen.set(m.key, list);
       }
     }
     const results = [];
     let unmeasured = 0, covered = 0;
     for (const e of seen.values()) {
-      if (Math.max(...e.runs.map((r) => r.alpha)) < 0.05) continue; // never visible in the reading band
-      // A reveal animates element opacity: judge only the steps where it has finished.
-      // A translucent colour is a designed state, so every settled step counts.
       const open = e.runs.filter((r) => !r.covered);
       if (!open.length) { covered++; continue; }
+      if (Math.max(...open.map((r) => r.opacity)) < 0.05) continue; // never visible
+      // A reveal animates element opacity: judge only the steps where it has finished.
       const peak = Math.max(...open.map((r) => r.opacity));
-      const settled = open.filter((r) => r.opacity >= peak - 0.02 && r.median !== null);
+      const settled = open.filter((r) => r.opacity >= peak - 0.02 && r.p20 !== null);
       if (!settled.length) { unmeasured++; continue; }
-      const worst = settled.reduce((a, b) => (b.median < a.median ? b : a));
+      const worst = settled.reduce((a, b) => (b.p20 < a.p20 ? b : a));
       const need = e.size >= 24 || (e.size >= 18.66 && e.weight >= 700) ? 3 : 4.5;
-      results.push({ key: e.key, text: e.text, size: e.size, need, alpha: +worst.alpha.toFixed(2),
-        median: +worst.median.toFixed(2), p10: +worst.p10.toFixed(2), at: +worst.at.toFixed(2), pass: worst.median >= need,
-        runs: e.runs.map((r) => ({ at: +r.at.toFixed(2), opacity: +r.opacity.toFixed(2), covered: r.covered, peak: r.peak,
-          strokes: r.strokes, median: r.median === null ? null : +r.median.toFixed(2) })) });
+      results.push({ key: e.key, text: e.text, size: e.size, need, opacity: +worst.opacity.toFixed(2),
+        p20: +worst.p20.toFixed(2), median: +worst.median.toFixed(2), p10: +worst.p10.toFixed(2),
+        at: +worst.at.toFixed(2), pass: worst.p20 >= need,
+        runs: e.runs.map((r) => ({ at: +r.at.toFixed(2), opacity: +r.opacity.toFixed(2), covered: r.covered, moved: r.moved,
+          peak: r.peak, strokes: r.strokes, p20: r.p20 === null ? null : +r.p20.toFixed(2) })) });
     }
-    return { results, skipped, unmeasured, covered, steps: count + 1 };
+    return { results, skipped, unmeasured, covered, unstable, steps: count + 1 };
   } finally {
     await browser.close();
   }
@@ -252,8 +285,11 @@ if (isMain) {
   try {
     const report = await probeContrast(target, { mobile: flag('mobile'), dark: flag('dark'), reducedMotion: flag('reduced-motion'), steps: Number(opt('steps') || 0), browserPath: opt('browser') });
     const fails = report.results.filter((r) => !r.pass);
-    for (const r of fails) console.log(`FAIL ${r.median}:1 (need ${r.need}; lowest 10% ${r.p10}) at ${Math.round(r.at * 100)}% scroll, ${r.size}px, opacity ${r.alpha} :: ${r.key} "${r.text}"`);
-    console.log(`contrast: ${report.results.length} text element(s) measured over ${report.steps} step(s); ${fails.length} below AA; ${report.unmeasured} unmeasured; ${report.covered} only ever under another layer; ${report.skipped} skipped (gradient-filled or unparsable colour)`);
+    for (const r of fails) console.log(`FAIL a fifth of strokes below ${r.p20}:1 (need ${r.need}; median ${r.median}) at ${Math.round(r.at * 100)}% scroll, ${r.size}px :: ${r.key} "${r.text}"`);
+    const s = report.skipped;
+    console.log(`contrast: ${report.results.length} text element(s) measured over ${report.steps} step(s); ${fails.length} below AA; ` +
+      `${report.unmeasured} unmeasured; ${report.covered} only ever under another layer; ${report.unstable} step(s) dropped as moving; ` +
+      `not measured: ${s.generated} generated, ${s.iframe} iframe`);
     if (opt('json')) fs.writeFileSync(opt('json'), JSON.stringify(report, null, 2));
     process.exit(fails.length && !flag('advisory') ? 1 : 0);
   } catch (e) {
