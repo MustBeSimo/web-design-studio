@@ -85,6 +85,8 @@ requested. Include:
 - timeline and snap observations;
 - will-change usage and measured compositor layers, not guessed layer counts;
 - performance trace, jank definition, sample duration and unavailable measurements;
+- first-load transfer with the cache disabled at desktop and phone widths, its
+  largest requests, and largest contentful paint, labelled as lab measurements;
 - keyboard path, content availability and supporting frames or source locations.
 
 Use "not observed" for a check performed with no finding, "not applicable" for a
