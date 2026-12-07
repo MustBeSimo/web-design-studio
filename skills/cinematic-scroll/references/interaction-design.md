@@ -26,10 +26,13 @@ change a label while the scene stays the same.
 - Keep the control close enough to the scene that cause and effect are obvious.
 - Do not require a precise drag gesture for essential content. For a before/after
   comparison, drive the divider from a native range input so keyboard, touch and
-  screen readers share one control, give it a readable value (`aria-valuetext`),
-  and let a tap anywhere on the comparison move the divider there.
-- Let a horizontal control keep vertical page scrolling on touch screens
-  (`touch-action: pan-y` on its region), so dragging it never traps the page.
+  screen readers share one control. Let a tap anywhere on the comparison move the
+  divider, either by sizing the range over the comparison or by having the tap set
+  the same range value. Add `aria-valuetext` when it adds meaning, such as
+  "60% after", and keep it in sync with the divider.
+- For a custom horizontal drag region, set `touch-action: pan-y pinch-zoom` so the
+  page can still scroll and zoom, and check that a vertical swipe starting on the
+  control scrolls the page.
 
 ## Motion and state
 
@@ -45,5 +48,5 @@ can remain when they are direct, brief, and do not produce disorienting travel.
 Test the scene region itself at two control endpoints and one intermediate value,
 reached by drag and by keyboard, before and after a resize: a divider or marker must
 sit exactly where the scene changes. A text-value change does not prove the visual
-reacted. Confirm reset restores the starting state, pause stops the
-recurring change, and no errors occur during repeated interaction.
+reacted. If reset is provided, confirm it restores the starting state. Confirm pause
+stops the recurring change and no errors occur during repeated interaction.
