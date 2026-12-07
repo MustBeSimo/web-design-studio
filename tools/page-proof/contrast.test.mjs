@@ -114,10 +114,18 @@ test('exactly one stroke pixel in five below the threshold counts as a fifth', (
 });
 
 test('with a CSS colour, text is judged on it over the real background, not on blended pixels', () => {
-  // #666a60 on #f2f2e9 is 4.91:1; the shown pixels read lighter, as antialiased small text does.
-  const c = captures({ bg: [242, 242, 233], shown: [130, 133, 125] });
+  // #666a60 on #f2f2e9 is 4.91:1; the shown pixels read about 10 levels lighter, as
+  // antialiased 12px text did on the showcase home (measured 4.35-4.49).
+  const c = captures({ bg: [242, 242, 233], shown: [112, 116, 106] });
   const [css] = measure(c, [{ key: 'css', rects, css: [102, 106, 96, 1] }]);
   const [pixels] = measure(c, [{ key: 'pixels', rects }]);
   assert.ok(Math.abs(css.p20 - 4.91) < 0.02, `css ${css.p20}`);
   assert.ok(pixels.p20 < 4.5, `pixels ${pixels.p20}`);
+});
+
+test('when the shown letters differ from the CSS colour, the shown pixels decide', () => {
+  // A veil, mask or ::first-line colour: CSS says #666 but the letters render #b8b8b8.
+  const c = captures({ bg: [255, 255, 255], shown: [184, 184, 184] });
+  const [r] = measure(c, [{ key: 'veil', rects, css: [102, 102, 102, 1] }]);
+  assert.ok(r.p20 < 2.2, `veiled ${r.p20}`);
 });

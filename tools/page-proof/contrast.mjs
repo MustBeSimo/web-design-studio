@@ -79,9 +79,27 @@ export function measureTargets(hidden, black, white, shown, width, height, targe
       strokes.push([i, lo]);
     }
     const ratios = [];
-    // A layer over the text (a translucent veil, say) shrinks the black-to-white step and
-    // tints the letters too: then only the shown pixels tell what readers see.
-    const useCss = t.css && peak >= 0.6 * 255 * (t.opacity ?? 1);
+    // The CSS colour stands in for the rendered one only when the shown pixels agree with
+    // it. Antialiasing shifts them by a few levels; a veil, mask, ::first-line colour or
+    // anything else that changes the letters shifts them by far more, and then the shown
+    // pixels decide. A layer that shrinks the black-to-white step rules it out as well.
+    let useCss = !!t.css && peak >= 0.6 * 255 * (t.opacity ?? 1);
+    if (useCss) {
+      const gaps = [];
+      for (const [i, lo] of strokes) {
+        const c = lo / peak;
+        if (c < 0.9) continue;
+        let gap = 0;
+        for (let k = 0; k < 3; k++) {
+          const recovered = clamp((shown[i + k] - (1 - c) * hidden[i + k]) / c);
+          const expected = t.css[k] * t.css[3] + hidden[i + k] * (1 - t.css[3]);
+          gap = Math.max(gap, Math.abs(recovered - expected));
+        }
+        gaps.push(gap);
+      }
+      gaps.sort((p, q) => p - q);
+      if (!gaps.length || gaps[Math.floor(gaps.length / 2)] > 24) useCss = false;
+    }
     for (const [i, lo] of strokes) {
       // Coverage: how much of this pixel the glyph fills, from its black-to-white step.
       // An antialiased pixel shows text and background blended, so recover the text

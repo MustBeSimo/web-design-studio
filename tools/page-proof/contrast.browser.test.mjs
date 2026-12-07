@@ -13,6 +13,7 @@ section{height:900px;display:flex;align-items:center;justify-content:center;gap:
 .photo{background:linear-gradient(90deg,#d6d6d6,#bcbcbc)}
 .dark{background:#141414}
 .gen::before{content:'Generated words';color:#ccc}
+.firstline::first-line{color:#eee}
 @keyframes fadecolour{to{color:#eee}}
 .pseudo{position:relative;isolation:isolate;color:#444;padding:8px;display:inline-block}
 .pseudo::before{content:'';position:absolute;inset:0;z-index:-1;color:#000;background:currentColor}
@@ -48,7 +49,10 @@ section{height:900px;display:flex;align-items:center;justify-content:center;gap:
 <div style="position:absolute;inset:0;background:rgba(255,255,255,.8)"></div></div>
 <div style="height:60px;overflow-y:auto;width:300px"><p style="margin:0">Top line of a scroll panel.</p>
 <p style="margin-top:200px;color:#eee">A pale line below the panel's fold.</p></div></section>
-<section><p id="pseudo" class="pseudo">Dark grey on a black pseudo backdrop.</p>
+<section><div style="position:relative;width:420px"><p id="lightveil" style="color:#666;font-size:16px">Caption under a light white veil.</p>
+<div style="position:absolute;inset:0;background:rgba(255,255,255,.3)"></div></div>
+<p id="firstline" class="firstline" style="color:#666">A first line painted near white.</p>
+<p id="pseudo" class="pseudo">Dark grey on a black pseudo backdrop.</p>
 <p id="flicker" style="color:#111;border-bottom:1px solid currentColor">A label a script dims while the probe captures.</p></section>
 <div id="fixedfoot" style="position:fixed;bottom:0;right:0;color:#bbb;background:#fff;z-index:3;padding:0 6px">Fixed footer note</div>
 <div id="shrinker" style="position:fixed;top:140px;left:20px;color:#949494;font-size:32px;z-index:3;background:#fff">Shrinking label</div>
@@ -133,6 +137,9 @@ test('contrast probe flags faint and faded text and passes readable text', async
     // A fixed label that dims on scroll is reviewed on its dim state, not passed on its first.
     assert.equal(by['#dimnav']?.pass, false, `dimnav: ${JSON.stringify(by['#dimnav'])}`);
     assert.match(by['#dimnav'].review ?? '', /lower opacity/);
+    // The CSS colour only stands in when the shown letters agree with it.
+    assert.equal(by['#lightveil']?.pass, false, `light veil: ${JSON.stringify(by['#lightveil'])}`);
+    assert.equal(by['#firstline']?.pass, false, `first line: ${JSON.stringify(by['#firstline'])}`);
     assert.equal(by['#pinned']?.pass, false, `pinned: ${JSON.stringify(by['#pinned'])}`);
   } finally {
     rmSync(dir, { recursive: true, force: true });

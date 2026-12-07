@@ -90,7 +90,9 @@ are letter strokes (underlines and other decorations stay hidden), and the size 
 step gives each pixel's coverage. The hidden capture gives the real background beneath
 each stroke. The text colour is the CSS colour at its effective opacity, unless a filter,
 blend mode, separate fill colour or background-clipped fill changes the glyphs, or a layer
-covers them: then it is read from the shown capture, corrected for antialiasing. Browsers
+covers them, or whenever the shown letters differ from it by more than antialiasing does
+(a veil, mask or `::first-line` colour): then it is read from the shown capture, corrected
+for antialiasing. Browsers
 blend antialiased text non-linearly, so pixel-read colours run a little light on thin
 small text; the CSS colour avoids that where it is safe.
 
