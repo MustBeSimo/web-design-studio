@@ -45,8 +45,10 @@ can remain when they are direct, brief, and do not produce disorienting travel.
 
 ## Proof
 
-Test the scene region itself at two control endpoints and one intermediate value,
-reached by drag and by keyboard, before and after a resize: a divider or marker must
-sit exactly where the scene changes. A text-value change does not prove the visual
+Test the scene region itself at two control endpoints. For a continuous control
+(range or drag), also test one intermediate value, reached by drag and by keyboard,
+before and after a resize: a divider or marker must sit exactly where the scene
+changes. For a two-state control such as a toggle or disclosure, operate it by
+keyboard and check its visible and announced state on each activation. A text-value change does not prove the visual
 reacted. If reset is provided, confirm it restores the starting state. Confirm pause
 stops the recurring change and no errors occur during repeated interaction.

@@ -86,8 +86,9 @@ paint time, and report it in the handoff.
 - Size stills to their largest rendered width and prefer AVIF or WebP with a
   fallback. Aim for roughly 500 KB of images per chapter on desktop and 200 KB on
   phones.
-- Encode a shorter, smaller video for phones and choose the source before setting
-  `src`. Use `preload="none"` with a poster, start playback only in view, and skip
+- Decide whether a device gets video at all before attaching any source; a branch
+  served stills never acquires one. When phones do play video, encode a shorter,
+  smaller version and choose the source before setting `src`. Use `preload="none"` with a poster, start playback only in view, and skip
   autoplay when the visitor asks to save data.
 
 ## Failure states

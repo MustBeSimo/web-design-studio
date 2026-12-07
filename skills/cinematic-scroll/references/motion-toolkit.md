@@ -76,5 +76,6 @@ or obtain the full source only when the user requests that workflow.
 
 Verify actual scene changes from controls, shader pixels, reverse scroll, resize,
 keyboard access, mobile, reduced motion, no JS, no WebGL, context recovery and
-teardown. A clean console is not visual review. Emulation and software rendering
+teardown, choosing the checks that match the mechanism: a DOM-only effect has no
+graphics context to lose, so mark WebGL checks not applicable rather than missing. A clean console is not visual review. Emulation and software rendering
 do not establish hardware frame rate, battery performance or Safari coverage.

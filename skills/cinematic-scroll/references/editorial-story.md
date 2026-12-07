@@ -23,8 +23,9 @@ the brief rather than a reference brand.
    Let the focal image, mask, crop, layered depth, or authored diagram carry motion
    while the reading column holds.
    Default to a relative track with a `100svh` sticky stage and normal-flow beats;
-   make the stage relative and stack the same content on mobile/reduced motion,
-   except a registered pair kept under a short pin (see narrow screens below).
+   make the stage relative and stack the same content on mobile/reduced motion.
+   On narrow screens with motion allowed, a registered pair may keep a short pin
+   (see narrow screens below); reduced motion always uses normal flow.
 4. Derive one progress value from real section geometry. Map the signature state
    from it so reverse scroll retraces the change. For an explanatory diagram,
    derive labels and readouts from the depicted state. Scrub across each label
@@ -43,7 +44,8 @@ and motifs retain coherence. Free-flow reading sections need no decorative pin.
 
 On narrow screens, stack image and copy in the intended reading order and remove
 pins by default. Keep a shorter pin only when the meaning depends on two states
-sharing one frame, such as a registered before-and-after pair. Reduced motion shows the best explanatory frame in normal flow.
+sharing one frame, such as a registered before-and-after pair, and motion is allowed.
+Reduced motion shows the best explanatory frame in normal flow.
 Without JavaScript, all copy, images, navigation, and the primary action remain.
 
 An image-led page is mostly image weight. Size and encode each photograph, keep
