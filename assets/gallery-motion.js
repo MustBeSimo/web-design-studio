@@ -562,7 +562,8 @@
     });
   }
   var headings = [...document.querySelectorAll(".section-head,.end,.intro")];
-  var headingRects = [], headingRoom = 0;
+  var headingRects = [];
+  var headingRoom = 0;
   runtime.read(() => {
     for (const e of entries) e.rect = e.el.getBoundingClientRect();
     headingRects = headings.map((el) => el.getBoundingClientRect());
@@ -622,10 +623,7 @@
       }
     }
     headings.forEach((el, i) => {
-      // Fade from 60% of the viewport, or from the highest point this heading can still reach,
-      // so a closing heading near the end of the page reaches full opacity.
-      const r = headingRects[i], start = Math.max(innerHeight * 0.6, r.top - headingRoom);
-      const p = allowed ? clamp((r.top - start) / (innerHeight * 0.4)) : 0;
+      const r = headingRects[i], start = Math.max(innerHeight * 0.6, r.top - headingRoom), p = allowed ? clamp((r.top - start) / (innerHeight * 0.4)) : 0;
       el.style.opacity = String(1 - p * 0.45);
     });
     const art = document.querySelector(".studio-art-plane");

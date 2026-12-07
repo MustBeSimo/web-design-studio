@@ -55,8 +55,8 @@ function playback(entry,wanted){
  entry.video.play().then(()=>{if(token!==entry.token&&!entry.wanted)entry.video.pause();}).catch(()=>{if(token===entry.token){entry.failed=true;entry.video.classList.remove('is-playing');}});
 }
 const headings=[...document.querySelectorAll('.section-head,.end,.intro')];
-let headingRects=[];
-runtime.read(()=>{for(const e of entries)e.rect=e.el.getBoundingClientRect();headingRects=headings.map(el=>el.getBoundingClientRect());for(const e of stickers)e.rect=e.el.getBoundingClientRect();artRect=artVideo?.getBoundingClientRect();if(hero){heroRect=hero.getBoundingClientRect();stageRect=stage.getBoundingClientRect();headerHeight=document.querySelector('.site-head').getBoundingClientRect().height;}});
+let headingRects=[],headingRoom=0;
+runtime.read(()=>{for(const e of entries)e.rect=e.el.getBoundingClientRect();headingRects=headings.map(el=>el.getBoundingClientRect());headingRoom=Math.max(0,document.documentElement.scrollHeight-innerHeight-scrollY);for(const e of stickers)e.rect=e.el.getBoundingClientRect();artRect=artVideo?.getBoundingClientRect();if(hero){heroRect=hero.getBoundingClientRect();stageRect=stage.getBoundingClientRect();headerHeight=document.querySelector('.site-head').getBoundingClientRect().height;}});
 runtime.subscribe(s=>{
  const allowed=s.visible&&!s.reducedMotion&&!paused;
  if(hero&&portalEnabled){
@@ -98,7 +98,8 @@ runtime.subscribe(s=>{
   const media=e.el.querySelector('.gallery-media');
   if(media){const offset=allowed?clamp((innerHeight/2-(e.rect.top+e.rect.height/2))/innerHeight,-1,1)*22:0;media.style.transform=`translate3d(0,${offset}px,0) scale(${allowed?1.055:1})`;}
  }
- headings.forEach((el,i)=>{const r=headingRects[i],p=allowed?clamp((r.top-innerHeight*.6)/(innerHeight*.4)):0;el.style.opacity=String(1-p*.45);});
+ // Fade from 60% of the viewport, or from the highest point a heading can still reach, so a closing heading reaches full opacity.
+ headings.forEach((el,i)=>{const r=headingRects[i],start=Math.max(innerHeight*.6,r.top-headingRoom),p=allowed?clamp((r.top-start)/(innerHeight*.4)):0;el.style.opacity=String(1-p*.45);});
  const art=document.querySelector('.studio-art-plane');if(art)art.style.transform=allowed?`translate3d(${s.pointer.active&&!s.coarsePointer?(s.pointer.x/innerWidth-.5)*12:0}px,${Math.min(s.scroll.y,600)*.03}px,0)`:'none';
  const progress=document.querySelector('.site-head .progress');if(progress)progress.style.transform=`scaleX(${s.scroll.progress})`;
  const tunnelActive=tunnel?.render(s,heroRect?clamp((innerHeight-heroRect.bottom)/250):0,paused);
