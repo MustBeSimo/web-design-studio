@@ -586,7 +586,7 @@ function deviceSVG(kind){
       <path d="M150,90 L200,60 L250,90 L240,120 L160,120 Z" fill="url(#mag-${kind})"/>
       <circle cx="200" cy="86" r="9" fill="#fff"/>`;
   }
-  return `<svg viewBox="0 0 400 500" preserveAspectRatio="xMidYMid meet" role="img">${defs}${body}</svg>`;
+  return `<svg viewBox="0 0 400 500" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">${defs}${body}</svg>`;
 }
 
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));

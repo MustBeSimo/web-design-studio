@@ -33,6 +33,7 @@
     --ink:     #2C2A26;
     --body:    #4A463D;
     --muted:   #8B8579;
+    --muted-small: #716C62;
     --gold:    #B8893A;
     --oxblood: #6B2C2C;
     --oxblood-2:#8F4040;
@@ -224,7 +225,7 @@
 
   /* scroll cue (prologue only) */
   .cue { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 30;
-    display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--muted);
+    display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--muted-small);
     font-family: var(--mono); font-size: 9px; letter-spacing: 0.28em; text-transform: uppercase; }
   .cue .bar { width: 1px; height: 40px; background: currentColor; opacity: 0.45; transform-origin: top; animation: cuebar 2.4s infinite ease-in-out; }
   @keyframes cuebar { 0%,100%{transform:scaleY(1)} 50%{transform:scaleY(0.35)} }
