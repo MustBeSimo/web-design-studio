@@ -322,7 +322,7 @@ network.on('Network.requestWillBeSent', (e) => {
 });
 network.on('Network.dataReceived', (e) => {
   const entry = transfer.get(e.requestId);
-  if (entry && !entry.done) entry.bytes += e.encodedDataLength || e.dataLength || 0;
+  if (entry && !entry.done) entry.bytes += e.encodedDataLength ?? 0;
 });
 network.on('Network.loadingFinished', (e) => {
   const entry = transfer.get(e.requestId);

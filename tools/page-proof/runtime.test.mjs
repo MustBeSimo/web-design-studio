@@ -8,6 +8,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createGzip } from 'node:zlib';
 
 const execute = promisify(execFile);
 const tool = join(dirname(fileURLToPath(import.meta.url)), 'proof.mjs');
@@ -248,12 +249,23 @@ test('first-load transfer counts redirects and requests still in flight, not dat
       hanging.add(res);
       return;
     }
+    if (req.url === '/zipped.bin') {
+      // 200 KB that compresses to a few hundred bytes, also still downloading: wire bytes count, not decoded size.
+      res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Encoding': 'gzip' });
+      const gzip = createGzip();
+      gzip.pipe(res);
+      gzip.write(Buffer.alloc(200000, 0));
+      gzip.flush();
+      hanging.add(res);
+      return;
+    }
     if (req.url === '/favicon.ico') { res.writeHead(204); res.end(); return; }
     res.setHeader('Content-Type', 'text/html');
     res.end('<!doctype html><meta name="viewport" content="width=device-width"><title>Edges</title>' +
       '<link rel="stylesheet" href="/moved.css"><h1>Edges</h1>' +
       '<img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">' +
-      '<script>fetch("/stream.bin").then(r => r.body.getReader().read())</script>');
+      '<script>fetch("/stream.bin").then(r => r.body.getReader().read());' +
+      'fetch("/zipped.bin").then(r => r.body.getReader().read())</script>');
   });
   await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
   t.after(() => new Promise(resolve => { for (const res of hanging) res.destroy(); server.close(resolve); }));
@@ -267,4 +279,5 @@ test('first-load transfer counts redirects and requests still in flight, not dat
   assert.ok(urls.some(url => /\/moved\.css$/.test(url)), 'the redirect response keeps its own entry');
   assert.ok(urls.some(url => /\/style\.css$/.test(url)), 'the redirect target is counted too');
   assert.ok(!urls.some(url => url.startsWith('data:')), 'data URLs are not network transfer');
+  assert.ok(firstLoad.bytes < 150000, `compressed bytes count as sent, not as decoded (got ${firstLoad.bytes})`);
 });
