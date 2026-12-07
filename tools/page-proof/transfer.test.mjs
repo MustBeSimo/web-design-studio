@@ -77,3 +77,35 @@ test('network activity and requests awaiting a response are visible to the quiet
   assert.equal(log.awaitingResponse(), 0);
   assert.equal(log.lastActivityAt(), 2500);
 });
+
+test('an uncompressed total never goes backwards when a smaller encoded update arrives late', () => {
+  const log = createTransferLog();
+  request(log, '1', 'https://example.com/film.mp4');
+  response(log, '1', 'https://example.com/film.mp4');
+  log.dataReceived({ requestId: '1', dataLength: 40000, encodedDataLength: 0 });
+  log.dataReceived({ requestId: '1', dataLength: 0, encodedDataLength: 4096 });
+  assert.equal(log.record().bytes, 40300);
+});
+
+test('a compressed stream that fails keeps its unmeasured body flagged', () => {
+  const log = createTransferLog();
+  request(log, '1', 'https://example.com/data.json');
+  response(log, '1', 'https://example.com/data.json', { 'content-encoding': 'br' });
+  log.dataReceived({ requestId: '1', dataLength: 200000, encodedDataLength: 0 });
+  log.loadingFailed({ requestId: '1' });
+  const record = log.record();
+  assert.equal(record.inFlight, 0);
+  assert.equal(record.unmeasured, 1);
+});
+
+test('data: and blob: requests are not network activity for the quiet window', () => {
+  let now = 1000;
+  const log = createTransferLog({ clock: () => now });
+  now = 5000;
+  request(log, 'local', 'data:image/gif;base64,R0lGOD');
+  log.responseReceived({ requestId: 'local', response: { url: 'data:image/gif;base64,R0lGOD', headers: {} } });
+  log.dataReceived({ requestId: 'local', dataLength: 40, encodedDataLength: 0 });
+  log.loadingFinished({ requestId: 'local', encodedDataLength: 0 });
+  assert.equal(log.lastActivityAt(), 1000);
+  assert.equal(log.awaitingResponse(), 0);
+});
