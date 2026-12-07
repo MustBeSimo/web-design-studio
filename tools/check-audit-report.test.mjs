@@ -9,15 +9,25 @@ const swap = (from, to) => {
   return example.replace(from, to);
 };
 
-// A complete report: all four dimensions final, so an overall score is required.
-const complete = swap('| Performance | 85 provisional | B provisional | Warning; trace/mobile missing | 25% | not assessed |',
-  '| Performance | 85 | B | Warning | 25% | 21.25 |')
-  .replace('| Accessibility | 29 provisional | F provisional | Critical; reduced-motion cap | 25% | not assessed |',
-    '| Accessibility | 29 | F | Critical | 25% | 7.25 |')
-  .replace('= 85 provisional |', '= 85 |')
-  .replace('= 29 provisional |', '= 29 |')
-  .replace('### Overall score: not assessed\n**Grade: not assessed** — incomplete device and performance evidence prevents an overall grade.',
-    '### Overall score: 69.75/100\n**Grade: C**');
+// A complete report: all four dimensions final, so an overall score is required. Emotional
+// Arc becomes a four-chapter variant with two matching transition pairs (76), keeping the
+// mean at 69.75 so the rounding test below still crosses the B/C boundary.
+const replaceAll = (text, pairs) => pairs.reduce((out, [from, to]) => {
+  assert.ok(out.includes(from), `fixture text missing: ${from}`);
+  return out.replace(from, to);
+}, text);
+const complete = replaceAll(example, [
+  ['| Pacing | 89 | B | Provisional | 25% | |', '| Pacing | 89 | B | Warning | 25% | 22.25 |'],
+  ['| Performance | 85 | B | Provisional | 25% | |', '| Performance | 85 | B | Warning | 25% | 21.25 |'],
+  ['| Accessibility | 29 | F | Provisional | 25% | |', '| Accessibility | 29 | F | Critical | 25% | 7.25 |'],
+  ['| Emotional Arc | 84 | B | Warning | 25% | 21 |', '| Emotional Arc | 76 | B | Warning | 25% | 19 |'],
+  ['| −8 (cap 16) | Adjacent transition repetition −8 | 100 − 8 − 8 = 84 |', '| 2 × −8 (cap 16) | Adjacent transition repetition −8 | 100 − 16 − 8 = 76 |'],
+  ['= 89 provisional |', '= 89 |'],
+  ['= 85 provisional |', '= 85 |'],
+  ['= 29 provisional |', '= 29 |'],
+  ['### Overall score: not assessed\n**Grade: not assessed** — incomplete device and performance evidence prevents an overall grade.',
+    '### Overall score: 69.75/100\n**Grade: C**'],
+]);
 
 test('grade bands follow the rubric', () => {
   assert.deepEqual([100, 90, 89.99, 70, 69.75, 50, 49, 30, 29, 0].map(gradeFor),
@@ -46,9 +56,9 @@ test('rejects a dimension grade outside its score band', () => {
 });
 
 test('rejects a weighted value that is not a quarter of the score', () => {
-  const errors = checkAuditReport(swap('| 25% | 22.25 |', '| 25% | 23 |'));
+  const errors = checkAuditReport(swap('| 25% | 21 |', '| 25% | 23 |'));
   assert.equal(errors.length, 1);
-  assert.match(errors[0], /Pacing weighted 23 should be 22\.25/);
+  assert.match(errors[0], /Emotional Arc weighted 23 should be 21/);
 });
 
 test('rejects a numeric overall while a dimension is provisional', () => {
@@ -73,8 +83,8 @@ test('rejects ledger arithmetic that does not add up', () => {
 });
 
 test('rejects a ledger result that disagrees with the dimension table', () => {
-  const errors = checkAuditReport(swap('100 − 16 − 8 = 76', '100 − 16 − 6 = 78'));
-  assert.ok(errors.some((e) => /Emotional Arc ledger result 78 differs from table score 76/.test(e)), errors.join('\n'));
+  const errors = checkAuditReport(swap('100 − 8 − 8 = 84', '100 − 8 − 6 = 86'));
+  assert.ok(errors.some((e) => /Emotional Arc ledger result 86 differs from table score 84/.test(e)), errors.join('\n'));
 });
 
 test('requires all seventeen taste checks', () => {
@@ -112,7 +122,7 @@ test('finds the taste status column by its header', () => {
 });
 
 test('accepts a provisional score whose grade is not assessed', () => {
-  const variant = swap('| Accessibility | 29 provisional | F provisional |', '| Accessibility | 29 provisional | not assessed |');
+  const variant = swap('| Accessibility | 29 | F | Provisional |', '| Accessibility | 29 | not assessed | Provisional |');
   assert.deepEqual(checkAuditReport(variant), []);
 });
 
@@ -149,6 +159,6 @@ test('a dimension marked provisional in its Status column withholds the overall'
 });
 
 test('rejects a missing dimension', () => {
-  const errors = checkAuditReport(swap('| Emotional Arc | 76 | B | Warning; narrative judgment | 25% | 19 |\n', ''));
+  const errors = checkAuditReport(swap('| Emotional Arc | 84 | B | Warning | 25% | 21 |\n', ''));
   assert.ok(errors.some((e) => /missing dimension Emotional Arc/.test(e)), errors.join('\n'));
 });

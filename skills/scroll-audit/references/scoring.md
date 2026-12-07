@@ -127,7 +127,9 @@ score = max(0, baseScore - deductions)
 
 ## Critical caps
 
-- Scroll-jacking + auto-play: max Pacing score = 29 (F tier)
+- Scroll-jacking + auto-play: max Pacing score = 29 (F tier). Auto-play here means
+  scroll that moves without input, as in the auto-playing scroll rule; media playback
+  alone never triggers this cap.
 - Filter animation during scroll: max Performance score = 29 (F tier)
 - No reduced-motion support + vestibular triggers: max Accessibility score = 29 (F tier)
 
@@ -139,8 +141,9 @@ score = max(0, baseScore - deductions)
   while scroll position holds steady. Test reachability of the pause control for
   the latter. Do not charge the auto-playing scroll rule for playback alone.
 - Apply the non-transform property penalty to scroll animation outside transform
-  and opacity. Count distinct properties. Report lazy image requests under the
-  existing rule, then verify whether they actually displaced or stalled content.
+  and opacity. Count distinct properties. Deduct for images loading during scroll
+  only when a request visibly displaces content or stalls a pin or reveal; an
+  offscreen lazy image that arrives before it enters view costs nothing.
 - For default easing, count distinct authored rules, including implicit easing
   on transitions. State the selectors; reused instances in a grid count once.
   Explain repetition penalties in the context of a collection's navigation.
@@ -151,5 +154,9 @@ score = max(0, baseScore - deductions)
   repair would bring.
 - Keep the input schedule separate from reading rhythm. A scripted ten-second
   journey measures rendering under that input; it supplies no reader dwell time.
+  Without reader dwell evidence, such as a recorded human scroll, mark the rhythm
+  rule not assessed and Pacing provisional.
+- Count same-type adjacent transitions per pair of neighbouring chapter boundaries
+  that share a type: three chapters with two matching crossfades are one pair.
   Report the threshold and denominator for jank, and the source and sampling
   point for compositor counts. Layer-tree totals do not measure depth planes.
