@@ -14,7 +14,8 @@ property has one owner. Use wrappers to separate entrance, parallax and tilt.
 Normalize scroll progress to 0–1 and pointer axes to −1–1. Measure proximity as the
 distance from the pointer to the full target rectangle (zero inside it). Pull is
 strongest at zero distance and eases smoothly to none at the falloff radius; cap the
-decorative offset at a few pixels so the surface never leaves its hit area. The
+decorative offset at a few pixels, and inset or clip the moving surface so it stays
+inside its hit area when shifted. The
 actual link/button hit area stays still while an inner decorative surface moves.
 Only hover-capable fine pointers receive tilt/magnetism; focus never tilts.
 
@@ -22,7 +23,8 @@ Only hover-capable fine pointers receive tilt/magnetism; focus never tilts.
 
 - Line masks reveal rendered lines: mask each line as the browser wraps it, re-split
   from the original text after fonts load or the width changes, and if that happens
-  mid-reveal, settle on the finished state instead of replaying.
+  mid-reveal, settle the new lines on the finished state explicitly (a tween returned
+  from SplitText's `onSplit` resumes where it was instead of finishing).
 - Word cascades pace a short statement without delaying the primary action.
 - Character waves use graphemes, not UTF-16 code units, on short display text.
 - Velocity skew expresses momentum with a small bounded transform.
@@ -32,7 +34,8 @@ Only hover-capable fine pointers receive tilt/magnetism; focus never tilts.
 Keep original semantic text selectable and readable without scripts. Split inside
 the one heading and keep real spaces between word spans, so selection and browser
 find return the sentence; give the heading an `aria-label` with the original text
-and mark the split spans `aria-hidden`, so a screen reader reads it once. Restore
+and mark the split spans `aria-hidden`, so a screen reader reads it once. Check copy
+and browser find across a wrapped line. Restore
 original nodes on teardown. Do not split links, controls or editable text. Use
 GSAP SplitText autoSplit/onSplit when that installed dependency suits the app;
 otherwise use scoped DOM splitting. Do not continuously animate letter spacing.
