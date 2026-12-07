@@ -16,7 +16,9 @@ import { dirname, join, basename } from "node:path";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const TOKENS_DIR = join(ROOT, "tokens");
-const THEMES_DIR = join(ROOT, "themes");
+// --themes <dir> checks another directory (used by check-themes.test.mjs).
+const themesArg = process.argv.indexOf("--themes");
+const THEMES_DIR = themesArg > -1 && process.argv[themesArg + 1] ? process.argv[themesArg + 1] : join(ROOT, "themes");
 
 const load = (p) => JSON.parse(readFileSync(p, "utf8"));
 function merge(a, b) {
@@ -91,18 +93,21 @@ for (const f of themeFiles) {
   }
 
   // contrast — resolve via the merged map (handles aliases) and normalize short hex,
-  // so a theme can't dodge the gate by aliasing or using #abc. fg AND fg-dim are checked.
+  // so a theme can't dodge the gate by aliasing or using #abc. Only opaque #RGB or
+  // #RRGGBB is scored: an alpha channel, a keyword or a non-colour alias fails the theme.
   const hex6 = (v) => {
     if (typeof v !== "string") return null;
     let h = v.trim();
     if (/^#[0-9a-fA-F]{3}$/.test(h)) h = "#" + h.slice(1).split("").map((c) => c + c).join("");
-    return /^#[0-9a-fA-F]{6}/.test(h) ? h.slice(0, 7) : null;
+    return /^#[0-9a-fA-F]{6}$/.test(h) ? h : null;
   };
   const rc = (role) => { const r = resolve(`semantic.color.${role}`); return r.ok ? hex6(r.value) : null; };
   const bg = rc("bg"), surface = rc("surface"), fg = rc("fg"), fgDim = rc("fg-dim"), accent = rc("accent");
+  for (const [role, value] of [["bg", bg], ["surface", surface], ["fg", fg], ["fg-dim", fgDim]]) {
+    if (!value) errs.push(`${role} must resolve to an opaque #RGB or #RRGGBB colour for the contrast check`);
+  }
   let ratio = null;
   if (bg && fg) { ratio = contrast(fg, bg); if (ratio < 4.5) errs.push(`fg/bg contrast ${ratio.toFixed(2)}:1 < 4.5 (WCAG AA)`); }
-  else errs.push("fg/bg not resolvable to a hex value for the contrast check");
   // fg-dim sets labels, captions and secondary copy (semantic.tokens.json): small text, so AA 4.5:1 on both grounds.
   for (const [name, ground] of [["bg", bg], ["surface", surface]]) {
     if (ground && fgDim) { const rd = contrast(fgDim, ground); if (rd < 4.5) errs.push(`fg-dim/${name} contrast ${rd.toFixed(2)}:1 < 4.5 (labels and captions are small text)`); }
