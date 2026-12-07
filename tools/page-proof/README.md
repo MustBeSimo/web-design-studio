@@ -72,6 +72,55 @@ the skills' media-weight check. It records no LCP: page-proof forces software re
 repeatable CI, which delayed the showcase home's LCP from about 0.4 s to 3 s, so measure LCP
 with Lighthouse's mobile preset in a browser with hardware rendering.
 
+## Text contrast on rendered pixels
+
+```bash
+npm run proof:contrast -- http://localhost:3000
+node tools/page-proof/contrast.mjs ./index.html --mobile --json contrast.json
+```
+
+Automated checkers such as axe-core leave text over gradients, images, video and
+overlapping layers undecided: on the Next.js template's Editions home axe decided 1 of
+110 text elements. `contrast.mjs` measures that text instead. It scrolls in steps of
+half a viewport (`--steps N` to override). At each settled step it pauses animations and
+video and takes four viewport captures: the page as shown, then three in which only the
+measured text changes (hidden, black, white) while every other text node stays hidden.
+Pixels where the black and white captures differ by an even step on all three channels
+are letter strokes, and the size of that step gives each pixel's coverage. At those
+pixels the shown capture gives the rendered text colour, after fill colour, filters,
+blend modes and opacity, corrected for antialiasing; the hidden capture gives the
+background beneath it.
+
+An element fails when a fifth or more of its stroke pixels fall below WCAG AA: 4.5:1, or
+3:1 for text rendered at 24px or larger (18.66px bold), with transforms taken into
+account. It is judged at the steps where its element opacity is highest (a finished
+reveal), at the worst of those, so a translucent colour such as an inactive label at
+`white/35` is judged as shown and a background that darkens on scroll is judged at its
+worst. Size composes every transform (and CSS `zoom`) down to the glyph, and each step is
+judged at its own size. Three cases print as REVIEW and do not fail the run: `aria-hidden`
+text, which only a person can confirm is decoration; text only ever seen through a
+translucent layer, measured as shown; and fixed or sticky text that passes at full opacity
+but falls below AA in a dimmer state on two or more steps. It exits 1 when an element fails (0 with
+`--advisory`) and prints each failure with
+its worst-fifth and median contrast and scroll position; `--json` adds every step. Use
+`--dark` and `--reduced-motion` for those profiles.
+
+Left out and counted in the summary: steps where a layer covers the text (a fixed header
+it scrolls under) while it is exposed at other steps, steps where script changed the text's opacity during the captures, and
+generated (`::before`/`::after`), iframe and form-field text, and text inside inner scroll
+panels, which the probe does not scroll. Canvas and SVG text are not
+text nodes and are not seen. Pixels inside two measured elements are dropped as ambiguous.
+Colours painted in `currentColor` are frozen during the captures so they do not change
+with the text. Text whose element opacity peaks between 2% and 10% fails as too faint, since
+no colour pair reaches 3:1 there; below 2% it is treated as never shown.
+
+Known limits: it is advisory evidence, not certification. Steps are half a viewport apart,
+so a state that lasts less than that can be missed (use `--steps`). Captures are at
+device pixel ratio 1. The fifth-of-strokes, covered-layer and faint-text rules are
+heuristics, each covered by the tests in `contrast.test.mjs` and
+`contrast.browser.test.mjs`; read a surprising verdict with `--json`, which lists every
+step.
+
 ## Final evidence matrix
 
 ```bash

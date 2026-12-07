@@ -1,0 +1,114 @@
+// Unit tests for the pixel contrast measurement in contrast.mjs (no browser needed).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { measureTargets } from './contrast.mjs';
+
+const W = 20, H = 10;
+const GLYPH = [2, 2, 10, 6]; // x0, y0, x1, y1: 8 x 4 = 32 stroke pixels
+// Four captures of one viewport. Outside the glyph every capture shows the background;
+// inside it, black and white show the lettering forced to those colours and shown the
+// text as rendered. bgAt lets a test vary the background per pixel.
+function captures({ bg = [60, 60, 60], bgAt, glyph = { black: [0, 0, 0], white: [255, 255, 255] }, shown = [255, 255, 255], region = GLYPH } = {}) {
+  const make = (pick) => {
+    const a = new Uint8ClampedArray(W * H * 4);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = (y * W + x) * 4;
+      const back = bgAt ? bgAt(x, y) : bg;
+      const inside = x >= region[0] && x < region[2] && y >= region[1] && y < region[3];
+      const c = inside && pick ? (typeof pick === 'function' ? pick(back) : pick) : back;
+      a[i] = c[0]; a[i + 1] = c[1]; a[i + 2] = c[2]; a[i + 3] = 255;
+    }
+    return a;
+  };
+  return { hidden: make(null), black: make(glyph.black), white: make(glyph.white), shown: make(shown) };
+}
+const rects = [{ x: 0, y: 0, w: W, h: H }];
+const measure = (c, targets) => measureTargets(c.hidden, c.black, c.white, c.shown, W, H, targets);
+
+test('white text on a dark background passes; grey text on it fails', () => {
+  const [white] = measure(captures(), [{ key: 'white', rects }]);
+  const [grey] = measure(captures({ shown: [90, 90, 90] }), [{ key: 'grey', rects }]);
+  assert.equal(white.strokes, 32);
+  assert.ok(white.p20 > 10, `white ${white.p20}`);
+  assert.ok(grey.p20 < 2, `grey ${grey.p20}`);
+});
+
+test('the rendered colour comes from the shown capture, so opacity, fill colour and filters count', () => {
+  // White text at opacity .35 over a background of 20 renders as 102.
+  const c = captures({ bg: [20, 20, 20], glyph: { black: [13, 13, 13], white: [102, 102, 102] }, shown: [102, 102, 102] });
+  const [faded] = measure(c, [{ key: 'faded', rects }]);
+  assert.equal(faded.strokes, 32);
+  assert.ok(faded.p20 > 3 && faded.p20 < 4.5, `faded ${faded.p20}`);
+});
+
+test('a line partly over a matching background fails on its worst fifth', () => {
+  // Black text: the first 60% of the glyph columns sit on white, the rest on black.
+  const bgAt = (x) => (x < 7 ? [255, 255, 255] : [0, 0, 0]);
+  const [r] = measure(captures({ bgAt, shown: [0, 0, 0] }), [{ key: 'partial', rects }]);
+  assert.equal(r.strokes, 32);
+  assert.ok(r.median > 10, `median ${r.median}`);
+  assert.equal(r.p20, 1);
+});
+
+test('a background that changed between captures is not taken for letter strokes', () => {
+  // Every channel brightens (so only the even-step rule can reject it), but unevenly.
+  const c = captures({ glyph: { black: [40, 40, 40], white: [220, 140, 220] } });
+  const [r] = measure(c, [{ key: 'v', rects }]);
+  assert.equal(r.strokes, 0);
+  assert.equal(r.p20, null);
+});
+
+test('overlapping rects of one element count each pixel once', () => {
+  const [r] = measure(captures(), [{ key: 'o', rects: [...rects, ...rects] }]);
+  assert.equal(r.strokes, 32);
+});
+
+test('pixels inside two measured elements are left out as ambiguous', () => {
+  const left = [{ x: 0, y: 0, w: 6, h: H }], right = [{ x: 4, y: 0, w: W - 4, h: H }];
+  const [a, b] = measure(captures(), [{ key: 'a', rects: left }, { key: 'b', rects: right }]);
+  // The glyph block spans x 2-9: a alone owns x 2-3, b alone owns x 6-9; x 4-5 is shared.
+  assert.equal(a.strokes, 8);
+  assert.equal(b.strokes, 16);
+});
+
+test('text the same colour as the photo beneath it is still located and fails', () => {
+  const [r] = measure(captures({ bg: [128, 128, 128], shown: [128, 128, 128] }), [{ key: 'same', rects }]);
+  assert.equal(r.strokes, 32);
+  assert.equal(r.p20, 1);
+});
+
+test('a translucent layer over the text lowers the stroke peak', () => {
+  // Under a header at 80% opacity, black-to-white text moves only 20% of 255 (51).
+  const [under] = measure(captures({ bg: [30, 30, 30], glyph: { black: [24, 24, 24], white: [75, 75, 75] } }), [{ key: 'u', rects }]);
+  const [open] = measure(captures(), [{ key: 'o', rects }]);
+  assert.equal(under.peak, 51);
+  assert.equal(open.peak, 255);
+});
+
+test('antialiased edge pixels are corrected to the text colour at full coverage', () => {
+  // A solid glyph (x 2-9) plus an edge column (x 10) the glyph covers by 80%: there every
+  // capture blends 80% lettering with 20% background. Corrected, the edge scores like the
+  // interior, so even the lowest tenth equals the solid glyph's contrast.
+  const bg = [200, 200, 200], text = [80, 80, 80];
+  const c = captures({ bg, shown: text });
+  for (let y = GLYPH[1]; y < GLYPH[3]; y++) {
+    const i = (y * W + 10) * 4;
+    for (let k = 0; k < 3; k++) {
+      c.black[i + k] = Math.round(0.2 * bg[k]);
+      c.white[i + k] = Math.round(0.8 * 255 + 0.2 * bg[k]);
+      c.shown[i + k] = Math.round(0.8 * text[k] + 0.2 * bg[k]);
+    }
+  }
+  const [edge] = measure(c, [{ key: 'edge', rects }]);
+  const [solid] = measure(captures({ bg, shown: text }), [{ key: 'solid', rects }]);
+  assert.equal(edge.strokes, 36);
+  assert.ok(Math.abs(edge.p10 - solid.p10) < 0.05, `edge-corrected ${edge.p10} vs solid ${solid.p10}`);
+});
+
+test('exactly one stroke pixel in five below the threshold counts as a fifth', () => {
+  // A five-pixel glyph (x 2-6, y 2): black text, with the first pixel over black.
+  const bgAt = (x) => (x === 2 ? [0, 0, 0] : [255, 255, 255]);
+  const [r] = measure(captures({ bgAt, shown: [0, 0, 0], region: [2, 2, 7, 3] }), [{ key: 'five', rects }]);
+  assert.equal(r.strokes, 5);
+  assert.equal(r.p20, 1);
+});
