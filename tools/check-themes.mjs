@@ -100,7 +100,7 @@ for (const f of themeFiles) {
     if (typeof v !== "string") return null;
     let h = v;
     if (/^#[0-9a-fA-F]{3}$/.test(h)) h = "#" + h.slice(1).split("").map((c) => c + c).join("");
-    return /^#[0-9a-fA-F]{6}$/.test(h) ? h : null;
+    return /^#[0-9a-fA-F]{6}$/.test(h) ? h.toLowerCase() : null;
   };
   const rc = (role) => { const r = resolve(`semantic.color.${role}`); return r.ok ? hex6(r.value) : null; };
   const bg = rc("bg"), surface = rc("surface"), fg = rc("fg"), fgDim = rc("fg-dim"), accent = rc("accent");

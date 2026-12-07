@@ -39,6 +39,12 @@ test("fg-dim below 4.5:1 on surface fails", () => {
   assert.match(r.out, /fg-dim\/surface contrast/);
 });
 
+test("an accent equal to bg in a different letter case fails", () => {
+  const r = run((c) => { c.accent.$value = c.bg.$value.toLowerCase(); });
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, /accent equals bg/);
+});
+
 for (const [label, mutate, role] of [
   ["an 8-digit hex with alpha in fg-dim", (c) => { c["fg-dim"].$value = "#776C6100"; }, "fg-dim"],
   ["a 4-digit short hex with alpha in fg-dim", (c) => { c["fg-dim"].$value = "#7760"; }, "fg-dim"],
