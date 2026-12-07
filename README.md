@@ -29,7 +29,8 @@ npx skills add MustBeSimo/web-design-studio
 Pick one skill or all three. The command works with Claude Code, Cursor, Codex, Hermes, Kimi Code, Gemini CLI, OpenClaw and the other agents the [skills CLI](https://github.com/vercel-labs/skills#supported-agents) supports (it needs Node 22.20 or newer; the npm installer below runs on Node 18). Each skill is a text-only folder, about 130 KB for all three, with no account, key or paid service required.
 
 To update, run `npx skills update`. Skills installed this way track this repository's
-main branch; the npm installer and ClawHub install the latest tagged release.
+main branch; the npm installer and ClawHub install the latest version published to
+each registry.
 
 Then ask:
 
