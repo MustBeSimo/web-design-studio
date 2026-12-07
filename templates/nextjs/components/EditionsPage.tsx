@@ -28,8 +28,8 @@ const NO_SCRIPT_CSS =
 
 export function EditionsPage() {
   const [activeId, setActiveId] = React.useState(editionChapters[0]?.id ?? null);
-  // The rail marks a chapter current only once the observer runs: without JavaScript a
-  // reader can follow any chapter link, so no chapter should claim to be current.
+  // The rail marks a chapter current only once the observer reports a visible chapter:
+  // without JavaScript, or on a deep link before the first report, none should claim it.
   const [observing, setObserving] = React.useState(false);
 
   React.useEffect(() => {
@@ -42,13 +42,15 @@ export function EditionsPage() {
         const visible = entries
           .filter((entry) => entry.isIntersecting)
           .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-        if (visible?.target.id) setActiveId(visible.target.id);
+        if (visible?.target.id) {
+          setActiveId(visible.target.id);
+          setObserving(true);
+        }
       },
       { threshold: [0.25, 0.5, 0.75], rootMargin: '-10% 0px -10% 0px' },
     );
 
     nodes.forEach((node) => observer.observe(node));
-    setObserving(true);
     return () => observer.disconnect();
   }, []);
 
