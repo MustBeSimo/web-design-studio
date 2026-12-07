@@ -47,18 +47,18 @@ Check text contrast where each line is read, after its reveal settles: at least
 4.5:1 for body, caption, label and footer text, and 3:1 for text 24px or larger
 (18.66px bold). Text over imagery, gradients or video is usually left undecided by
 automated checkers; measure it under its letter strokes rather than counting it as a
-pass: capture one settled position and paused video frame with only the lettering
-hidden and again with it set to a colour far from the background, such as pure
-magenta; the pixels that differ are the strokes, and the hidden capture gives the
-background beneath them to compare with the text colour at its effective opacity.
-When a scroll-driven background changes, check each line at its lowest contrast
-across the stretch where it is read. Each fade or blend must finish by its text's
-reading position at every tested viewport; near the end of the page, that is the
-highest point the text can scroll to, which can sit below the middle of the
-viewport. When the accent fails for small text, set labels in a shade of the same
-hue that meets the threshold against the actual background, and keep the accent for
-rules and marks. A contrast scan run mid-scroll flags text that is still fading in;
-re-measure those at the reading position before reporting or fixing them.
+pass: capture one settled position and paused video frame three times, with only the
+lettering hidden, black and white; the pixels where the black and white captures
+differ are the strokes, and the hidden capture gives the background beneath them to
+compare with the text colour at its effective opacity. When a scroll-driven
+background changes, check each line at its lowest contrast across the stretch where
+it is read. Each fade or blend must finish by its text's reading position at every
+tested viewport; near the end of the page, that is the highest point the text can
+scroll to, which can sit below the middle of the viewport. When the accent fails for
+small text, set labels in a shade of the same hue that meets the threshold against
+the actual background, and keep the accent for rules and marks. A contrast scan run
+mid-scroll flags text that is still fading in; re-measure those at the reading
+position before reporting or fixing them.
 
 Those four captures miss what happens between chapters. Sample the whole scroll
 at even steps (every 5% suits most pages), letting each stop settle, and confirm

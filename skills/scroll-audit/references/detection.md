@@ -88,11 +88,11 @@ scan is not a finding; text that fails once settled is. Use WCAG AA: 4.5:1 for b
 caption, label and footer text, and 3:1 for text 24px or larger (18.66px bold).
 
 For text over imagery, take three screenshots at the same settled position, with any
-video paused on one frame: one as shown, one with only the lettering hidden (for
-example `color: transparent`), and one with only the lettering set to a colour far
-from the background, such as pure magenta. Layout, scrims and background stay
-identical across them. The pixels where the third differs from the second are the
-letter strokes, even when the text colour matches the photo. Compare the text's
+video paused on one frame: one with only the lettering hidden (for example `color:
+transparent`), one with only the lettering black and one with only the lettering
+white. Layout, scrims and background stay identical across them. The pixels where
+the black and white captures differ are the letter strokes, whatever the photo
+beneath them; the hidden capture gives the background there. Compare the text's
 computed colour, at its effective opacity, with the background beneath those
 strokes, not with the gaps between words. Deduct only for confirmed failures; when
 material text stays unmeasured, mark Accessibility provisional.
