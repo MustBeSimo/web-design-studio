@@ -5,6 +5,7 @@ import { ScrollBackgroundMorph } from 'choreo-3d';
 import { editionChapters, editionThemes } from '@/lib/editions-manifest';
 import { ChapterScene } from '@/components/ChapterScene';
 import { useHashLanding } from '@/lib/use-hash-landing';
+import { useScrollRestore } from '@/lib/use-scroll-restore';
 
 /**
  * Editions release page orchestrator.
@@ -58,6 +59,7 @@ export function EditionsPage() {
   }, []);
 
   useHashLanding(CHAPTER_IDS);
+  useScrollRestore();
 
   return (
     <main
