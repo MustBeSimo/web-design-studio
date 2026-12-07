@@ -14,6 +14,8 @@ section{height:900px;display:flex;align-items:center;justify-content:center;gap:
 .dark{background:#141414}
 .gen::before{content:'Generated words';color:#ccc}
 @keyframes fadecolour{to{color:#eee}}
+.pseudo{position:relative;isolation:isolate;color:#444;padding:8px;display:inline-block}
+.pseudo::before{content:'';position:absolute;inset:0;z-index:-1;color:#000;background:currentColor}
 </style></head><body>
 <header style="position:fixed;top:0;left:0;right:0;height:120px;background:rgba(20,20,20,.9);z-index:2"></header>
 <div id="under" style="position:fixed;top:60px;left:400px;color:#999;z-index:1">Text that only ever sits under the header.</div>
@@ -40,7 +42,19 @@ section{height:900px;display:flex;align-items:center;justify-content:center;gap:
 <p id="paused" style="color:#000;animation:fadecolour 1s linear infinite paused">Black label whose colour animation the page keeps paused.</p>
 <div style="position:relative"><p id="behind" style="opacity:.06">Faint text fully behind a panel.</p>
 <div style="position:absolute;inset:0;background:#fff"></div></div></section>
+<section><p id="pseudo" class="pseudo">Dark grey on a black pseudo backdrop.</p>
+<p id="flicker" style="color:#111;border-bottom:1px solid currentColor">A label a script dims while the probe captures.</p></section>
 <div id="fixedfoot" style="position:fixed;bottom:0;right:0;color:#bbb;background:#fff;z-index:3;padding:0 6px">Fixed footer note</div>
+<div id="shrinker" style="position:fixed;top:140px;left:20px;color:#949494;font-size:32px;z-index:3;background:#fff">Shrinking label</div>
+<script>
+addEventListener('scroll', () => { shrinker.style.fontSize = scrollY > 200 ? '16px' : '32px'; });
+// Deterministic stand-in for script-driven opacity: dim once when the capture styles appear.
+new MutationObserver(() => {
+  const r = flicker.getBoundingClientRect();
+  // Only once the label sits well inside the viewport, where the probe measures it.
+  if (document.getElementById('__contrast_state') && r.top > innerHeight * 0.2 && r.bottom < innerHeight * 0.8) flicker.style.opacity = '0.2';
+}).observe(document.head, { childList: true });
+</script>
 </body></html>`;
 
 test('contrast probe flags faint and faded text and passes readable text', async () => {
@@ -85,6 +99,11 @@ test('contrast probe flags faint and faded text and passes readable text', async
     // panel is covered, not failed.
     assert.ok(by['#paused']?.pass, `paused: ${JSON.stringify(by['#paused'])}`);
     assert.equal(by['#behind'], undefined, `behind: ${JSON.stringify(by['#behind'])}`);
+    // Round five: per-step size, pseudo-element paint, and opacity changed during capture.
+    assert.equal(by['#shrinker']?.pass, false, `shrinker: ${JSON.stringify(by['#shrinker'])}`);
+    assert.equal(by['#pseudo']?.pass, false, `pseudo: ${JSON.stringify(by['#pseudo'])}`);
+    assert.ok(by['#pseudo'].p20 < 3, `pseudo ${by['#pseudo'].p20}`);
+    assert.ok(report.unstable >= 1, `unstable ${report.unstable}`);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

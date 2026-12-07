@@ -232,20 +232,38 @@ export async function probeContrast(target, { mobile = false, dark = false, redu
         await page.evaluate(() => {
           const props = ['background-color', 'border-top-color', 'border-right-color', 'border-bottom-color',
             'border-left-color', 'outline-color', 'column-rule-color', 'fill', 'stroke'];
-          window.__contrastFrozen = [];
-          for (const el of document.querySelectorAll('*')) {
-            const cs = getComputedStyle(el);
+          const paintedInColour = (cs) => {
             const frozen = [];
             for (const p of props) if (cs.getPropertyValue(p) === cs.color) frozen.push([p, cs.getPropertyValue(p)]);
             for (const p of ['box-shadow', 'background-image', 'text-shadow']) {
               const v = cs.getPropertyValue(p);
               if (v && v !== 'none' && (v.includes(cs.color) || /currentcolor/i.test(v))) frozen.push([p, v]);
             }
-            if (!frozen.length) continue;
-            window.__contrastFrozen.push([el, el.getAttribute('style')]);
-            for (const [p, v] of frozen) el.style.setProperty(p, v, 'important');
+            return frozen;
+          };
+          // Restore only what the probe set, so a script's own inline changes survive.
+          window.__contrastFrozen = [];
+          const pseudoRules = [];
+          let n = 0;
+          for (const el of document.querySelectorAll('*')) {
+            for (const [p, v] of paintedInColour(getComputedStyle(el))) {
+              window.__contrastFrozen.push([el, p, el.style.getPropertyValue(p), el.style.getPropertyPriority(p)]);
+              el.style.setProperty(p, v, 'important');
+            }
+            // Pseudo-elements take no inline style: freeze them with a rule keyed to the element.
+            for (const pseudo of ['::before', '::after']) {
+              const pcs = getComputedStyle(el, pseudo);
+              if (pcs.content === 'none' || pcs.content === 'normal') continue;
+              const frozen = paintedInColour(pcs);
+              if (!frozen.length) continue;
+              if (!el.hasAttribute('data-contrast-pseudo')) el.setAttribute('data-contrast-pseudo', String(++n));
+              pseudoRules.push(`[data-contrast-pseudo="${el.getAttribute('data-contrast-pseudo')}"]${pseudo}{` +
+                frozen.map(([p, v]) => `${p}:${v}!important`).join(';') + '}');
+            }
           }
-          const s = document.createElement('style'); s.id = '__contrast_state'; document.head.append(s);
+          const freeze = document.createElement('style'); freeze.id = '__contrast_freeze'; freeze.textContent = pseudoRules.join('\n');
+          const s = document.createElement('style'); s.id = '__contrast_state';
+          document.head.append(freeze, s);
         });
         for (const [name, color] of [['hidden', 'transparent'], ['black', '#000'], ['white', '#fff']]) {
           await page.evaluate((css) => { document.getElementById('__contrast_state').textContent = css; }, STATE_CSS(color));
@@ -258,8 +276,10 @@ export async function probeContrast(target, { mobile = false, dark = false, redu
       const opacityAfter = await page.evaluate(() => {
         const out = {};
         document.getElementById('__contrast_state')?.remove();
-        for (const [el, style] of window.__contrastFrozen || []) {
-          if (style === null) el.removeAttribute('style'); else el.setAttribute('style', style);
+        document.getElementById('__contrast_freeze')?.remove();
+        for (const el of document.querySelectorAll('[data-contrast-pseudo]')) el.removeAttribute('data-contrast-pseudo');
+        for (const [el, p, value, priority] of window.__contrastFrozen || []) {
+          if (value) el.style.setProperty(p, value, priority); else el.style.removeProperty(p);
         }
         window.__contrastFrozen = [];
         for (const el of document.querySelectorAll('[data-contrast-target]')) {
@@ -297,7 +317,9 @@ export async function probeContrast(target, { mobile = false, dark = false, redu
         const covered = !t.blended && m.peak < 0.6 * 255 * t.opacity;
         const usable = !covered && !moved;
         const list = seen.get(m.key) || { key: m.key, label: t.label, text: t.text, size: t.size, weight: t.weight, runs: [] };
-        list.runs.push({ opacity: t.opacity, covered, moved, peak: m.peak, exposure: m.exposure, strokes: m.strokes,
+        // Size and weight per step: a header can shrink on scroll and change its threshold.
+        const need = t.size >= 24 || (t.size >= 18.66 && t.weight >= 700) ? 3 : 4.5;
+        list.runs.push({ opacity: t.opacity, size: t.size, need, covered, moved, peak: m.peak, exposure: m.exposure, strokes: m.strokes,
           median: usable ? m.median : null, p20: usable ? m.p20 : null, p10: usable ? m.p10 : null, at: count ? k / count : 0 });
         seen.set(m.key, list);
       }
@@ -305,8 +327,8 @@ export async function probeContrast(target, { mobile = false, dark = false, redu
     const results = [];
     let unmeasured = 0, covered = 0;
     for (const e of seen.values()) {
-      const need = e.size >= 24 || (e.size >= 18.66 && e.weight >= 700) ? 3 : 4.5;
       const brightest = Math.max(...e.runs.map((r) => r.opacity));
+      const brightRun = e.runs.find((r) => r.opacity === brightest);
       if (brightest < 0.02) continue; // never visible: at most the first frame of a fade
       // Below 10% element opacity no colour pair reaches 3:1, and the black-to-white step
       // is too small to find strokes or tell a covering layer: fail it as too faint.
@@ -315,7 +337,7 @@ export async function probeContrast(target, { mobile = false, dark = false, redu
       const exposed = e.runs.some((r) => r.exposure >= Math.max(2, 0.5 * 255 * r.opacity));
       if (brightest < 0.1 && !exposed) { covered++; continue; }
       if (brightest < 0.1) {
-        results.push({ key: e.key, label: e.label, text: e.text, size: e.size, need, opacity: +brightest.toFixed(2),
+        results.push({ key: e.key, label: e.label, text: e.text, size: brightRun.size, need: brightRun.need, opacity: +brightest.toFixed(2),
           p20: null, median: null, p10: null, at: null, pass: false, note: 'too faint to read: element opacity never reaches 10%' });
         continue;
       }
@@ -325,11 +347,12 @@ export async function probeContrast(target, { mobile = false, dark = false, redu
       const peak = Math.max(...open.map((r) => r.opacity));
       const settled = open.filter((r) => r.opacity >= peak - 0.02 && r.p20 !== null);
       if (!settled.length) { unmeasured++; continue; }
-      const worst = settled.reduce((a, b) => (b.p20 < a.p20 ? b : a));
-      results.push({ key: e.key, label: e.label, text: e.text, size: e.size, need, opacity: +worst.opacity.toFixed(2),
+      // The worst step relative to its own threshold.
+      const worst = settled.reduce((a, b) => (b.p20 / b.need < a.p20 / a.need ? b : a));
+      results.push({ key: e.key, label: e.label, text: e.text, size: worst.size, need: worst.need, opacity: +worst.opacity.toFixed(2),
         p20: +worst.p20.toFixed(2), median: +worst.median.toFixed(2), p10: +worst.p10.toFixed(2),
-        at: +worst.at.toFixed(2), pass: worst.p20 >= need,
-        runs: e.runs.map((r) => ({ at: +r.at.toFixed(2), opacity: +r.opacity.toFixed(2), covered: r.covered, moved: r.moved,
+        at: +worst.at.toFixed(2), pass: worst.p20 >= worst.need,
+        runs: e.runs.map((r) => ({ at: +r.at.toFixed(2), opacity: +r.opacity.toFixed(2), size: r.size, need: r.need, covered: r.covered, moved: r.moved,
           peak: r.peak, strokes: r.strokes, p20: r.p20 === null ? null : +r.p20.toFixed(2) })) });
     }
     return { results, skipped, unmeasured, covered, unstable, steps: count + 1 };
