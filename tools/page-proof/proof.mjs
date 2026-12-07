@@ -301,6 +301,28 @@ const pushMotion = (fraction, message) => {
 // Playwright's screenshot waits for every web font. A font request that never settles
 // (a stalled font CDN) would otherwise fail the whole run after 30 s, so bound the
 // wait, capture through CDP without it, and report the font as an advisory.
+// First-load evidence for the skills' media-weight checks: encoded bytes per request
+// from CDP, summed after the initial settle and before any scrolling. LCP is left to
+// Lighthouse: this browser forces software rendering for repeatable CI, which delayed the
+// showcase home's LCP from about 0.4 s to 3 s, so its paint timings would overstate LCP.
+const transfer = new Map();
+const network = await page.context().newCDPSession(page);
+await network.send('Network.enable');
+network.on('Network.responseReceived', (e) => { transfer.set(e.requestId, { url: e.response.url, bytes: 0 }); });
+network.on('Network.loadingFinished', (e) => {
+  const entry = transfer.get(e.requestId) ?? { url: '', bytes: 0 };
+  entry.bytes = e.encodedDataLength;
+  transfer.set(e.requestId, entry);
+});
+function firstLoadRecord() {
+  const entries = [...transfer.values()].filter((entry) => entry.bytes > 0);
+  return {
+    bytes: entries.reduce((sum, entry) => sum + entry.bytes, 0),
+    requests: entries.length,
+    largest: [...entries].sort((a, b) => b.bytes - a.bytes).slice(0, 5).map(({ url, bytes }) => ({ url, bytes })),
+  };
+}
+
 const FONT_WAIT_MS = 10000;
 const SHOT_TIMEOUT_MS = 90000;
 let cdp;
@@ -322,6 +344,7 @@ async function capture(file, f) {
 const shots = [];
 let fps = null;
 let sweepSamples;
+let firstLoad = null;
 try {
   await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 });
   if (args.includes('--require-webgl-frame')) {
@@ -336,6 +359,7 @@ try {
     console.log('Rendered WebGL frame confirmed');
   }
   await page.waitForTimeout(Math.max(WAIT, 1200));
+  firstLoad = firstLoadRecord();
 
   if (args.includes('--sweep')) {
     sweepSamples = await sweep(page, OUT);
@@ -423,11 +447,17 @@ if (faviconFailure) {
 const hard = errors.filter((e) => !['media','disabled-script','reduced-motion','story-copy','sweep-incomplete','fonts','favicon'].includes(e.kind));
 const verdict = hard.length === 0 ? 'CLEAN' : 'ERRORS';
 const report = { url, viewport: `${VW}x${VH}`, reducedMotion: REDUCED, mobile: MOBILE,
-  javaScript: !NO_JS, verdict, errors, shots, ...(sweepSamples ? {sweep:sweepSamples} : {}), ...(fps ? { fps } : {}) };
+  javaScript: !NO_JS, verdict, errors, shots, ...(firstLoad ? { firstLoad } : {}),
+  ...(sweepSamples ? {sweep:sweepSamples} : {}), ...(fps ? { fps } : {}) };
 fs.writeFileSync(path.join(OUT, 'proof.json'), JSON.stringify(report, null, 2));
 
 console.log(`\npage-proof: ${verdict} — ${hard.length} runtime error(s), ${errors.length - hard.length} advisories, ${shots.length} shot(s)`);
 for (const e of hard.slice(0, 10)) console.log(`  [${e.kind}] ${e.text}`);
+if (firstLoad) {
+  const top = firstLoad.largest[0];
+  console.log(`  first load: ${(firstLoad.bytes / 1e6).toFixed(2)} MB in ${firstLoad.requests} requests` +
+    (top ? `; largest ${(top.bytes / 1e6).toFixed(2)} MB ${top.url.split('/').pop().slice(0, 60)}` : ''));
+}
 for (const finding of errors.filter(e => ['story-copy', 'sweep-incomplete', 'fonts', 'favicon'].includes(e.kind))) console.log(`  [${finding.kind}] ${finding.text}`);
 console.log(`report → ${path.join(OUT, 'proof.json')}`);
 await browser.close();

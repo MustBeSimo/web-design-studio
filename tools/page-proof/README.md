@@ -56,6 +56,12 @@ gaps for intentional image beats or ghosted copy. Canvas text, image lettering,
 occlusion and text contrast require visual review. A page without document
 scroll travel is sampled once.
 
+Every run records `firstLoad` in `proof.json`: the bytes transferred before any scrolling,
+the request count and the five largest requests, also printed after the verdict. Use it for
+the skills' media-weight check. It records no LCP: page-proof forces software rendering for
+repeatable CI, which delayed the showcase home's LCP from about 0.4 s to 3 s, so measure LCP
+with Lighthouse's mobile preset in a browser with hardware rendering.
+
 ## Final evidence matrix
 
 ```bash

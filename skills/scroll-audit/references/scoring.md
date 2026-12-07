@@ -65,7 +65,9 @@ score = max(0, baseScore - deductions)
 The LCP thresholds are the Core Web Vitals bands (good up to 2.5 s, poor above 4 s).
 Measure LCP on a cold navigation, before scrolling, with the cache disabled, in a
 390×844 touch profile throttled like Lighthouse's mobile defaults (4× CPU slowdown,
-Slow 4G), and record the settings used. A lab run on one device is not field data;
+Slow 4G), and record the settings used. Use hardware rendering: a headless browser on
+software rendering delayed one video-led page's LCP from about 0.4 s to 3 s, so treat
+LCP from software rendering as not assessed. A lab run on one device is not field data;
 say so beside the score. Without an LCP entry from that profile, mark LCP not
 assessed and the Performance score provisional; never infer an LCP deduction from
 transfer size, load time or a desktop measurement.
