@@ -15,6 +15,10 @@ requirement in the handoff.
 The initial document should already contain the complete reading order and primary
 action. Attach motion after dependencies, fonts, media dimensions, and geometry are
 ready. Avoid a global initial state that hides all content before setup succeeds.
+Before enabling a pin, wait for the font faces its chapter uses
+(`document.fonts.load`) with a bounded timeout. If they arrive after the visitor
+has reached the chapter, or never, keep that chapter in normal flow for this visit
+rather than inserting a pin spacer under the reader.
 
 Use a small enhancement boundary for each scene:
 
@@ -45,7 +49,12 @@ the next pin starts. Fade decorative layers instead. A brief image-only beat
 is a choice; a stretch where neither chapter can be read is a dead zone.
 
 Read geometry outside frequent write loops. Refresh after fonts, images, containers,
-or viewport dimensions change. Do not refresh on every scroll event.
+or viewport dimensions change. Do not refresh on every scroll event. Observe the
+chapter's content wrapper, not the pin spacer or pinned element, whose size changes
+the refresh itself causes. Use the host's single refresh owner when it has one, at
+most once per frame. To prove a jump is fixed, check that the chapter headline keeps
+its on-screen position within a few pixels across the change, at the pin's start
+and halfway through, and record the trigger's start and end before and after.
 
 ## Responsive behavior
 
