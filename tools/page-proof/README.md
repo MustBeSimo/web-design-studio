@@ -86,10 +86,13 @@ half a viewport (`--steps N` to override). At each settled step it pauses animat
 video and takes four viewport captures: the page as shown, then three in which only the
 measured text changes (hidden, black, white) while every other text node stays hidden.
 Pixels where the black and white captures differ by an even step on all three channels
-are letter strokes, and the size of that step gives each pixel's coverage. At those
-pixels the shown capture gives the rendered text colour, after fill colour, filters,
-blend modes and opacity, corrected for antialiasing; the hidden capture gives the
-background beneath it.
+are letter strokes (underlines and other decorations stay hidden), and the size of that
+step gives each pixel's coverage. The hidden capture gives the real background beneath
+each stroke. The text colour is the CSS colour at its effective opacity, unless a filter,
+blend mode, separate fill colour or background-clipped fill changes the glyphs, or a layer
+covers them: then it is read from the shown capture, corrected for antialiasing. Browsers
+blend antialiased text non-linearly, so pixel-read colours run a little light on thin
+small text; the CSS colour avoids that where it is safe.
 
 An element fails when a fifth or more of its stroke pixels fall below WCAG AA: 4.5:1, or
 3:1 for text rendered at 24px or larger (18.66px bold), with transforms taken into

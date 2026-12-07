@@ -39,7 +39,9 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 /**
  * Pure: measure targets against four RGBA captures of the same viewport.
  * Serialized into a helper page, so it must not reference anything outside itself.
- * targets: [{ key, rects: [{x, y, w, h}] }]
+ * targets: [{ key, rects: [{x, y, w, h}], css?, opacity? }] — css [r, g, b, alpha] is the
+ * text colour when nothing alters it; without it, or when a layer covers the text, the
+ * colour is recovered from the shown capture.
  * returns: [{ key, strokes, peak, exposure, median, p20, p10 }] (contrasts are null
  * with no strokes); peak is the largest even black-to-white step among stroke pixels,
  * which a translucent layer over the text reduces; exposure is the same with no
@@ -77,15 +79,28 @@ export function measureTargets(hidden, black, white, shown, width, height, targe
       strokes.push([i, lo]);
     }
     const ratios = [];
+    // A layer over the text (a translucent veil, say) shrinks the black-to-white step and
+    // tints the letters too: then only the shown pixels tell what readers see.
+    const useCss = t.css && peak >= 0.6 * 255 * (t.opacity ?? 1);
     for (const [i, lo] of strokes) {
       // Coverage: how much of this pixel the glyph fills, from its black-to-white step.
       // An antialiased pixel shows text and background blended, so recover the text
       // colour at full coverage, keeping pixels the glyph mostly fills.
       const c = lo / peak;
       if (c < 0.75) continue;
-      const tr = clamp((shown[i] - (1 - c) * hidden[i]) / c);
-      const tg = clamp((shown[i + 1] - (1 - c) * hidden[i + 1]) / c);
-      const tb = clamp((shown[i + 2] - (1 - c) * hidden[i + 2]) / c);
+      let tr, tg, tb;
+      if (useCss) {
+        // Nothing alters the text colour, so use its CSS value over the real background:
+        // browsers blend antialiased text non-linearly, which makes recovered pixels read light.
+        const a = t.css[3];
+        tr = t.css[0] * a + hidden[i] * (1 - a);
+        tg = t.css[1] * a + hidden[i + 1] * (1 - a);
+        tb = t.css[2] * a + hidden[i + 2] * (1 - a);
+      } else {
+        tr = clamp((shown[i] - (1 - c) * hidden[i]) / c);
+        tg = clamp((shown[i + 1] - (1 - c) * hidden[i + 1]) / c);
+        tb = clamp((shown[i + 2] - (1 - c) * hidden[i + 2]) / c);
+      }
       const l1 = lum(tr, tg, tb), l2 = lum(hidden[i], hidden[i + 1], hidden[i + 2]);
       ratios.push((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05));
     }
@@ -162,7 +177,14 @@ export function collectTargets() {
       // aria-hidden lettering may be decoration (exempt) or visible copy hidden by mistake;
       // it is measured and its failures are reported for review, not as failures.
       const ariaHidden = !!el.closest('[aria-hidden="true"]');
-      entry = { key, label: pathOf(el), text: '', rects: [], opacity, blended, fixed, ariaHidden,
+      // The CSS colour stands for the rendered one unless a filter, blend mode, separate fill
+      // colour or background-clipped fill changes the glyphs; then the shown pixels decide.
+      const rgba = (v) => { const m = /rgba?\(([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+([\d.]+))?/.exec(v); return m ? [+m[1], +m[2], +m[3], m[4] === undefined ? 1 : +m[4]] : null; };
+      const colour = rgba(cs.color);
+      const simple = colour && !blended && cs.webkitTextFillColor === cs.color && cs.backgroundClip !== 'text' &&
+        cs.webkitBackgroundClip !== 'text' && cs.getPropertyValue('-webkit-text-stroke-width') === '0px';
+      const css = simple ? [colour[0], colour[1], colour[2], colour[3] * opacity] : null;
+      entry = { key, label: pathOf(el), text: '', rects: [], opacity, blended, fixed, ariaHidden, css,
         size: +(parseFloat(cs.fontSize) * (Number.isFinite(scale) && scale > 0 ? scale : 1)).toFixed(2),
         weight: parseInt(cs.fontWeight, 10) || 400 };
       out.set(key, entry);
@@ -205,7 +227,9 @@ export function collectTargets() {
 const STATE_CSS = (color) => '*:not(svg):not(svg *){color:transparent!important;-webkit-text-fill-color:transparent!important;' +
   'text-shadow:none!important;-webkit-text-stroke:0!important;caret-color:transparent!important;' +
   'text-decoration-color:transparent!important;transition:none!important}' +
-  `[data-contrast-target]{color:${color}!important;-webkit-text-fill-color:${color}!important;text-decoration-color:${color}!important}`;
+  // Underlines and other decorations stay hidden: contrast is judged on the letters, and a
+  // faint decorative underline would otherwise count as stroke pixels.
+  `[data-contrast-target]{color:${color}!important;-webkit-text-fill-color:${color}!important;text-decoration-color:transparent!important}`;
 
 function findBrowser(explicit) {
   const candidates = [explicit, process.env.CHROME_PATH,
@@ -331,7 +355,7 @@ export async function probeContrast(target, { mobile = false, dark = false, redu
         const [hidden, black, white, shown] = await Promise.all([shots.hidden, shots.black, shots.white, shots.shown].map(decode));
         const measure = new Function('return (' + src + ')')();
         return measure(hidden.data, black.data, white.data, shown.data, hidden.w, hidden.h, targets);
-      }, { shots, targets: found.targets.map(({ key, rects }) => ({ key, rects })), src: measureTargets.toString() });
+      }, { shots, targets: found.targets.map(({ key, rects, css, opacity }) => ({ key, rects, css, opacity })), src: measureTargets.toString() });
       const byKey = new Map(found.targets.map((t) => [t.key, t]));
       for (const m of measured) {
         const t = byKey.get(m.key);
