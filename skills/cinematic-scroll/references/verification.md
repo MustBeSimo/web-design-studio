@@ -45,11 +45,13 @@ Report any deliberate exception with its reason.
 
 Check text contrast where each line is read, after its reveal settles: at least
 4.5:1 for body, caption, label and footer text, and 3:1 for text 24px or larger
-(18.66px bold). Measure on every background a scroll-driven colour change reaches.
-A fade or blend must finish at the reading position; the last section cannot scroll
-to the middle of the viewport, so its reveal has to complete where the page ends.
-When the accent is too pale for small text, set labels in a deeper shade of the same
-hue and keep the pale accent for rules and marks. A contrast scan run mid-scroll
+(18.66px bold). When a scroll-driven background changes, check each line at its
+lowest contrast across the stretch where it is read. Each fade or blend must finish
+by its text's reading position at every tested viewport; near the end of the page,
+that is the highest point the text can scroll to, which can sit below the middle of
+the viewport. When the accent fails
+for small text, set labels in a shade of the same hue that meets the threshold
+against the actual background, and keep the accent for rules and marks. A contrast scan run mid-scroll
 flags text that is still fading in; re-measure those at the reading position before
 reporting or fixing them.
 

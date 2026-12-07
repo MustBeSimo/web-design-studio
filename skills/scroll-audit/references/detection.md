@@ -83,9 +83,11 @@ Run an automated contrast check when a browser is available, such as axe-core's
 or as high as the page lets it rise near the end), let its reveal settle and measure
 again: text still fading in at the first scan is not a finding; text that fails once
 settled is. Use WCAG AA: 4.5:1 for body, caption, label and footer text, and 3:1 for
-text 24px or larger (18.66px bold). Check every background a scroll-driven colour
-change reaches. Measure a fade that never completes where its text is read, such as
-a closing section that cannot scroll to its trigger, at the opacity it reaches. Pure
+text 24px or larger (18.66px bold). When a scroll-driven background changes
+continuously, check each line across the stretch where it is readable, including
+lines the first scan passed, and record its lowest settled contrast with the scroll
+position. Measure a fade that never completes where its text is read, such as a
+closing section that cannot scroll to its trigger, at the opacity it reaches. Pure
 decoration and logotypes are exempt. Record each failure with its selector, colours,
 size and ratio.
 
