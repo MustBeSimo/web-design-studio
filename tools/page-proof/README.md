@@ -57,13 +57,15 @@ gaps for intentional image beats or ghosted copy. Canvas text, image lettering,
 occlusion and text contrast require visual review. A page without document
 scroll travel is sampled once.
 
-With `--first-load`, `proof.json` records `firstLoad` once the network has been quiet for
-2 s (at most 15 s), before any scrolling, so media whose source is set after load still
-counts: the HTTP(S) bytes (including redirects, and what has arrived so far for requests
-still in flight), the request and in-flight counts, the wait, and the five largest
-requests. The CLI prints the total and the largest one; the matrix, and so
-`verify-build --runtime`, measures it on the desktop and mobile profiles. A local file
-transfers nothing over the network and records no `firstLoad`. Use it for
+With `--first-load`, `proof.json` records `firstLoad` before any scrolling, once the
+network has been quiet for 2 s: no request started, no byte received and none still
+waiting for its first byte. It records the HTTP(S) bytes observed by that cutoff
+(including redirects, and what has arrived for requests still in flight), the request
+and in-flight counts, the wait, and the five largest requests. At 15 s it stops and sets
+`capped`, since a stream may never go quiet; media first requested after the quiet window
+is still missed. The CLI prints the total and the largest one; the matrix, and so
+`verify-build --runtime`, measures desktop and mobile and says when a profile was cut off.
+Transfer is measured only for pages served over HTTP(S). Use it for
 the skills' media-weight check. It records no LCP: page-proof forces software rendering for
 repeatable CI, which delayed the showcase home's LCP from about 0.4 s to 3 s, so measure LCP
 with Lighthouse's mobile preset in a browser with hardware rendering.

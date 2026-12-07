@@ -300,3 +300,46 @@ test('a local file target records no first-load transfer rather than zero', asyn
   assert.equal(report.verdict, 'CLEAN');
   assert.equal(report.firstLoad, undefined, 'nothing crossed the network, so transfer is not measured');
 });
+
+test('first-load waits for a request that starts late with a slow first byte, and flags a stream it had to cut off', async t => {
+  const out = mkdtempSync(join(tmpdir(), 'cinematic-first-load-late-'));
+  t.after(() => rmSync(out, { recursive: true, force: true }));
+  const hanging = new Set();
+  const timers = new Set();
+  const server = createServer((req, res) => {
+    if (req.url === '/late-slow.bin') {
+      // Requested 1.5 s after load, first byte 2.5 s later: a request waiting for its first byte keeps the wait open.
+      const timer = setTimeout(() => { res.writeHead(200, { 'Content-Type': 'application/octet-stream' }); res.end(Buffer.alloc(50000, 1)); }, 2500);
+      timers.add(timer);
+      return;
+    }
+    if (req.url === '/ticker.bin') {
+      // A stream that never goes quiet: the record must say it was cut off.
+      res.writeHead(200, { 'Content-Type': 'application/octet-stream' });
+      const timer = setInterval(() => res.write(Buffer.alloc(1000, 1)), 200);
+      timers.add(timer);
+      hanging.add(res);
+      return;
+    }
+    if (req.url === '/favicon.ico') { res.writeHead(204); res.end(); return; }
+    res.setHeader('Content-Type', 'text/html');
+    const stream = req.url === '/stream' ? 'fetch("/ticker.bin").then(r => { const read = r.body.getReader(); const pump = () => read.read().then(pump); pump(); });' : '';
+    res.end('<!doctype html><meta name="viewport" content="width=device-width"><title>Late</title><h1>Late media</h1>' +
+      '<script>setTimeout(() => fetch("/late-slow.bin").then(r => r.arrayBuffer()), 1500);' + stream + '</script>');
+  });
+  await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
+  t.after(() => new Promise(resolve => { for (const timer of timers) clearTimeout(timer); for (const res of hanging) res.destroy(); server.close(resolve); }));
+  const base = 'http://127.0.0.1:' + server.address().port;
+  const read = async (route, name) => {
+    const dir = join(out, name);
+    await execute(process.execPath, [tool, base + route, '--out', dir, '--wait', '300', '--shots', '0', '--first-load'],
+      { timeout: 120000 }).catch(() => {});
+    return JSON.parse(readFileSync(join(dir, 'proof.json'), 'utf8')).firstLoad;
+  };
+  const late = await read('/', 'late');
+  assert.ok(late.bytes >= 50000, `a late request with a slow first byte is waited for (got ${late.bytes})`);
+  assert.equal(late.capped, false, 'a page that goes quiet is not reported as cut off');
+  const stream = await read('/stream', 'stream');
+  assert.equal(stream.capped, true, 'a stream that never goes quiet is reported as cut off at the cap');
+  assert.ok(stream.inFlight >= 1);
+});

@@ -84,5 +84,20 @@ test('a local file target says first load was not measured instead of reporting 
     writeFileSync(join(dir, 'proof.json'), JSON.stringify({ verdict: 'CLEAN', shots: ['shot.png'] }));
     return { status: 0, stdout: '' };
   } });
-  assert.equal(firstLoadSummary(report), 'first load: not measured for a local file; serve it over HTTP and rerun');
+  assert.equal(firstLoadSummary(report), 'first load: not measured; transfer is measured only for pages served over HTTP(S)');
+});
+
+test('the summary says when a profile was cut off with downloads still running', t => {
+  const out = mkdtempSync(join(tmpdir(), 'cinematic-first-load-capped-'));
+  t.after(() => rmSync(out, { recursive: true, force: true }));
+  const report = runMatrix('https://example.com/', { out, selectedProfiles: profiles.filter(p => p.name === 'desktop'), execute: (cmd, args) => {
+    const dir = args[args.indexOf('--out') + 1];
+    mkdirSync(dir, { recursive: true });
+    const firstLoad = { bytes: 2500000, requests: 4, inFlight: 1, capped: true, waitedMs: 15000,
+      largest: [{ url: 'https://example.com/live.mp4', bytes: 2400000 }] };
+    writeFileSync(join(dir, 'proof.json'), JSON.stringify({ verdict: 'CLEAN', shots: ['shot.png'], firstLoad }));
+    return { status: 0, stdout: '' };
+  } });
+  assert.equal(firstLoadSummary(report),
+    'first load: desktop 2.50 MB (largest 2.40 MB live.mp4; cut off at 15 s with 1 still downloading)');
 });

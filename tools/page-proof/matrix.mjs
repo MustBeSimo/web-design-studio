@@ -19,11 +19,14 @@ export function firstLoadSummary(report) {
   const parts = report.profiles.filter(p => ['desktop', 'mobile'].includes(p.name) && p.firstLoad).map(p => {
     const top = p.firstLoad.largest?.[0];
     const name = top ? top.url.split('?')[0].split('/').pop() : '';
-    return `${p.name} ${megabytes(p.firstLoad.bytes)}` + (top ? ` (largest ${megabytes(top.bytes)} ${name})` : '');
+    const notes = [top ? `largest ${megabytes(top.bytes)} ${name}` : '',
+      p.firstLoad.capped ? `cut off at ${Math.round(p.firstLoad.waitedMs / 1000)} s with ${p.firstLoad.inFlight} still downloading` : '']
+      .filter(Boolean);
+    return `${p.name} ${megabytes(p.firstLoad.bytes)}` + (notes.length ? ` (${notes.join('; ')})` : '');
   });
   if (parts.length) return 'first load: ' + parts.join(', ');
   return report.target && !/^https?:/i.test(report.target)
-    ? 'first load: not measured for a local file; serve it over HTTP and rerun' : null;
+    ? 'first load: not measured; transfer is measured only for pages served over HTTP(S)' : null;
 }
 
 export function runMatrix(target, { out = '.page-proof/matrix', extra = [], selectedProfiles = profiles, execute = spawnSync } = {}) {
