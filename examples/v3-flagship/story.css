@@ -1,6 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Space+Grotesk:wght@400;500;600&display=swap');
 /* Editorial palette restored from the earlier public homepage. */
-:root{color-scheme:light dark;--bg:#F4EFE6;--fg:#1E2326;--muted:#6F6A63;--surface:#FBF8F1;--accent:#8F6A38;--second:#6A3037;--line:#1e232629;--font-display:'Cormorant Garamond',Georgia,serif;--font-body:'Space Grotesk',Arial,sans-serif}
+:root{color-scheme:light dark;--bg:#F4EFE6;--fg:#1E2326;--muted:#6F6A63;--surface:#FBF8F1;--accent:#8A6636;--second:#6A3037;--line:#1e232629;--font-display:'Cormorant Garamond',Georgia,serif;--font-body:'Space Grotesk',Arial,sans-serif}
 @media(prefers-color-scheme:dark){:root{--bg:#101417;--fg:#E9E1D4;--muted:#A49D92;--surface:#1B2026;--accent:#C08A3E;--second:#B57779;--line:#e9e1d429}}
 *{box-sizing:border-box}html{scroll-padding-top:5rem}body{margin:0;background:var(--bg);color:var(--fg);font:400 1rem/1.5 var(--font-body);-webkit-font-smoothing:antialiased}
 a{color:inherit;text-underline-offset:.25em;text-decoration-thickness:1px}button,input{font:inherit;color:inherit}button{background:transparent}a,button{touch-action:manipulation}:focus-visible{outline:2px solid var(--accent);outline-offset:4px}

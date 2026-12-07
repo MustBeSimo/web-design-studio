@@ -24,6 +24,7 @@
     --fg:        #eef2f8;
     --fg-soft:   rgba(238,242,248,0.62);
     --fg-faint:  rgba(238,242,248,0.34);
+    --fg-quiet:  rgba(238,242,248,0.48);
     --accent:    #5ce0ff;
     --accent-2:  #ff9d5c;
     --chrome:    #cdd6ea;
@@ -153,7 +154,7 @@
   .cmd b { color: var(--accent); }
 
   footer { border-top: 1px solid var(--line); padding: clamp(40px,7vh,90px) 0; background: var(--bg); position: relative; z-index: 2; }
-  footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 20px; font-family: 'Space Mono', monospace; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg-faint); }
+  footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 20px; font-family: 'Space Mono', monospace; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg-quiet); }
 
   @media (max-width: 860px) {
     .stats .grid { grid-template-columns: repeat(2,1fr); }

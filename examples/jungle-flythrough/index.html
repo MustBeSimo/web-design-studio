@@ -22,6 +22,7 @@
     --fg:        #f1f6e9;
     --fg-soft:   rgba(241,246,233,0.74);
     --fg-faint:  rgba(241,246,233,0.40);
+    --fg-quiet:  rgba(241,246,233,0.48);
     --accent:    #f0cf63;   /* sun through canopy */
     --moss:      #8fc25a;
     --glass:     rgba(26,40,20,0.40);
@@ -109,7 +110,7 @@
   .scroll-cue i { width: 1px; height: 32px; background: linear-gradient(var(--accent), transparent); animation: cue 2.2s var(--ease-cue) infinite; transform-origin: top; }
   @keyframes cue { 0%,100% { transform: scaleY(0.3); opacity: 0.4; } 50% { transform: scaleY(1); opacity: 1; } }
 
-  footer { position: relative; z-index: 2; background: var(--bg); border-top: 1px solid var(--line); padding: clamp(40px,7vh,90px) clamp(24px,6vw,80px); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 18px; font-family: 'Space Mono', monospace; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg-faint); }
+  footer { position: relative; z-index: 2; background: var(--bg); border-top: 1px solid var(--line); padding: clamp(40px,7vh,90px) clamp(24px,6vw,80px); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 18px; font-family: 'Space Mono', monospace; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg-quiet); }
   footer a { color: var(--accent); }
 
   @media (prefers-reduced-motion: reduce) {
