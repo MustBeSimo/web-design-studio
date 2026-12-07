@@ -126,6 +126,9 @@ export function useScrollRestore() {
       land();
     } else {
       restoredThisDocument = true;
+      // Seed the current entry, so Back to a place never scrolled (the top, say) still has
+      // a position to return to.
+      write([entryKey(), Math.round(window.scrollY)]);
     }
 
     return () => {
