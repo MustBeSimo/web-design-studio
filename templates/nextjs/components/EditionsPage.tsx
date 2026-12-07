@@ -31,6 +31,9 @@ const CHAPTER_IDS = editionChapters.map((chapter) => chapter.id);
 
 export function EditionsPage() {
   const [activeId, setActiveId] = React.useState(editionChapters[0]?.id ?? null);
+  // The rail marks a chapter current only once the observer reports a visible chapter:
+  // without JavaScript, or on a deep link before the first report, none should claim it.
+  const [observing, setObserving] = React.useState(false);
 
   React.useEffect(() => {
     const nodes = editionChapters
@@ -42,7 +45,10 @@ export function EditionsPage() {
         const visible = entries
           .filter((entry) => entry.isIntersecting)
           .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-        if (visible?.target.id) setActiveId(visible.target.id);
+        if (visible?.target.id) {
+          setActiveId(visible.target.id);
+          setObserving(true);
+        }
       },
       { threshold: [0.25, 0.5, 0.75], rootMargin: '-10% 0px -10% 0px' },
     );
@@ -61,7 +67,7 @@ export function EditionsPage() {
       <noscript dangerouslySetInnerHTML={{ __html: NO_SCRIPT_CSS }} />
       <ScrollBackgroundMorph activeId={activeId} themes={editionThemes} />
       <TopNav />
-      <ChapterIndex activeId={activeId} />
+      <ChapterIndex activeId={observing ? activeId : null} />
 
       {editionChapters.map((chapter, i) => (
         <ChapterScene key={chapter.id} chapter={chapter} eager={i === 0} primary={i === 0} />
@@ -128,8 +134,8 @@ function ChapterIndex({ activeId }: { activeId: string | null }) {
               className="grid min-h-[36px] grid-cols-[2.25rem_1fr] items-baseline gap-2 font-mono text-[11px] uppercase tracking-[0.16em]"
               aria-current={isActive ? 'true' : undefined}
             >
-              <span className={isActive ? 'text-white' : 'text-white/35'}>{chapter.roman}</span>
-              <span className={isActive ? 'text-white' : 'text-white/45'}>{chapter.eyebrow}</span>
+              <span className={isActive ? 'text-white' : 'text-white/60'}>{chapter.roman}</span>
+              <span className={isActive ? 'text-white' : 'text-white/60'}>{chapter.eyebrow}</span>
             </a>
           );
         })}
