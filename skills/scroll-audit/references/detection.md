@@ -3,6 +3,9 @@
 Use browser observation and accessible source together. Record the route, time,
 browser, viewport, device or emulation, motion preference and sampling method.
 Inspect only the authorised page. Follow its settled state, not an assumed delay.
+With autoplaying video or a canvas loop, the page is settled when layout positions
+stop changing and fonts and first-viewport media have loaded; pixels changing inside
+playing media do not count. Do not pause media to reach a settled state.
 
 An HTML fetch can expose implementation clues, but cannot establish runtime timing,
 keyboard behavior or the actual rendered result. Mark those checks unavailable
@@ -16,6 +19,12 @@ movement relative to scrolling. Distinguish persistent navigation from a story p
 Record each chapter's selector, start, end, scroll distance in viewport-height units,
 release behavior and the free-flow interval before the next pin. Count consecutive
 pins and note jumps, overlaps or content that cannot be reached by keyboard.
+
+For a horizontal gallery driven by vertical scrolling, the pin distance is the
+vertical document scroll while the section stays pinned; record the horizontal track
+travel separately. A native horizontal scroller with no vertical pin is not a pin:
+check instead that every card is reachable by keyboard and that a horizontal swipe
+does not block vertical page scrolling.
 
 ## Parallax layers
 
@@ -70,6 +79,10 @@ re-enters a pin, skips content or prevents a requested destination from settling
 Use the source rubric's ten-second scroll observation for runtime sampling when
 available. Record the device, gesture, trace duration, frame sampling method and
 formula used to calculate jank. Do not call position jitter a dropped-frame rate.
+The source rubric sets its 5/10/15% bands without defining jank, so this skill uses
+one convention: the share of observed frame intervals longer than twice the display
+refresh interval (34 ms at 60 Hz) during the ten-second scroll. State it with its
+denominator.
 Use the same method for before/after comparisons and disclose emulation or software
 rendering. Do not extend those results to untested hardware.
 

@@ -11,12 +11,17 @@ Explain the observation and deduction ledger behind each score, writing each
 result as arithmetic another reviewer can recompute. Keep all seventeen taste
 checks from [scoring](scoring.md). Each status is exactly one of PASS (the check
 ran and found no violation), FAIL, not applicable (the page has nothing the rule
-covers) or not assessed (evidence unavailable). For a combined rule, use FAIL if
+covers) or not assessed (evidence unavailable). Not applicable means the page lacks
+the mechanism a rule examines, such as no parallax for a parallax rule; a rule that
+names a behaviour any scrolling page could show, such as auto-playing scroll motion,
+is PASS when you looked and found none. For a combined rule, use FAIL if
 any part fails, otherwise not assessed if any part is unavailable. Never qualify
 a PASS as inferred or tentative. Label effort estimates and projected scores as
 estimates. A projected score is not a measured repair result. If any dimension is
 provisional or not assessed, replace the overall score and grade placeholders
-with "not assessed" and give the reason; otherwise grade the unrounded mean.
+with "not assessed" and give the reason; otherwise grade the unrounded mean. In a
+provisional dimension's row, keep the score and grade measured so far, write
+Provisional in Status and leave Weighted blank.
 
 ```markdown
 # Web Design Studio scroll audit report
@@ -33,10 +38,10 @@ with "not assessed" and give the reason; otherwise grade the unrounded mean.
 ### Dimension scores
 | Dimension   | Score | Grade | Status   | Weight | Weighted |
 |-------------|-------|-------|----------|--------|----------|
-| Pacing      | XX    | A/B/C/D/F | Pass/Warning/Critical | 25% | XX |
-| Performance | XX    | A/B/C/D/F | Pass/Warning/Critical | 25% | XX |
-| Accessibility| XX   | A/B/C/D/F | Pass/Warning/Critical | 25% | XX |
-| Emotional Arc| XX   | A/B/C/D/F | Pass/Warning/Critical | 25% | XX |
+| Pacing      | XX    | A/B/C/D/F | Pass/Warning/Critical/Provisional | 25% | XX |
+| Performance | XX    | A/B/C/D/F | Pass/Warning/Critical/Provisional | 25% | XX |
+| Accessibility| XX   | A/B/C/D/F | Pass/Warning/Critical/Provisional | 25% | XX |
+| Emotional Arc| XX   | A/B/C/D/F | Pass/Warning/Critical/Provisional | 25% | XX |
 
 ### Detection summary
 - Scroll library: [GSAP/Lenis/Locomotive/Custom/none]
@@ -78,14 +83,14 @@ with "not assessed" and give the reason; otherwise grade the unrounded mean.
 | Same palette temperature across chapters | [status] | |
 
 ### Critical issues (fix first)
-1. **[Issue Title]** -- Impact: [Dimension -X points] -- Fix: [Specific, actionable fix with estimated effort]
+1. **[Issue Title]** -- Impact: [Dimension -X points, or unscored with the observed evidence] -- Fix: [Specific, actionable fix with estimated effort]
    - Evidence: [Detection evidence]
    - Reproduce: [Starting state, input and observable failure]
    - Verify the repair: [Same conditions and observable passing behavior]
    - Code hint: [File or pattern to change]
 
 ### Warnings (fix soon)
-1. **[Issue Title]** -- Impact: [Dimension -X points] -- Fix: [Specific fix]
+1. **[Issue Title]** -- Impact: [Dimension -X points, or unscored with the observed evidence] -- Fix: [Specific fix]
    - Evidence: [Detection evidence]
 
 ### Recommendations (nice to have)
