@@ -96,16 +96,18 @@ An element fails when a fifth or more of its stroke pixels fall below WCAG AA: 4
 account. It is judged at the steps where its element opacity is highest (a finished
 reveal), at the worst of those, so a translucent colour such as an inactive label at
 `white/35` is judged as shown and a background that darkens on scroll is judged at its
-worst. Size includes transforms and CSS `zoom`, and each step is judged at its own size.
-`aria-hidden` text is measured too; its failures print as REVIEW and do not fail the run,
-since only a person can confirm it is decoration. It exits 1 when an element fails (0 with
+worst. Size composes every transform (and CSS `zoom`) down to the glyph, and each step is
+judged at its own size. Two cases print as REVIEW and do not fail the run: `aria-hidden`
+text, which only a person can confirm is decoration, and text only ever seen through a
+translucent layer, which is measured as shown. It exits 1 when an element fails (0 with
 `--advisory`) and prints each failure with
 its worst-fifth and median contrast and scroll position; `--json` adds every step. Use
 `--dark` and `--reduced-motion` for those profiles.
 
 Left out and counted in the summary: steps where a layer covers the text (a fixed header
-it scrolls under), steps where script changed the text's opacity during the captures, and
-generated (`::before`/`::after`), iframe and form-field text. Canvas and SVG text are not
+it scrolls under) while it is exposed at other steps, steps where script changed the text's opacity during the captures, and
+generated (`::before`/`::after`), iframe and form-field text, and text inside inner scroll
+panels, which the probe does not scroll. Canvas and SVG text are not
 text nodes and are not seen. Pixels inside two measured elements are dropped as ambiguous.
 Colours painted in `currentColor` are frozen during the captures so they do not change
 with the text. Text whose element opacity peaks between 2% and 10% fails as too faint, since

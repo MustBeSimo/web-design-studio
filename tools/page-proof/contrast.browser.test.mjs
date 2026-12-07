@@ -32,6 +32,7 @@ section{height:900px;display:flex;align-items:center;justify-content:center;gap:
 <p class="gen" id="gen"></p>
 <p id="rotated" style="color:#949494;transform:rotate(8deg)">Small text rotated a little.</p>
 <p id="zoomed" style="color:#949494;font-size:32px;zoom:.5">Large text halved by CSS zoom.</p>
+<div style="transform:scale(.5,2);transform-origin:left top;height:60px"><p id="composed" style="color:#949494;font-size:32px;margin:0;transform:rotate(90deg) translateY(-100%);transform-origin:left top">Turned</p></div>
 </section>
 <section class="twins"><div><div><div><div><div><div><div><p style="color:#111">Twin one, dark and readable.</p></div></div></div></div></div></div></div>
 <div><div><div><div><div><div><div><p style="color:#eee">Twin two, near white on white.</p></div></div></div></div></div></div></div></section>
@@ -43,6 +44,10 @@ section{height:900px;display:flex;align-items:center;justify-content:center;gap:
 <p id="paused" style="color:#000;animation:fadecolour 1s linear infinite paused">Black label whose colour animation the page keeps paused.</p>
 <div style="position:relative"><p id="behind" style="opacity:.06">Faint text fully behind a panel.</p>
 <div style="position:absolute;inset:0;background:#fff"></div></div></section>
+<section><div style="position:relative"><p id="veiled" style="color:#000">Black text under a permanent white veil.</p>
+<div style="position:absolute;inset:0;background:rgba(255,255,255,.8)"></div></div>
+<div style="height:60px;overflow-y:auto;width:300px"><p style="margin:0">Top line of a scroll panel.</p>
+<p style="margin-top:200px;color:#eee">A pale line below the panel's fold.</p></div></section>
 <section><p id="pseudo" class="pseudo">Dark grey on a black pseudo backdrop.</p>
 <p id="flicker" style="color:#111;border-bottom:1px solid currentColor">A label a script dims while the probe captures.</p></section>
 <div id="fixedfoot" style="position:fixed;bottom:0;right:0;color:#bbb;background:#fff;z-index:3;padding:0 6px">Fixed footer note</div>
@@ -75,8 +80,9 @@ test('contrast probe flags faint and faded text and passes readable text', async
     // aria-hidden lettering is measured; its failure is listed for review, not failed.
     assert.equal(by['#deco']?.ariaHidden, true, `deco: ${JSON.stringify(by['#deco'])}`);
     assert.equal(by['#deco'].pass, false);
-    assert.equal(by['#under'], undefined, `text only ever under a header is not judged: ${JSON.stringify(by['#under'])}`);
-    assert.ok(report.covered >= 1, `covered count ${report.covered}`);
+    // Only ever seen through the translucent header: reported for review, not failed.
+    assert.equal(by['#under']?.review, 'only ever seen through a translucent layer', `under: ${JSON.stringify(by['#under'])}`);
+    assert.ok(report.covered >= 1, `covered count ${report.covered}`); // #behind: an opaque panel
     // Codex's reproductions: the rendered colour, the rendered size and the worst fifth decide.
     assert.equal(by['#fill']?.pass, false, `fill: ${JSON.stringify(by['#fill'])}`);
     assert.ok(by['#filtered']?.pass, `filtered: ${JSON.stringify(by['#filtered'])}`);
@@ -110,6 +116,11 @@ test('contrast probe flags faint and faded text and passes readable text', async
     // Round six: CSS zoom shrinks the rendered size.
     assert.ok(by['#zoomed']?.size < 18, `zoomed size ${by['#zoomed']?.size}`);
     assert.equal(by['#zoomed']?.pass, false, `zoomed: ${JSON.stringify(by['#zoomed'])}`);
+    // Round seven: a permanent veil is reviewed, composed transforms, inner scroll panels.
+    assert.equal(by['#veiled']?.review, 'only ever seen through a translucent layer', `veiled: ${JSON.stringify(by['#veiled'])}`);
+    assert.equal(by['#veiled'].pass, false);
+    assert.ok(by['#composed']?.size < 18, `composed size ${by['#composed']?.size}`);
+    assert.ok(report.skipped.scroller >= 1, `scroller ${JSON.stringify(report.skipped)}`);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

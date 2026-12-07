@@ -101,7 +101,7 @@ export function measureTargets(hidden, black, white, shown, width, height, targe
 /** Serialized into the page: visible text elements in the viewport, marked for the captures. */
 export function collectTargets() {
   const out = new Map();
-  const skipped = { generated: 0, iframe: 0, form: 0 };
+  const skipped = { generated: 0, iframe: 0, form: 0, scroller: 0 };
   const pathOf = (el) => {
     const parts = [];
     for (let n = el; n && n !== document.body && parts.length < 6; n = n.parentElement) {
@@ -135,24 +135,30 @@ export function collectTargets() {
     let entry = out.get(key);
     if (!entry) {
       const cs = getComputedStyle(el);
-      let opacity = 1, blended = false, fixed = false, scale = 1;
+      let opacity = 1, blended = false, fixed = false, zoom = 1;
+      const matrices = []; // innermost first
       for (let p = el; p; p = p.parentElement) {
         const s = getComputedStyle(p);
         opacity *= Number(s.opacity);
         if (s.mixBlendMode !== 'normal' || s.filter !== 'none') blended = true;
         if (s.position === 'fixed' || s.position === 'sticky') fixed = true;
-        // Rendered size: the vertical scale of each transform, which rotation leaves at 1.
-        if (s.transform && s.transform !== 'none') {
-          const m = new DOMMatrixReadOnly(s.transform);
-          scale *= Math.hypot(m.m21, m.m22, m.m23);
-        }
+        // Each element's transform in CSS order: translate, rotate, scale, then transform.
+        let m = new DOMMatrix();
+        const deg = /^(-?[\d.]+)deg$/.exec(s.rotate || '');
+        if (deg) m = m.rotate(0, 0, Number(deg[1]));
         if (s.scale && s.scale !== 'none') {
           const v = s.scale.split(/\s+/).map(Number);
-          scale *= Math.abs(v.length > 1 ? v[1] : v[0]);
+          m = m.scale(v[0], v.length > 1 ? v[1] : v[0]);
         }
-        const zoom = parseFloat(s.zoom);
-        if (Number.isFinite(zoom) && zoom > 0) scale *= zoom; // CSS zoom also shrinks the glyphs
+        if (s.transform && s.transform !== 'none') m = m.multiply(new DOMMatrix(s.transform));
+        matrices.push(m);
+        const z = parseFloat(s.zoom);
+        if (Number.isFinite(z) && z > 0) zoom *= z; // CSS zoom also shrinks the glyphs
       }
+      // Rendered size: compose outermost to innermost, then measure where the glyph's
+      // vertical axis lands; rotation alone leaves it at 1.
+      const total = matrices.reverse().reduce((acc, m) => acc.multiply(m), new DOMMatrix());
+      const scale = Math.hypot(total.m21, total.m22, total.m23) * zoom;
       // aria-hidden lettering may be decoration (exempt) or visible copy hidden by mistake;
       // it is measured and its failures are reported for review, not as failures.
       const ariaHidden = !!el.closest('[aria-hidden="true"]');
@@ -178,6 +184,13 @@ export function collectTargets() {
     }
   }
   for (const frame of document.querySelectorAll('iframe')) if (inView(frame.getBoundingClientRect())) skipped.iframe++;
+  // Inner scroll panels are not scrolled, so text below their fold is never seen.
+  for (const el of document.body.querySelectorAll('*')) {
+    const cs = getComputedStyle(el);
+    if (!/(auto|scroll)/.test(cs.overflowY + cs.overflowX)) continue;
+    if (el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1) continue;
+    if (/\S/.test(el.textContent) && inView(el.getBoundingClientRect())) skipped.scroller++;
+  }
   // Form values, placeholders and input-button labels are painted text but not text nodes.
   for (const f of document.querySelectorAll('input,textarea,select')) {
     if (!inView(f.getBoundingClientRect()) || !f.checkVisibility({ visibilityProperty: true })) continue;
@@ -221,7 +234,7 @@ export async function probeContrast(target, { mobile = false, dark = false, redu
     const { vh, max } = await page.evaluate(() => ({ vh: innerHeight, max: Math.max(0, document.documentElement.scrollHeight - innerHeight) }));
     const count = steps > 0 ? steps : Math.ceil(max / (vh * 0.5));
     const seen = new Map();
-    const skipped = { generated: 0, iframe: 0, form: 0 };
+    const skipped = { generated: 0, iframe: 0, form: 0, scroller: 0 };
     let unstable = 0;
     for (let k = 0; k <= count; k++) {
       await page.evaluate((y) => window.scrollTo(0, y), count ? Math.round((max * k) / count) : 0);
@@ -235,6 +248,7 @@ export async function probeContrast(target, { mobile = false, dark = false, redu
       skipped.generated = Math.max(skipped.generated, found.skipped.generated);
       skipped.iframe = Math.max(skipped.iframe, found.skipped.iframe);
       skipped.form = Math.max(skipped.form, found.skipped.form);
+      skipped.scroller = Math.max(skipped.scroller, found.skipped.scroller);
       const shots = {};
       if (found.targets.length) {
         shots.shown = (await page.screenshot({ type: 'png' })).toString('base64');
@@ -332,7 +346,8 @@ export async function probeContrast(target, { mobile = false, dark = false, redu
         // Size and weight per step: a header can shrink on scroll and change its threshold.
         const need = t.size >= 24 || (t.size >= 18.66 && t.weight >= 700) ? 3 : 4.5;
         list.runs.push({ opacity: t.opacity, size: t.size, need, covered, moved, peak: m.peak, exposure: m.exposure, strokes: m.strokes,
-          median: usable ? m.median : null, p20: usable ? m.p20 : null, p10: usable ? m.p10 : null, at: count ? k / count : 0 });
+          median: usable ? m.median : null, p20: usable ? m.p20 : null, p10: usable ? m.p10 : null,
+          raw: moved ? null : { p20: m.p20, median: m.median, p10: m.p10 }, at: count ? k / count : 0 });
         seen.set(m.key, list);
       }
     }
@@ -354,7 +369,16 @@ export async function probeContrast(target, { mobile = false, dark = false, redu
         continue;
       }
       const open = e.runs.filter((r) => !r.covered);
-      if (!open.length) { covered++; continue; }
+      if (!open.length) {
+        // Never exposed. If it shows through a translucent layer, report what readers see.
+        const seenThrough = e.runs.filter((r) => r.raw && r.raw.p20 !== null);
+        if (!seenThrough.length) { covered++; continue; }
+        const w = seenThrough.reduce((a, b) => (b.raw.p20 / b.need < a.raw.p20 / a.need ? b : a));
+        results.push({ key: e.key, label: e.label, text: e.text, ariaHidden: e.ariaHidden, size: w.size, need: w.need,
+          opacity: +w.opacity.toFixed(2), p20: +w.raw.p20.toFixed(2), median: +w.raw.median.toFixed(2), p10: +w.raw.p10.toFixed(2),
+          at: +w.at.toFixed(2), pass: w.raw.p20 >= w.need, review: 'only ever seen through a translucent layer' });
+        continue;
+      }
       // A reveal animates element opacity: judge only the steps where it has finished.
       const peak = Math.max(...open.map((r) => r.opacity));
       const settled = open.filter((r) => r.opacity >= peak - 0.02 && r.p20 !== null);
@@ -382,16 +406,17 @@ if (isMain) {
   if (!target) { console.error('usage: contrast.mjs <url|file> [--mobile] [--dark] [--reduced-motion] [--steps N] [--json out.json] [--advisory]'); process.exit(2); }
   try {
     const report = await probeContrast(target, { mobile: flag('mobile'), dark: flag('dark'), reducedMotion: flag('reduced-motion'), steps: Number(opt('steps') || 0), browserPath: opt('browser') });
-    const fails = report.results.filter((r) => !r.pass && !r.ariaHidden);
-    const review = report.results.filter((r) => !r.pass && r.ariaHidden);
+    const reviewOf = (r) => r.review ?? (r.ariaHidden ? 'aria-hidden: exempt only if decoration' : null);
+    const fails = report.results.filter((r) => !r.pass && !reviewOf(r));
+    const review = report.results.filter((r) => !r.pass && reviewOf(r));
     for (const r of [...fails, ...review]) {
       const why = r.note ?? `a fifth of strokes below ${r.p20}:1 (need ${r.need}; median ${r.median}) at ${Math.round(r.at * 100)}% scroll`;
-      console.log(`${r.ariaHidden ? 'REVIEW (aria-hidden: exempt only if decoration)' : 'FAIL'} ${why}, ${r.size}px :: ${r.label} "${r.text}"`);
+      console.log(`${reviewOf(r) ? `REVIEW (${reviewOf(r)})` : 'FAIL'} ${why}, ${r.size}px :: ${r.label} "${r.text}"`);
     }
     const s = report.skipped;
-    console.log(`contrast: ${report.results.length} text element(s) measured over ${report.steps} step(s); ${fails.length} below AA; ${review.length} aria-hidden for review; ` +
+    console.log(`contrast: ${report.results.length} text element(s) measured over ${report.steps} step(s); ${fails.length} below AA; ${review.length} for review; ` +
       `${report.unmeasured} unmeasured; ${report.covered} only ever under another layer; ${report.unstable} step(s) dropped as moving; ` +
-      `not measured: ${s.generated} generated, ${s.iframe} iframe, ${s.form} form field`);
+      `not measured: ${s.generated} generated, ${s.iframe} iframe, ${s.form} form field, ${s.scroller} inner scroll panel`);
     if (opt('json')) fs.writeFileSync(opt('json'), JSON.stringify(report, null, 2));
     process.exit(fails.length && !flag('advisory') ? 1 : 0);
   } catch (e) {
