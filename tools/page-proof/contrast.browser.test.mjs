@@ -52,8 +52,12 @@ section{height:900px;display:flex;align-items:center;justify-content:center;gap:
 <p id="flicker" style="color:#111;border-bottom:1px solid currentColor">A label a script dims while the probe captures.</p></section>
 <div id="fixedfoot" style="position:fixed;bottom:0;right:0;color:#bbb;background:#fff;z-index:3;padding:0 6px">Fixed footer note</div>
 <div id="shrinker" style="position:fixed;top:140px;left:20px;color:#949494;font-size:32px;z-index:3;background:#fff">Shrinking label</div>
+<div id="dimnav" style="position:fixed;top:140px;right:20px;color:#000;z-index:3;background:#fff;padding:0 6px">Nav label that dims on scroll</div>
 <script>
-addEventListener('scroll', () => { shrinker.style.fontSize = scrollY > 200 ? '16px' : '32px'; });
+addEventListener('scroll', () => {
+  shrinker.style.fontSize = scrollY > 200 ? '16px' : '32px';
+  dimnav.style.opacity = scrollY > 300 ? '0.25' : '1';
+});
 // Deterministic stand-in for script-driven opacity: dim once when the capture styles appear.
 new MutationObserver(() => {
   const r = flicker.getBoundingClientRect();
@@ -121,6 +125,9 @@ test('contrast probe flags faint and faded text and passes readable text', async
     assert.equal(by['#veiled'].pass, false);
     assert.ok(by['#composed']?.size < 18, `composed size ${by['#composed']?.size}`);
     assert.ok(report.skipped.scroller >= 1, `scroller ${JSON.stringify(report.skipped)}`);
+    // A fixed label that dims on scroll is reviewed on its dim state, not passed on its first.
+    assert.equal(by['#dimnav']?.pass, false, `dimnav: ${JSON.stringify(by['#dimnav'])}`);
+    assert.match(by['#dimnav'].review ?? '', /lower opacity/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

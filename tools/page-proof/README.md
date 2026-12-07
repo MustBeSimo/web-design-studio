@@ -97,9 +97,10 @@ account. It is judged at the steps where its element opacity is highest (a finis
 reveal), at the worst of those, so a translucent colour such as an inactive label at
 `white/35` is judged as shown and a background that darkens on scroll is judged at its
 worst. Size composes every transform (and CSS `zoom`) down to the glyph, and each step is
-judged at its own size. Two cases print as REVIEW and do not fail the run: `aria-hidden`
-text, which only a person can confirm is decoration, and text only ever seen through a
-translucent layer, which is measured as shown. It exits 1 when an element fails (0 with
+judged at its own size. Three cases print as REVIEW and do not fail the run: `aria-hidden`
+text, which only a person can confirm is decoration; text only ever seen through a
+translucent layer, measured as shown; and fixed or sticky text that passes at full opacity
+but falls below AA in a dimmer state on two or more steps. It exits 1 when an element fails (0 with
 `--advisory`) and prints each failure with
 its worst-fifth and median contrast and scroll position; `--json` adds every step. Use
 `--dark` and `--reduced-motion` for those profiles.
@@ -112,6 +113,13 @@ text nodes and are not seen. Pixels inside two measured elements are dropped as 
 Colours painted in `currentColor` are frozen during the captures so they do not change
 with the text. Text whose element opacity peaks between 2% and 10% fails as too faint, since
 no colour pair reaches 3:1 there; below 2% it is treated as never shown.
+
+Known limits: it is advisory evidence, not certification. Steps are half a viewport apart,
+so a state that lasts less than that can be missed (use `--steps`). Captures are at
+device pixel ratio 1. The fifth-of-strokes, covered-layer and faint-text rules are
+heuristics, each covered by the tests in `contrast.test.mjs` and
+`contrast.browser.test.mjs`; read a surprising verdict with `--json`, which lists every
+step.
 
 ## Final evidence matrix
 
