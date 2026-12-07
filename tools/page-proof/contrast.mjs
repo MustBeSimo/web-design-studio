@@ -345,7 +345,8 @@ export async function probeContrast(target, { mobile = false, dark = false, redu
         const list = seen.get(m.key) || { key: m.key, label: t.label, text: t.text, ariaHidden: t.ariaHidden, fixed: t.fixed, runs: [] };
         // Size and weight per step: a header can shrink on scroll and change its threshold.
         const need = t.size >= 24 || (t.size >= 18.66 && t.weight >= 700) ? 3 : 4.5;
-        list.runs.push({ opacity: t.opacity, size: t.size, need, covered, moved, peak: m.peak, exposure: m.exposure, strokes: m.strokes,
+        const y = Math.round(t.rects.reduce((sum, r) => sum + r.y + r.h / 2, 0) / t.rects.length);
+        list.runs.push({ opacity: t.opacity, size: t.size, need, y, covered, moved, peak: m.peak, exposure: m.exposure, strokes: m.strokes,
           median: usable ? m.median : null, p20: usable ? m.p20 : null, p10: usable ? m.p10 : null,
           raw: moved ? null : { p20: m.p20, median: m.median, p10: m.p10 }, at: count ? k / count : 0 });
         seen.set(m.key, list);
@@ -390,9 +391,11 @@ export async function probeContrast(target, { mobile = false, dark = false, redu
         at: +worst.at.toFixed(2), pass: worst.p20 >= worst.need,
         runs: e.runs.map((r) => ({ at: +r.at.toFixed(2), opacity: +r.opacity.toFixed(2), size: r.size, need: r.need, covered: r.covered, moved: r.moved,
           peak: r.peak, strokes: r.strokes, p20: r.p20 === null ? null : +r.p20.toFixed(2) })) };
-      // Fixed and sticky text does not scroll in, so its dimmer states are designed states
-      // readers see, not a reveal in progress: list sustained failures there for review.
-      const dimFails = e.fixed ? open.filter((r) => r.p20 !== null && r.opacity < peak - 0.02 && r.opacity >= 0.1 && r.p20 < r.need) : [];
+      // Text held in place across scroll steps (fixed, sticky or pinned) does not scroll
+      // in, so its dimmer states are states readers see, not a reveal in progress: list
+      // sustained failures there for review.
+      const heldInPlace = (r) => e.fixed || e.runs.some((o) => o !== r && o.at !== r.at && Math.abs(o.y - r.y) <= 4);
+      const dimFails = open.filter((r) => heldInPlace(r) && r.p20 !== null && r.opacity < peak - 0.02 && r.opacity >= 0.1 && r.p20 < r.need);
       if (result.pass && dimFails.length >= 2) {
         const d = dimFails.reduce((a, b) => (b.p20 / b.need < a.p20 / a.need ? b : a));
         Object.assign(result, { pass: false, review: `falls below AA at lower opacity on ${dimFails.length} steps`,

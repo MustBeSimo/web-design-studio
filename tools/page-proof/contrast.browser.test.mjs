@@ -53,10 +53,15 @@ section{height:900px;display:flex;align-items:center;justify-content:center;gap:
 <div id="fixedfoot" style="position:fixed;bottom:0;right:0;color:#bbb;background:#fff;z-index:3;padding:0 6px">Fixed footer note</div>
 <div id="shrinker" style="position:fixed;top:140px;left:20px;color:#949494;font-size:32px;z-index:3;background:#fff">Shrinking label</div>
 <div id="dimnav" style="position:fixed;top:140px;right:20px;color:#000;z-index:3;background:#fff;padding:0 6px">Nav label that dims on scroll</div>
+<section id="pinwrap" style="height:2400px;position:relative;display:block;background:#fff"><p id="pinned" style="position:absolute;left:40px;top:0;margin:0;color:#000">Pinned label held in place by script</p></section>
 <script>
 addEventListener('scroll', () => {
   shrinker.style.fontSize = scrollY > 200 ? '16px' : '32px';
   dimnav.style.opacity = scrollY > 300 ? '0.25' : '1';
+  // A label pinned by script at 400px down the viewport, dimming once it has been held.
+  const top = pinwrap.getBoundingClientRect().top + scrollY;
+  pinned.style.top = Math.min(Math.max(scrollY - top + 400, 0), 2000) + 'px';
+  pinned.style.opacity = scrollY - top > 200 ? '0.25' : '1';
 });
 // Deterministic stand-in for script-driven opacity: dim once when the capture styles appear.
 new MutationObserver(() => {
@@ -128,6 +133,7 @@ test('contrast probe flags faint and faded text and passes readable text', async
     // A fixed label that dims on scroll is reviewed on its dim state, not passed on its first.
     assert.equal(by['#dimnav']?.pass, false, `dimnav: ${JSON.stringify(by['#dimnav'])}`);
     assert.match(by['#dimnav'].review ?? '', /lower opacity/);
+    assert.equal(by['#pinned']?.pass, false, `pinned: ${JSON.stringify(by['#pinned'])}`);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
