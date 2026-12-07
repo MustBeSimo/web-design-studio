@@ -1,7 +1,8 @@
 # Scoring reference
 
 The four calculation blocks, seventeen taste deductions and critical caps below
-retain the values in this repository's audit-mode.md. They are inherited audit
+retain the values in this repository's audit-mode.md, except the two lab LCP
+deductions under Performance, which are a newer rule. They are inherited audit
 thresholds, not house-style design defaults. The user's brand still determines
 typography, palette and visual treatment. Explain any conflict between an inherited
 aesthetic check and the project's stated intent instead of silently changing a rule.
@@ -62,7 +63,12 @@ score = max(0, baseScore - deductions)
 ```
 
 The LCP thresholds are the Core Web Vitals bands (good up to 2.5 s, poor above 4 s).
-A lab run on one device is not field data; say so beside the score.
+Measure LCP on a cold navigation, before scrolling, with the cache disabled, in a
+390×844 touch profile throttled like Lighthouse's mobile defaults (4× CPU slowdown,
+Slow 4G), and record the settings used. A lab run on one device is not field data;
+say so beside the score. Without an LCP entry from that profile, mark LCP not
+assessed and the Performance score provisional; never infer an LCP deduction from
+transfer size, load time or a desktop measurement.
 
 ## Accessibility
 
