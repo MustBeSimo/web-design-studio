@@ -2,7 +2,8 @@
 
 The four calculation blocks, seventeen taste deductions and critical caps below
 retain the values in this repository's audit-mode.md, except the two lab LCP
-deductions under Performance, which are a newer rule. They are inherited audit
+deductions under Performance and the text-contrast deduction under Accessibility,
+which are newer rules. They are inherited audit
 thresholds, not house-style design defaults. The user's brand still determines
 typography, palette and visual treatment. Explain any conflict between an inherited
 aesthetic check and the project's stated intent instead of silently changing a rule.
@@ -85,8 +86,12 @@ for missing ARIA labels on pinned content:       deduct 8 points
 for focus trap in pinned section:                deduct 12 points
 for vestibular trigger (rapid spin/tilt):        deduct 25 points
 for screen reader incompatibility:               deduct 15 points
+for text below AA contrast where it is read:     deduct 10 points (once per page)
 score = max(0, baseScore - deductions)
 ```
+
+The contrast deduction applies once however many elements fail; list every failing
+element in the finding so its remediation covers all of them.
 
 ## Emotional arc
 

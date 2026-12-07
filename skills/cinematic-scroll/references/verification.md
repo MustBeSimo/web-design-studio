@@ -43,6 +43,18 @@ Measure pacing against the measures scroll-audit scores: each pin's scroll lengt
 which each title becomes fully readable (by 75% of its containing pin or chapter).
 Report any deliberate exception with its reason.
 
+Check text contrast where each line is read, after its reveal settles: at least
+4.5:1 for body, caption, label and footer text, and 3:1 for text 24px or larger
+(18.66px bold). When a scroll-driven background changes, check each line at its
+lowest contrast across the stretch where it is read. Each fade or blend must finish
+by its text's reading position at every tested viewport; near the end of the page,
+that is the highest point the text can scroll to, which can sit below the middle of
+the viewport. When the accent fails
+for small text, set labels in a shade of the same hue that meets the threshold
+against the actual background, and keep the accent for rules and marks. A contrast scan run mid-scroll
+flags text that is still fading in; re-measure those at the reading position before
+reporting or fixing them.
+
 Those four captures miss what happens between chapters. Sample the whole scroll
 at even steps (every 5% suits most pages), letting each stop settle, and confirm
 each stop shows readable story copy or a deliberate image beat. A deliberate beat
