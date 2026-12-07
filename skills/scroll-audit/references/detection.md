@@ -76,6 +76,19 @@ proximity behavior, snap points and their distance from pin boundaries. Test slo
 and quick movement in both directions, plus keyboard travel. Note a snap that
 re-enters a pin, skips content or prevents a requested destination from settling.
 
+## Text contrast
+
+Run an automated contrast check when a browser is available, such as axe-core's
+`color-contrast` rule. Scroll each flagged element to its reading position (centred,
+or as high as the page lets it rise near the end), let its reveal settle and measure
+again: text still fading in at the first scan is not a finding; text that fails once
+settled is. Use WCAG AA: 4.5:1 for body, caption, label and footer text, and 3:1 for
+text 24px or larger (18.66px bold). Check every background a scroll-driven colour
+change reaches. Measure a fade that never completes where its text is read, such as
+a closing section that cannot scroll to its trigger, at the opacity it reaches. Pure
+decoration and logotypes are exempt. Record each failure with its selector, colours,
+size and ratio.
+
 ## Measurement record
 
 Use the source rubric's ten-second scroll observation for runtime sampling when
@@ -97,6 +110,7 @@ requested. Include:
 - libraries, versions and scheduling evidence when inspectable;
 - listeners, passive status, layout reads and state updates;
 - three-dimensional transforms and touch or reduced-motion alternatives;
+- text contrast failures at reading positions, with selector, colours, size and ratio;
 - timeline and snap observations;
 - will-change usage and measured compositor layers, not guessed layer counts;
 - performance trace, jank definition, sample duration and unavailable measurements;

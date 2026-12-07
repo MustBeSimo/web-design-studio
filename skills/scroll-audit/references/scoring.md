@@ -85,6 +85,7 @@ for missing ARIA labels on pinned content:       deduct 8 points
 for focus trap in pinned section:                deduct 12 points
 for vestibular trigger (rapid spin/tilt):        deduct 25 points
 for screen reader incompatibility:               deduct 15 points
+for text below AA contrast where it is read:     deduct 10 points
 score = max(0, baseScore - deductions)
 ```
 
