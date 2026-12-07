@@ -59,6 +59,15 @@ at the pin's start and halfway through; if the headline rewraps or moves by desi
 track a stable landmark such as the chapter's top edge instead. Record the trigger's
 start and end before and after.
 
+The browser jumps to a URL's #anchor before pins, split text and media add height
+above it, so a deep link lands on an earlier chapter. When a fresh load opens at a
+chapter's hash, re-land on it whenever the document height changes, and stop at the
+reader's first scroll, tap or key press, at any hash change, or after a few seconds.
+Leave other anchors, such as skip links, to the browser, and do not re-land on the
+hash after a history or reload navigation, which restores the reader's own place.
+That restore can land early on pinned pages for the same reason, so check it too.
+Open each chapter link from a fresh load to check it.
+
 ## Responsive behavior
 
 On narrow or coarse-pointer devices:
