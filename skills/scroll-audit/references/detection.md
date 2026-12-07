@@ -4,8 +4,9 @@ Use browser observation and accessible source together. Record the route, time,
 browser, viewport, device or emulation, motion preference and sampling method.
 Inspect only the authorised page. Follow its settled state, not an assumed delay.
 With autoplaying video or a canvas loop, the page is settled when layout positions
-stop changing and fonts and first-viewport media have loaded; pixels changing inside
-playing media do not count. Do not pause media to reach a settled state.
+stop changing, fonts have loaded, and first-viewport media show a poster or first
+frame (a stream may never finish downloading); pixels changing inside playing media
+do not count. Do not pause media to reach a settled state.
 
 An HTML fetch can expose implementation clues, but cannot establish runtime timing,
 keyboard behavior or the actual rendered result. Mark those checks unavailable
@@ -80,9 +81,9 @@ Use the source rubric's ten-second scroll observation for runtime sampling when
 available. Record the device, gesture, trace duration, frame sampling method and
 formula used to calculate jank. Do not call position jitter a dropped-frame rate.
 The source rubric sets its 5/10/15% bands without defining jank, so this skill uses
-one convention: the share of observed frame intervals longer than twice the display
-refresh interval (34 ms at 60 Hz) during the ten-second scroll. State it with its
-denominator.
+one convention: the share of observed frame intervals longer than 34 ms during the
+ten-second scroll, on any display refresh rate, as page-proof's `--fps` counts it.
+State it with its denominator.
 Use the same method for before/after comparisons and disclose emulation or software
 rendering. Do not extend those results to untested hardware.
 
