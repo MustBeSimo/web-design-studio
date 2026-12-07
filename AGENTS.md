@@ -73,8 +73,10 @@ branch on `main`; URLs are unchanged. Consequences:
 
 - A plain clone of `main` shows example pages without their images. To preview
   locally, overlay the branch without staging it:
-  `git fetch origin media && git restore --source=origin/media --worktree -- examples assets`
-  (the files appear untracked; do not commit them).
+  `git fetch origin media && git archive origin/media -- examples assets | tar -xf -`
+  (the files appear untracked; do not commit them). Do not use
+  `git restore --source=origin/media`: it also deletes tracked pages, such as
+  `examples/noir/index.html`, that the media branch does not carry.
 - To add or change site media, commit to the `media` branch (for example in a
   worktree: `git worktree add ../wds-media origin/media`), push it, then dispatch
   the Pages workflow. Never run `node tools/media-branch.mjs --write-branch`

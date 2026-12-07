@@ -39,7 +39,7 @@ The mechanism and copy should come from the new product, not FIELD's optical the
 > equally useful; avoid decorative statistics and fabricated client logos.
 
 Study: [Studio portfolio](studio/README.md). This example's name does not require
-or imply use of the paid Studio edition.
+or imply use of the paid Web Design Studio Pro edition.
 
 ### Editorial story
 
@@ -82,8 +82,9 @@ availability and seeking behavior before reusing its implementation assumptions.
 
 ## New Next.js site
 
-> Use cinematic-scroll to build a new Next.js story for [SUBJECT], using the bundled
-> template as a starting point. Read its instructions and copy the relevant source
+> Use cinematic-scroll to build a new Next.js story for [SUBJECT], using the Next.js
+> starter in MustBeSimo/web-design-studio (templates/nextjs) as a starting point; the
+> installed skill does not include it. Read its instructions and copy the relevant source
 > instead of reconstructing it from memory. Adapt the content and routes to this
 > brief; choose only the chapters needed. Keep the first run usable without generated
 > assets. Run the app's checks and browser proof, then give the preview command,

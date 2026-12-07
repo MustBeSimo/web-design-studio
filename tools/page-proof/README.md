@@ -28,12 +28,18 @@ node tools/page-proof/proof.mjs http://localhost:3000/flagship --wait 8000
 | `--mobile` | off | touch + mobile browser context; combine with `--viewport 390x844` |
 | `--reduced-motion` | off | emulate the preference before navigation, then hold each shot idle for 800 ms and report motion still running (infinite animations, transform/opacity changes, a `requestAnimationFrame` loop that changes pixels, playing video, other pixel changes) and transforms that follow a scroll step, as advisory `reduced-motion` findings. A frame loop that changes nothing visible, such as ScrollTrigger's, is ignored, and so is small fixed or sticky chrome (under a quarter of the viewport) that reports scroll position, such as progress bars, chapter rails and custom scrollbars. Pixel change is not attributed to animation when the page's text changed during the idle window |
 | `--no-js` | off | disable page scripts to inspect the static fallback |
-| `--check-layout` | off | detect overflow, broken visible images, hidden `[data-proof-essential]` elements, and no readable h1 in static/reduced-motion modes |
+| `--fps` | off | drive a steady 6 s scroll and report average fps and the share of frames over 34 ms. DOM pages only: headless software GL makes WebGL numbers unrepresentative |
+| `--check-layout` | off | detect overflow, broken visible images and hidden `[data-proof-essential]` elements; in no-JS and reduced-motion runs, also an h1 that exists but is not readable (a page with no h1 passes unless combined with `--check-showcase` or `--single-h1`) |
+| `--check-showcase` | off | with `--check-layout`: require a readable h1 in no-JS and reduced-motion runs, at least one visible link, and an existing target for every in-page `#fragment` link |
+| `--single-h1` | off | with `--check-layout`: require exactly one h1 |
+| `--require-webgl-frame` | off | fail unless a visible canvas receives a WebGL draw to the screen within 30 s, so a static poster cannot stand in for a 3D scene |
 
 **Exit codes:** `0` clean · `1` runtime errors found · `2` couldn't run
 (no browser / no playwright-core / launch unavailable). HTTP 4xx/5xx responses
-fail, including missing media. Only an intentionally aborted media request
-(`ERR_ABORTED`, common during seeking) is advisory. Verify codecs in branded Chrome.
+fail, including missing media. Some failures are advisory rather than errors: an
+aborted request for a video file (`ERR_ABORTED`, common during seeking; the rule checks
+the extension and error, not intent), a script blocked by the page's policy in a
+`--no-js` run, and the cases below. Verify codecs in branded Chrome.
 A web font that has not finished loading after 10 s does not fail the run: the shot
 is captured without waiting for it and reported as a `fonts` advisory.
 A page that declares no icon makes the browser request `/favicon.ico` on its own; a 404

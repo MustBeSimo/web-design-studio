@@ -26,7 +26,7 @@ with host-theme defaults. Agent discovery index: [llms.txt](llms.txt).
 npx skills add MustBeSimo/web-design-studio
 ```
 
-Pick one skill or all three. The command works with Claude Code, Cursor, Codex, Hermes, Kimi Code, Gemini CLI, OpenClaw and the other agents the [skills CLI](https://github.com/vercel-labs/skills#supported-agents) supports (it needs Node 22 or newer; the npm installer below runs on Node 18). Each skill is a text-only folder, under 100 KB for all three, with no account, key or paid service required.
+Pick one skill or all three. The command works with Claude Code, Cursor, Codex, Hermes, Kimi Code, Gemini CLI, OpenClaw and the other agents the [skills CLI](https://github.com/vercel-labs/skills#supported-agents) supports (it needs Node 22.20 or newer; the npm installer below runs on Node 18). Each skill is a text-only folder, under 120 KB for all three, with no account, key or paid service required.
 
 Then ask:
 
@@ -222,7 +222,7 @@ npm run proof -- examples/noir/index.html
 npm run bench -- https://example.com
 ```
 
-Promo media lives in the [`media-2026-10` release](https://github.com/MustBeSimo/web-design-studio/releases/tag/media-2026-10), not in the tree; `node tools/media-archive.mjs --plan` shows what would move. The photos and videos the live site plays live on the `media` branch, which the Pages workflow overlays on `main` at deploy time. A fresh clone therefore shows the example pages without images; to preview them locally run `git fetch origin media && git restore --source=origin/media --worktree -- examples assets` and leave those files uncommitted.
+Promo media lives in the [`media-2026-10` release](https://github.com/MustBeSimo/web-design-studio/releases/tag/media-2026-10), not in the tree; `node tools/media-archive.mjs --plan` shows what would move. The photos and videos the live site plays live on the `media` branch, which the Pages workflow overlays on `main` at deploy time. A fresh clone therefore shows the example pages without images; to preview them locally run `git fetch origin media && git archive origin/media -- examples assets | tar -xf -` and leave those files uncommitted. (`git restore --source=origin/media` would also delete tracked pages that the media branch does not carry.)
 
 ## Principles
 
