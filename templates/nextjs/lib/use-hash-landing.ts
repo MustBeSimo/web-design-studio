@@ -2,9 +2,10 @@
 
 import { useEffect } from 'react';
 
-// Set once a landing has run its course, so a later remount in the same document
-// (client-side navigation back to the page) keeps the position the router restores.
+// Set once a landing has run its course or its page has really unmounted, so a later
+// remount in the same document (client-side navigation back) keeps the restored position.
 let landedThisDocument = false;
+let pendingRetire: number | undefined;
 
 /**
  * A fresh load at #chapter is scrolled there by the browser before pins, split
@@ -18,11 +19,15 @@ let landedThisDocument = false;
  */
 export function useHashLanding(ids: readonly string[]) {
   useEffect(() => {
+    window.clearTimeout(pendingRetire); // React's development double mount remounts at once
     if (landedThisDocument) return;
     const navigation = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
     if (navigation && navigation.type !== 'navigate') return;
 
     const hash = window.location.hash;
+    // Only the hash this document was opened at: an in-page hash followed later is not a deep link.
+    const loadedHash = navigation ? new URL(navigation.name).hash : hash;
+    if (hash !== loadedHash) return;
     let id = '';
     try {
       id = decodeURIComponent(hash.slice(1));
@@ -59,7 +64,10 @@ export function useHashLanding(ids: readonly string[]) {
     for (const type of inputs) window.addEventListener(type, finish, { passive: true });
     observer.observe(document.body);
     land();
-    // An unmount before the landing ends (React's development double mount) may run it again.
-    return stop;
+    return () => {
+      stop();
+      // A real unmount retires the landing; an immediate development remount cancels this.
+      pendingRetire = window.setTimeout(() => { landedThisDocument = true; }, 0);
+    };
   }, [ids]);
 }
