@@ -43,7 +43,10 @@ failure and `ready` only after a rendered frame. Do not enable pinned/enhanced
 chapter mode before that frame. Route every failure through one idempotent
 transition that removes enhancement and restores all chapters/actions. Await the
 poster's `load`/`decode` result with a bounded timeout before announcing a settled
-fallback, so the declared state never precedes its visual evidence.
+fallback, so the declared state never precedes its visual evidence. When the brief
+supplies only a model, capture a still from a successful render during preflight
+and ship it as the poster. If the model never renders, use an equivalent static
+composition as the fallback and report the 3D scene as unfinished.
 
 Repair missing paths, imports or decoders within the task's permitted resources.
 If supplied assets are immutable or unavailable, preserve the exact failure and
@@ -65,7 +68,9 @@ A complete scene has:
   holds a still idle frame: drop effects that change every frame (film grain or
   noise passes, shader time uniforms, idle particle drift), remove scroll
   damping, and render on demand (React Three Fiber `frameloop="demand"`) so
-  nothing repaints until input changes the view.
+  nothing repaints until input changes the view. When scroll drives the camera, as
+  in a scroll orbit, reduced motion holds one composed view, or steps between
+  stable views at chapter boundaries, instead of tracking scroll continuously.
 
 Virtual or augmented reality starts only after an explicit visitor action and must
 have a conventional page fallback.
@@ -99,8 +104,9 @@ Under emulated reduced motion, wait for a frame drawn to the visible canvas
 (the poster alone proves nothing), let the scene settle, then compare two
 idle screenshots a second apart at the same scroll position. They must match.
 
-Block both the viewer module and model URL. Each failure must expose the poster,
-all supplied copy/actions outside replaceable loader UI, and the project's explicit
-failure state; never hide inactive chapters with `hidden`, `inert`, `display:none`,
+Block the viewer module and the model URL in separate runs; a blocked module never
+requests the model, so the model failure needs its own run. Each failure must
+expose the poster, all supplied copy/actions outside replaceable loader UI, and the
+project's explicit failure state; never hide inactive chapters with `hidden`, `inert`, `display:none`,
 or `visibility:hidden`. If fallback forces a disclosure open, keep its control
 operable and verify a close/reopen cycle.
