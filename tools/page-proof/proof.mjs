@@ -309,29 +309,56 @@ const pushMotion = (fraction, message) => {
 // reuses its request ID, so its response gets its own entry. Bytes accumulate as chunks
 // arrive, so a film still downloading at the cutoff counts what it has used so far.
 const transfer = new Map();
+const awaitingResponse = new Set();
 let redirectCount = 0;
+let networkActivityAt = Date.now();
 const isHttp = (url) => /^https?:/i.test(url);
 const network = await page.context().newCDPSession(page);
 await network.send('Network.enable');
 network.on('Network.requestWillBeSent', (e) => {
+  networkActivityAt = Date.now();
   if (e.redirectResponse && isHttp(e.redirectResponse.url)) {
     transfer.set(`${e.requestId}#redirect${++redirectCount}`,
       { url: e.redirectResponse.url, bytes: e.redirectResponse.encodedDataLength ?? 0, done: true });
   }
-  if (isHttp(e.request.url)) transfer.set(e.requestId, { url: e.request.url, bytes: 0, done: false });
+  if (isHttp(e.request.url)) {
+    transfer.set(e.requestId, { url: e.request.url, bytes: 0, done: false });
+    awaitingResponse.add(e.requestId);
+  }
 });
+network.on('Network.responseReceived', (e) => { networkActivityAt = Date.now(); awaitingResponse.delete(e.requestId); });
 network.on('Network.dataReceived', (e) => {
+  networkActivityAt = Date.now();
   const entry = transfer.get(e.requestId);
   if (entry && !entry.done) entry.bytes += e.encodedDataLength ?? 0;
 });
 network.on('Network.loadingFinished', (e) => {
+  networkActivityAt = Date.now();
+  awaitingResponse.delete(e.requestId);
   const entry = transfer.get(e.requestId);
   if (entry) { entry.bytes = e.encodedDataLength; entry.done = true; }
 });
 network.on('Network.loadingFailed', (e) => {
+  networkActivityAt = Date.now();
+  awaitingResponse.delete(e.requestId);
   const entry = transfer.get(e.requestId);
   if (entry) entry.done = true;
 });
+// --first-load records once the network has been quiet for 2 s: no request started, no byte
+// received and no request still waiting for its first byte. It gives up at 15 s and says so
+// (`capped`), because a stream may never go quiet. Without the flag nothing is recorded: a
+// number taken at an arbitrary settle point would understate media-heavy pages. Media first
+// requested after the quiet window is still missed; the record is bytes observed by the cutoff.
+const FIRST_LOAD = args.includes('--first-load');
+async function settledFirstLoad() {
+  const started = Date.now();
+  let capped = true;
+  while (Date.now() - started < 15000) {
+    if (Date.now() - networkActivityAt >= 2000 && awaitingResponse.size === 0) { capped = false; break; }
+    await page.waitForTimeout(250);
+  }
+  return { ...firstLoadRecord(), waitedMs: Date.now() - started, capped };
+}
 function firstLoadRecord() {
   const entries = [...transfer.values()];
   return {
@@ -379,7 +406,8 @@ try {
     console.log('Rendered WebGL frame confirmed');
   }
   await page.waitForTimeout(Math.max(WAIT, 1200));
-  firstLoad = firstLoadRecord();
+  // A local file transfers nothing over the network; report it as unmeasured, not zero.
+  firstLoad = FIRST_LOAD && /^https?:/i.test(url) ? await settledFirstLoad() : null;
 
   if (args.includes('--sweep')) {
     sweepSamples = await sweep(page, OUT);

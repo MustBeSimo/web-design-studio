@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -218,21 +218,28 @@ test('page-proof records first-load transfer and its largest requests', async t 
   const padding = '/*' + 'x'.repeat(60000) + '*/';
   const server = createServer((req, res) => {
     if (req.url === '/big.css') { res.setHeader('Content-Type', 'text/css'); res.end(padding + 'h1{color:#222}'); return; }
+    // Like a hero film whose source is set after load: it must still count as first-load weight.
+    if (req.url === '/late.bin') { res.setHeader('Content-Type', 'application/octet-stream'); res.end(Buffer.alloc(50000, 1)); return; }
     if (req.url === '/favicon.ico') { res.writeHead(204); res.end(); return; }
     res.setHeader('Content-Type', 'text/html');
     res.end('<!doctype html><meta name="viewport" content="width=device-width"><title>Weight</title>' +
-      '<link rel="stylesheet" href="/big.css"><h1>First load</h1>');
+      '<link rel="stylesheet" href="/big.css"><h1>First load</h1>' +
+      '<script>setTimeout(() => fetch("/late.bin").then(r => r.arrayBuffer()), 2000)</script>');
   });
   await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
   t.after(() => new Promise(resolve => server.close(resolve)));
   const base = 'http://127.0.0.1:' + server.address().port + '/';
   const dir = join(out, 'plain');
-  await execute(process.execPath, [tool, base, '--out', dir, '--wait', '300', '--shots', '0'], { timeout: 90000 });
+  await execute(process.execPath, [tool, base, '--out', dir, '--wait', '300', '--shots', '0', '--first-load'], { timeout: 90000 });
   const firstLoad = JSON.parse(readFileSync(join(dir, 'proof.json'), 'utf8')).firstLoad;
   assert.ok(firstLoad, 'proof.json has a firstLoad record');
-  assert.ok(firstLoad.bytes >= 60000, `transfer counts the 60 KB stylesheet (got ${firstLoad.bytes})`);
-  assert.ok(firstLoad.requests >= 2, 'the document and stylesheet are both counted');
+  assert.ok(firstLoad.bytes >= 110000, `transfer waits for the network to go quiet and counts the late 50 KB (got ${firstLoad.bytes})`);
+  assert.ok(firstLoad.requests >= 3, 'the document, stylesheet and late request are counted');
   assert.match(firstLoad.largest[0].url, /\/big\.css$/, 'the largest request is named');
+  const plainDir = join(out, 'no-flag');
+  await execute(process.execPath, [tool, base, '--out', plainDir, '--wait', '300', '--shots', '0'], { timeout: 90000 });
+  assert.equal(JSON.parse(readFileSync(join(plainDir, 'proof.json'), 'utf8')).firstLoad, undefined,
+    'without --first-load nothing is recorded, so no timing-dependent number appears');
 });
 
 test('first-load transfer counts redirects and requests still in flight, not data URLs', async t => {
@@ -271,7 +278,7 @@ test('first-load transfer counts redirects and requests still in flight, not dat
   t.after(() => new Promise(resolve => { for (const res of hanging) res.destroy(); server.close(resolve); }));
   const dir = join(out, 'edges');
   await execute(process.execPath, [tool, 'http://127.0.0.1:' + server.address().port + '/', '--out', dir,
-    '--wait', '300', '--shots', '0'], { timeout: 90000 }).catch(() => {});
+    '--wait', '300', '--shots', '0', '--first-load'], { timeout: 90000 }).catch(() => {});
   const firstLoad = JSON.parse(readFileSync(join(dir, 'proof.json'), 'utf8')).firstLoad;
   const urls = firstLoad.largest.map(entry => entry.url);
   assert.ok(firstLoad.bytes >= 40000, `bytes received so far for an unfinished response count (got ${firstLoad.bytes})`);
@@ -280,4 +287,59 @@ test('first-load transfer counts redirects and requests still in flight, not dat
   assert.ok(urls.some(url => /\/style\.css$/.test(url)), 'the redirect target is counted too');
   assert.ok(!urls.some(url => url.startsWith('data:')), 'data URLs are not network transfer');
   assert.ok(firstLoad.bytes < 150000, `compressed bytes count as sent, not as decoded (got ${firstLoad.bytes})`);
+});
+
+test('a local file target records no first-load transfer rather than zero', async t => {
+  const out = mkdtempSync(join(tmpdir(), 'cinematic-first-load-local-'));
+  t.after(() => rmSync(out, { recursive: true, force: true }));
+  const page = join(out, 'index.html');
+  writeFileSync(page, '<!doctype html><meta name="viewport" content="width=device-width"><title>Local</title><h1>Local file</h1>');
+  const dir = join(out, 'proof');
+  await execute(process.execPath, [tool, page, '--out', dir, '--wait', '300', '--shots', '0', '--first-load'], { timeout: 90000 });
+  const report = JSON.parse(readFileSync(join(dir, 'proof.json'), 'utf8'));
+  assert.equal(report.verdict, 'CLEAN');
+  assert.equal(report.firstLoad, undefined, 'nothing crossed the network, so transfer is not measured');
+});
+
+test('first-load waits for a request that starts late with a slow first byte, and flags a stream it had to cut off', async t => {
+  const out = mkdtempSync(join(tmpdir(), 'cinematic-first-load-late-'));
+  t.after(() => rmSync(out, { recursive: true, force: true }));
+  const hanging = new Set();
+  const timers = new Set();
+  const server = createServer((req, res) => {
+    if (req.url === '/late-slow.bin') {
+      // Requested 1.5 s after load, first byte 2.5 s later: a request waiting for its first byte keeps the wait open.
+      const timer = setTimeout(() => { res.writeHead(200, { 'Content-Type': 'application/octet-stream' }); res.end(Buffer.alloc(50000, 1)); }, 2500);
+      timers.add(timer);
+      return;
+    }
+    if (req.url === '/ticker.bin') {
+      // A stream that never goes quiet: the record must say it was cut off.
+      res.writeHead(200, { 'Content-Type': 'application/octet-stream' });
+      const timer = setInterval(() => res.write(Buffer.alloc(1000, 1)), 200);
+      timers.add(timer);
+      hanging.add(res);
+      return;
+    }
+    if (req.url === '/favicon.ico') { res.writeHead(204); res.end(); return; }
+    res.setHeader('Content-Type', 'text/html');
+    const stream = req.url === '/stream' ? 'fetch("/ticker.bin").then(r => { const read = r.body.getReader(); const pump = () => read.read().then(pump); pump(); });' : '';
+    res.end('<!doctype html><meta name="viewport" content="width=device-width"><title>Late</title><h1>Late media</h1>' +
+      '<script>setTimeout(() => fetch("/late-slow.bin").then(r => r.arrayBuffer()), 1500);' + stream + '</script>');
+  });
+  await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
+  t.after(() => new Promise(resolve => { for (const timer of timers) clearTimeout(timer); for (const res of hanging) res.destroy(); server.close(resolve); }));
+  const base = 'http://127.0.0.1:' + server.address().port;
+  const read = async (route, name) => {
+    const dir = join(out, name);
+    await execute(process.execPath, [tool, base + route, '--out', dir, '--wait', '300', '--shots', '0', '--first-load'],
+      { timeout: 120000 }).catch(() => {});
+    return JSON.parse(readFileSync(join(dir, 'proof.json'), 'utf8')).firstLoad;
+  };
+  const late = await read('/', 'late');
+  assert.ok(late.bytes >= 50000, `a late request with a slow first byte is waited for (got ${late.bytes})`);
+  assert.equal(late.capped, false, 'a page that goes quiet is not reported as cut off');
+  const stream = await read('/stream', 'stream');
+  assert.equal(stream.capped, true, 'a stream that never goes quiet is reported as cut off at the cap');
+  assert.ok(stream.inFlight >= 1);
 });

@@ -28,6 +28,7 @@ node tools/page-proof/proof.mjs http://localhost:3000/flagship --wait 8000
 | `--mobile` | off | touch + mobile browser context; combine with `--viewport 390x844` |
 | `--reduced-motion` | off | emulate the preference before navigation, then hold each shot idle for 800 ms and report motion still running (infinite animations, transform/opacity changes, a `requestAnimationFrame` loop that changes pixels, playing video, other pixel changes) and transforms that follow a scroll step, as advisory `reduced-motion` findings. A frame loop that changes nothing visible, such as ScrollTrigger's, is ignored, and so is small fixed or sticky chrome (under a quarter of the viewport) that reports scroll position, such as progress bars, chapter rails and custom scrollbars. Pixel change is not attributed to animation when the page's text changed during the idle window |
 | `--no-js` | off | disable page scripts to inspect the static fallback |
+| `--first-load` | off | record first-load transfer after the network goes quiet (see below) |
 | `--fps` | off | drive a steady 6 s scroll and report average fps and the share of frames over 34 ms. DOM pages only: headless software GL makes WebGL numbers unrepresentative |
 | `--check-layout` | off | detect overflow, broken visible images and hidden `[data-proof-essential]` elements; in no-JS and reduced-motion runs, also an h1 that exists but is not readable (a page with no h1 passes unless combined with `--check-showcase` or `--single-h1`) |
 | `--check-showcase` | off | with `--check-layout`: require a readable h1 in no-JS and reduced-motion runs, at least one visible link, and an existing target for every in-page `#fragment` link |
@@ -56,10 +57,15 @@ gaps for intentional image beats or ghosted copy. Canvas text, image lettering,
 occlusion and text contrast require visual review. A page without document
 scroll travel is sampled once.
 
-Every run records `firstLoad` in `proof.json`: the HTTP(S) bytes transferred before any
-scrolling (including redirects, and what has arrived so far for requests still in flight),
-the request and in-flight counts, and the five largest requests; the CLI prints the total
-and the largest one after the verdict. Use it for
+With `--first-load`, `proof.json` records `firstLoad` before any scrolling, once the
+network has been quiet for 2 s: no request started, no byte received and none still
+waiting for its first byte. It records the HTTP(S) bytes observed by that cutoff
+(including redirects, and what has arrived for requests still in flight), the request
+and in-flight counts, the wait, and the five largest requests. At 15 s it stops and sets
+`capped`, since a stream may never go quiet; media first requested after the quiet window
+is still missed. The CLI prints the total and the largest one; the matrix, and so
+`verify-build --runtime`, measures desktop and mobile and says when a profile was cut off.
+Transfer is measured only for pages served over HTTP(S). Use it for
 the skills' media-weight check. It records no LCP: page-proof forces software rendering for
 repeatable CI, which delayed the showcase home's LCP from about 0.4 s to 3 s, so measure LCP
 with Lighthouse's mobile preset in a browser with hardware rendering.
