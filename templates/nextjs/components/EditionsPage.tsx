@@ -28,6 +28,9 @@ const NO_SCRIPT_CSS =
 
 export function EditionsPage() {
   const [activeId, setActiveId] = React.useState(editionChapters[0]?.id ?? null);
+  // The rail marks a chapter current only once the observer runs: without JavaScript a
+  // reader can follow any chapter link, so no chapter should claim to be current.
+  const [observing, setObserving] = React.useState(false);
 
   React.useEffect(() => {
     const nodes = editionChapters
@@ -45,6 +48,7 @@ export function EditionsPage() {
     );
 
     nodes.forEach((node) => observer.observe(node));
+    setObserving(true);
     return () => observer.disconnect();
   }, []);
 
@@ -56,7 +60,7 @@ export function EditionsPage() {
       <noscript dangerouslySetInnerHTML={{ __html: NO_SCRIPT_CSS }} />
       <ScrollBackgroundMorph activeId={activeId} themes={editionThemes} />
       <TopNav />
-      <ChapterIndex activeId={activeId} />
+      <ChapterIndex activeId={observing ? activeId : null} />
 
       {editionChapters.map((chapter, i) => (
         <ChapterScene key={chapter.id} chapter={chapter} eager={i === 0} primary={i === 0} />
