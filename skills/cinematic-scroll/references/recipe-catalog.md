@@ -8,7 +8,7 @@ It is sufficient for a first build; open optional source only for a concrete gap
 |---|---|---|---|---|
 | Editorial campaign, portfolio, longread | [Editorial story](editorial-story.md) | A focal image, mask, crop, or diagram changes while copy holds | None required | Image and story in natural reading flow |
 | Product launch or explanation | [Product reveal](product-reveal.md) | One product variable drives object, labels, and atmosphere | None for CSS/SVG; local media when real time detail matters | Best explanatory plate or poster |
-| GLB, procedural object, orbit, camera flight | [Real-time 3D](real-time-3d.md) | Real geometry and a deliberate camera/object path | Compatible Three.js stack and only the decoders the asset uses | Permanent authored poster |
+| GLB, procedural object, orbit, camera flight | [Real-time 3D](real-time-3d.md) | Real geometry and a deliberate camera/object path | The host's renderer when it has one (for example Babylon.js), otherwise a compatible Three.js stack, and only the decoders the asset uses | Permanent authored poster, or an equivalent static composition when no render exists |
 
 Useful optional mechanisms include a multi-plane hero, pinned reveal, horizontal
 collection, image depth card, scrubbed video, expressive heading, material/light
@@ -31,14 +31,14 @@ Keep the host brand, native scrolling, and readable static content.
 | User asks for | Choose | Boundary / fallback |
 |---|---|---|
 | Entrance reveal, fade-up, staggered section arrival | Editorial story + a bounded entrance | Normal flow; no pin implied; content visible without JS or with reduced motion |
-| Sticky chapter, pinned reveal, scroll-controlled reveal | Editorial story + an explicit pin interval | Define start/end and release; natural flow on narrow screens |
+| Sticky chapter, pinned reveal, scroll-controlled reveal | Editorial story + an explicit pin interval | Define start/end and release; natural flow on narrow screens, except a registered pair that keeps a short pin while motion is allowed |
 | Scroll-scrubbed video, scroll-to-seek, video timeline | Product reveal + media scrubbing | Permanent poster; no autoplay; no video fetch on coarse pointer or reduced motion |
 | Tilt card, depth card, pointer parallax card | Editorial story + proximity response | Fine-hover only; preserve native links and stable hit areas; neutral static card |
 | Magnetic button, cursor attraction | Motion toolkit proximity response | Move decoration, not the control hit area; ordinary hover styling alone needs no cinematic skill |
 | Split text, word cascade, kinetic heading | Editorial story + text choreography | Preserve heading semantics; don't split controls; readable reduced-motion text |
 | Image sequence, frame-by-frame product turn | Product reveal + local frames | Budget decoding and memory; poster if assets fail |
 | Horizontal collection, sideways gallery | Editorial story + bounded collection movement | Native vertical reading flow and reachable links on mobile |
-| Gaussian splat, 3D scan, point cloud, photoreal room or captured object | Real-time 3D + [splat scene](splat-scene.md) | Camera stops inside the capture; poster from the capture; stable views on touch and under reduced motion |
+| Gaussian splat, 3D scan, point cloud, photoreal room or captured object | Real-time 3D; check the capture format first and add [splat scene](splat-scene.md) only for a Gaussian-splat capture (plain point clouds and meshes stay on a point or mesh renderer) | Camera stops inside the capture; poster from the capture; stable views on touch and under reduced motion |
 | Fluid, smoke, cloth or particle simulation, hand-drawn frames, rendered sequence | Product reveal + [bake pipeline](bake-pipeline.md) | Offline tools produce frames; the page scrubs or plays them; poster without JS |
 | Lottie, Rive, animated mascot or icon set inside a story | Editorial story + designer-authored motion in the [stack shelf](stack-shelf.md) | Pause on a readable frame under reduced motion; poster fallback; no decoration-only loops |
 | Smooth scroll, momentum, Lenis | The one smoothing layer allowed by the [stack shelf](stack-shelf.md) | Native scroll on touch and under reduced motion |

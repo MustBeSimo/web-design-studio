@@ -38,6 +38,11 @@ Look for collisions, unintended crops, blank regions, unreadable overlays, prema
 transitions, and content hidden behind fixed elements. Inspect the actual scene when
 testing an interactive control.
 
+Measure pacing against the measures scroll-audit scores: each pin's scroll length
+(150 to 400vh), the free-flow reading after every pin (at least 80vh), and the point at
+which each title becomes fully readable (by 75% of its containing pin or chapter).
+Report any deliberate exception with its reason.
+
 Those four captures miss what happens between chapters. Sample the whole scroll
 at even steps (every 5% suits most pages), letting each stop settle, and confirm
 each stop shows readable story copy or a deliberate image beat. A deliberate beat
@@ -45,7 +50,10 @@ shows the subject changing in a way the visitor could describe (compare its fram
 has readable copy on either side, and lasts no longer than the reveal needs. Stop
 counts depend on sample spacing, so treat a run of two or more blank stops at 5% as
 where to look, then judge what the frames communicate: a blank stretch that is not
-such a beat is a dead zone; fix the handoff, not the sampler.
+such a beat is a dead zone; fix the handoff, not the sampler. Apply the copy test to
+handoffs between text-bearing chapters. An intentionally uncaptioned photo sequence
+passes when its photographs carry the story and stay visible and accessible; do not
+add captions to pass a sampler.
 In server-rendered builds, also treat a hydration warning in the console as a fail.
 
 ## Honest outcomes

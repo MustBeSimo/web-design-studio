@@ -95,18 +95,23 @@ stable views in normal flow.
 
 ## Proof
 
-Verify the poster before renderer initialization and after a simulated failure.
+Verify the poster (or, when no render exists, the equivalent static composition)
+before renderer initialization and after a simulated failure.
 Exercise resize, restored scroll position, context recovery, page visibility, and
 cleanup. Use a real device for performance claims; software rendering can prove
 layout and error handling but not GPU speed.
 
-Under emulated reduced motion, wait for a frame drawn to the visible canvas
-(the poster alone proves nothing), let the scene settle, then compare two
-idle screenshots a second apart at the same scroll position. They must match.
+Test the branch each profile actually receives. Where the scene still renders under
+emulated reduced motion, wait for a frame drawn to the visible canvas (the poster
+alone proves nothing), let the scene settle, then compare two idle screenshots a
+second apart at the same scroll position. They must match. Where a profile is
+served stills instead, check the stills and that the model or capture is never
+requested, and prove the working scene separately in the normal profile.
 
 Block the viewer module and the model URL in separate runs; a blocked module never
 requests the model, so the model failure needs its own run. Each failure must
-expose the poster, all supplied copy/actions outside replaceable loader UI, and the
+expose the poster (or, when the model never rendered, the equivalent static
+composition), all supplied copy/actions outside replaceable loader UI, and the
 project's explicit failure state; never hide inactive chapters with `hidden`, `inert`, `display:none`,
 or `visibility:hidden`. If fallback forces a disclosure open, keep its control
 operable and verify a close/reopen cycle.
