@@ -37,12 +37,16 @@
     --bg:       #F3EEE3;  /* warm cream paper */
     --surface:  #FBF8F1;
     --fg:       #2B2A22;  /* deep bark */
-    --fg-dim:   #6E6B5C;
+    --fg-dim:   #58554A;  /* small text: 4.5:1 on the darkest paper it crosses */
     --sage:     #7C8B6B;  /* primary herb green */
     --sage-2:   #9DAA87;
     --moss:     #45533C;  /* deep moss */
+    --moss-ink: #34402D;  /* active rail number, which can sit over a plate */
     --clay:     #C08457;  /* warm terracotta */
-    --clay-deep: #966744; /* CTA: 4.5:1 with surface text */
+    --clay-deep: #7A4F2F; /* CTA fill (surface text 6.6:1) and the 11px footer link */
+    --clay-display: #966744; /* large clay accent words: 3:1 on every chapter wash */
+    --clay-fine: #643E24;  /* 9-12px clay text: eyebrows, plate numbers (in the plate shadow), masthead tag */
+    --fg-fine:   #3F3D34;  /* 10px captions in the plate shadow */
     --clay-2:   #D9A074;
     --bloom:    #B66C7E;  /* soft dried-rose accent */
     --line:     rgba(43,42,34,.12);
@@ -61,7 +65,7 @@
     transition:background 1.2s cubic-bezier(.22,1,.36,1);
   }
   a{color:inherit}
-  ::selection{ background:var(--sage); color:#fff; }
+  ::selection{ background:var(--moss); color:var(--surface); }
 
   /* ── fixed atmosphere: soft botanical gradient mesh + paper grain ── */
   .atmos{
@@ -98,7 +102,7 @@
   }
   .masthead .mark{ display:flex; align-items:baseline; gap:14px; pointer-events:auto; }
   .masthead .mark b{ font-family:var(--display); font-weight:500; font-size:19px; letter-spacing:.12em; color:var(--moss); }
-  .masthead .mark span{ font-family:var(--mono); font-size:9px; letter-spacing:.3em; text-transform:uppercase; color:var(--clay); }
+  .masthead .mark span{ font-family:var(--mono); font-size:9px; letter-spacing:.3em; text-transform:uppercase; color:var(--clay-fine); }
   .masthead nav{ display:flex; gap:clamp(14px,2.4vw,34px); font-family:var(--mono); font-size:10px; letter-spacing:.22em; text-transform:uppercase; }
   .masthead nav a{ color:var(--fg-dim); text-decoration:none; transition:color .3s; }
   .masthead nav a:hover{ color:var(--moss); }
@@ -110,10 +114,12 @@
     z-index:40; display:flex; flex-direction:column; gap:14px;
     font-family:var(--mono); font-size:10px; color:var(--fg-dim);
   }
-  .rail .r{ display:flex; align-items:center; gap:10px; justify-content:flex-end; opacity:.4; transition:opacity .4s, color .4s; }
+  .rail .r{ display:flex; align-items:center; gap:10px; justify-content:flex-end; transition:color .4s; }
   .rail .r .num{ letter-spacing:.12em; }
-  .rail .r .ln{ width:20px; height:1px; background:currentColor; transition:width .4s, background .4s; }
-  .rail .r.on{ opacity:1; color:var(--moss); }
+  /* inactive chapters: the number stays readable, the rule recedes */
+  .rail .r .ln{ width:20px; height:1px; background:currentColor; opacity:.4; transition:width .4s, background .4s, opacity .4s; }
+  .rail .r.on .ln{ opacity:1; }
+  .rail .r.on{ opacity:1; color:var(--moss-ink); }
   .rail .r.on .ln{ width:46px; height:2px; background:var(--clay); }
   @media (max-width:680px){ .rail{ display:none; } }
 
@@ -165,15 +171,15 @@
   }
   .figcap{
     position:absolute; left:0; bottom:-26px; display:flex; justify-content:space-between; width:100%;
-    font-family:var(--mono); font-size:10px; letter-spacing:.16em; color:var(--fg-dim);
+    font-family:var(--mono); font-size:10px; letter-spacing:.16em; color:var(--fg-fine);
   }
-  .figcap .n{ color:var(--clay); }
+  .figcap .n{ color:var(--clay-fine); }
 
   /* copy / title — warm serif editorial */
   .copytext{ position:relative; z-index:6; max-width:min(92vw,1120px); will-change:transform,opacity; }
   .eyebrow{
     font-family:var(--mono); font-size:clamp(10px,1vw,12px); letter-spacing:.34em;
-    text-transform:uppercase; color:var(--clay); margin-bottom:clamp(16px,2.4vw,28px);
+    text-transform:uppercase; color:var(--clay-fine); margin-bottom:clamp(16px,2.4vw,28px);
     display:flex; align-items:center; gap:12px;
   }
   .eyebrow::before{ content:""; width:34px; height:1px; background:var(--clay); display:inline-block; }
@@ -185,7 +191,7 @@
   }
   h2.title .ln{ display:block; overflow:hidden; }
   h2.title .ln .t{ display:inline-block; will-change:transform; }
-  h2.title .accent{ color:var(--clay); font-style:italic; font-weight:300; }
+  h2.title .accent{ color:var(--clay-display); font-style:italic; font-weight:300; }
 
   .lede{
     margin-top:clamp(22px,2.8vw,36px); max-width:46ch;
@@ -212,11 +218,13 @@
 
   /* scroll-cue badge (hero only) */
   .cuewrap{
-    position:absolute; z-index:7; left:50%; bottom:clamp(26px,5vh,52px); transform:translateX(-50%);
+    /* centred under the copy column (at page centre it covered the plate caption),
+       and high enough to clear the fixed back badge in the corner */
+    position:absolute; z-index:7; left:27%; bottom:clamp(48px,8vh,80px); transform:translateX(-50%);
     display:flex; flex-direction:column; align-items:center; gap:9px; will-change:transform,opacity;
   }
   .cue{
-    font-family:var(--mono); font-size:9px; letter-spacing:.3em; text-transform:uppercase; color:var(--fg-dim);
+    font-family:var(--mono); font-size:9px; letter-spacing:.3em; text-transform:uppercase; color:var(--fg);
     border:1px solid var(--line-2); border-radius:999px; padding:8px 16px;
     display:flex; align-items:center; gap:9px;
     background:rgba(251,248,241,.82); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);
@@ -225,6 +233,8 @@
   .cuewrap .bar{ width:1px; height:34px; background:linear-gradient(var(--sage), transparent); transform-origin:top; animation:cuebar 2.8s ease-in-out infinite; }
   @keyframes pulse{ 0%,100%{opacity:1} 50%{opacity:.3} }
   @keyframes cuebar{ 0%,100%{transform:scaleY(1)} 50%{transform:scaleY(.4)} }
+  /* short screens (landscape phones, 600px-tall windows) have no room under the copy */
+  @media (max-height:640px){ .cuewrap{ display:none; } }
 
   /* ── footer / colophon ────────────────────────────────────────── */
   footer{ position:relative; z-index:2; padding:16vh clamp(18px,5vw,80px) 14vh; }
@@ -233,12 +243,12 @@
     font-family:var(--display); font-weight:400; line-height:.98;
     font-size:clamp(2rem,7.5vw,5.4rem); letter-spacing:-.01em; color:var(--moss);
   }
-  footer .big a{ color:var(--clay); text-decoration:none; font-style:italic; }
+  footer .big a{ color:var(--clay-display); text-decoration:none; font-style:italic; }
   footer .meta{
     margin-top:28px; font-family:var(--mono); font-size:11px; letter-spacing:.14em;
     color:var(--fg-dim); text-transform:uppercase; max-width:62ch; line-height:1.9;
   }
-  footer .meta a{ color:var(--clay); text-decoration:none; border-bottom:1px solid rgba(192,132,87,.3); }
+  footer .meta a{ color:var(--clay-deep); text-decoration:none; border-bottom:1px solid rgba(192,132,87,.3); }
 
   /* ── mobile ─────────────────────────────────────────────────────── */
   @media (max-width:680px){
@@ -369,14 +379,15 @@
         <h2>A MINUTE THAT IS YOURS</h2>
         <p>Three drops, warmed between the palms, drawn slow across the face and throat. The ritual is short on purpose — a daily pause that asks for nothing but a breath and your attention.</p>
       </section>
-      <section id="join-chapter">
+      <section id="join">
         <h2>GROW WITH US</h2>
         <p>Join the field list and we will send the season ahead of it — what is going in the ground, what is coming off the still, and the small batches before they are gone. NATURALLY ROOTED, twice a season.</p>
+        <p><a href="mailto:hello@example.com?subject=NATURALLY%20ROOTED%20field%20list">Join the field list →</a></p>
       </section>
     </article>
   </main>
 
-<footer id="join">
+<footer id="colophon">
   <div class="vine"></div>
   <div class="big">Rooted in the field.<br>Grown for the <a href="mailto:hello@example.com">skin you live in →</a></div>
   <div class="meta">
@@ -552,6 +563,58 @@ const smooth=(e0,e1,x)=>{ if(x<=e0)return 0; if(x>=e1)return 1; const t=(x-e0)/(
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const isTouch = matchMedia('(hover: none) and (pointer: coarse)').matches;
 const isMobile = () => innerWidth <= 680;
+/* The motion engine is chosen once per load. If a rotation, a window resize or the OS setting
+   crosses the phone breakpoint or flips reduced motion, reload so the matching engine runs, and
+   return the reader to the same point in the same chapter: the layouts differ in height, so the
+   browser's own scroll restore would land in another chapter. */
+const RESUME_KEY = 'naturally-rooted:resume';
+/* The reading place is recorded on scroll and frozen while a resize lays the page out again:
+   by the time a media query reports its change, the new layout is already in place. */
+const readingPlace = () => { const mid = innerHeight / 2;
+  for (const s of document.querySelectorAll('section[id], footer[id]')) { const r = s.getBoundingClientRect();
+    if (r.top <= mid && r.bottom > mid) return { id: s.id, f: (mid - r.top) / r.height }; }
+  return null; };
+let place = null, placeTick = false, frozenUntil = 0;
+addEventListener('scroll', () => { if (placeTick) return; placeTick = true;
+  requestAnimationFrame(() => { placeTick = false; if (performance.now() >= frozenUntil) place = readingPlace(); }); }, { passive: true });
+addEventListener('resize', () => { frozenUntil = performance.now() + 400; }, { passive: true });
+/* the reader's own scrolling is always recorded, even just after a resize */
+for (const t of ['wheel', 'touchmove', 'keydown', 'pointerdown']) addEventListener(t, () => { frozenUntil = 0; }, { passive: true });
+addEventListener('load', () => { place = readingPlace(); }, { once: true });
+for (const q of ['(max-width:680px)', '(prefers-reduced-motion: reduce)'])
+  matchMedia(q).addEventListener?.('change', () => {
+    /* the place travels in this history entry, which survives the reload without storage */
+    /* a page's own state is wrapped, not merged, so it comes back exactly as it was */
+    if (place) try { history.replaceState({ [RESUME_KEY]: place, page: history.state }, ''); history.scrollRestoration = 'manual'; } catch {}
+    location.reload();
+  });
+(function resumeChapter(){
+  let resume = null;
+  try { const st = history.state;
+    if (st && typeof st === 'object' && st[RESUME_KEY]) { resume = st[RESUME_KEY]; history.replaceState(st.page ?? null, ''); } } catch {}
+  if (!resume) return;
+  /* an instant jump (the page scrolls smoothly otherwise, and a running animation would outlast
+     the reader going back); never once the reader has moved */
+  const place = () => { const s = document.getElementById(resume.id); if (!s || moved) return;
+    const r = s.getBoundingClientRect(), root = document.documentElement, was = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    scrollTo(0, Math.max(0, scrollY + r.top + resume.f * r.height - innerHeight / 2));
+    root.style.scrollBehavior = was; };
+  /* GSAP adds THE RITUAL's pin spacer after load: re-place while the page settles (2 s from load),
+     and never once the reader has moved */
+  let moved = false, settle = 0;
+  /* the reader moving, or going back or forward, ends the return */
+  for (const t of ['wheel', 'touchstart', 'keydown', 'pointerdown', 'popstate', 'hashchange']) addEventListener(t, () => { moved = true; }, { once: true, passive: true });
+  const ro = 'ResizeObserver' in window ? new ResizeObserver(() => { if (!moved && performance.now() < settle) place(); else ro.disconnect(); }) : null;
+  addEventListener('DOMContentLoaded', () => { if (!moved) place(); }, { once: true });
+  /* while settling, a scroll the reader did not make (a library restoring its own scroll memory)
+     is put back; place() converges, since scrolling to the same offset fires no event */
+  let replace = 0;
+  addEventListener('scroll', () => { if (!moved && performance.now() < settle && !replace)
+    replace = requestAnimationFrame(() => { replace = 0; place(); }); }, { passive: true });
+  addEventListener('load', () => { if (!moved) { place(); settle = performance.now() + 2000; ro?.observe(document.body); }
+    try { history.scrollRestoration = 'auto'; } catch {} }, { once: true });
+})();
 
 const reel = document.getElementById('reel');
 reel.querySelector('.static-story').remove();
@@ -687,9 +750,12 @@ const bar = document.getElementById('scrollbar');
       const fig=sec.querySelector('.figwrap'); if(fig) movers.push({el:fig, axis:'y', amp:42});
       const rom=sec.querySelector('.roman');   if(rom) movers.push({el:rom, axis:'x', amp:56});
     });
-    let centers=[]; const measure=()=>{ centers=movers.map(m=>{ const r=m.el.getBoundingClientRect(); return r.top+scrollY+r.height/2; }); };
-    measure(); addEventListener('resize', measure, {passive:true});
     const cur=movers.map(()=>0); let raf=0, until=0;
+    /* measure the resting centre: remove the parallax offset this engine has applied (y movers only) */
+    let centers=[]; const measure=()=>{ centers=movers.map((m,i)=>{ const r=m.el.getBoundingClientRect(); return r.top+scrollY+r.height/2-(m.axis==='y'?cur[i]:0); }); };
+    measure(); addEventListener('resize', measure, {passive:true});
+    /* GSAP pins THE RITUAL after load and adds its spacer: re-measure whenever the page height changes */
+    if('ResizeObserver' in window) new ResizeObserver(()=>{ measure(); until=performance.now()+700; if(!raf) raf=requestAnimationFrame(loop); }).observe(document.body);
     const loop=()=>{ const vh=innerHeight, mid=scrollY+vh/2; let moving=false;
       movers.forEach((m,i)=>{ const target=clamp(-(mid-centers[i])/vh*m.amp, -m.amp, m.amp);
         cur[i]+=(target-cur[i])*0.1;
@@ -769,7 +835,8 @@ const bar = document.getElementById('scrollbar');
       const cue=sec.querySelector('.cuewrap');
       if(cue){ const d=+cue.dataset.depth;
         cue.style.transform=`translate(-50%, ${(drift*110*d).toFixed(1)}px) translateZ(60px)`;
-        cue.style.opacity=(1-smooth(0.10,0.34,T)).toFixed(3);
+        /* fade on page scroll, not chapter progress: the first chapter is already ~29% through at load */
+        cue.style.opacity=(1-smooth(0.04,0.4,scrollY/vh)).toFixed(3);
       }
     });
     if(!pTick){ progress(); }
@@ -778,6 +845,9 @@ const bar = document.getElementById('scrollbar');
   function onScroll(){ if(!ticking){ ticking=true; requestAnimationFrame(parallax); } }
   addEventListener('scroll',onScroll,{passive:true});
   addEventListener('resize',()=>{ticking=true;requestAnimationFrame(parallax);},{passive:true});
+  /* GSAP pins THE RITUAL after load and adds its spacer, which moves every later chapter:
+     re-measure whenever the page height changes, or the final chapter runs ~150vh early */
+  if('ResizeObserver' in window) new ResizeObserver(()=>{ measure(); onScroll(); }).observe(document.body);
   if(!isTouch && !reduce) addEventListener('pointermove',onScroll,{passive:true});
   parallax();
 
