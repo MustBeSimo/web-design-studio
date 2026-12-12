@@ -201,6 +201,8 @@ export function judgeElement(e) {
 /** Serialized into the page: visible text elements in the viewport, marked for the captures. */
 export function collectTargets() {
   const out = new Map();
+  // Elements whose background fills lettering, with the layers to keep in the captures.
+  window.__contrastClips = new Map();
   const skipped = { generated: 0, iframe: 0, form: 0, scroller: 0 };
   const pathOf = (el) => {
     const parts = [];
@@ -274,9 +276,9 @@ export function collectTargets() {
       // since they are judged once finished.
       // Lettering filled by a background clipped to the glyphs (gradient headlines), on the
       // element or an ancestor, keeps that fill when the captures make text transparent.
-      // Mark the painting element with the layers that stay (those not clipped to the text,
+      // Record the painting element with the layers that stay (those not clipped to the text,
       // such as a box behind the letters), so the captures drop only the lettering's fill,
-      // and read the shown pixels. The marks are cleared after each step.
+      // and read the shown pixels. The override is applied inline, after the shown capture.
       const layersOf = (v) => { const out = []; let depth = 0, cur = '';
         for (const ch of v) { if (ch === '(') depth++; else if (ch === ')') depth--;
           if (ch === ',' && depth === 0) { out.push(cur.trim()); cur = ''; } else cur += ch; }
@@ -287,13 +289,12 @@ export function collectTargets() {
         const clips = [ns.webkitBackgroundClip, ns.backgroundClip].find((v) => /(^|,)\s*text\s*(,|$)/.test(v || ''));
         if (!clips) continue;
         clipped = true;
-        if (n.hasAttribute('data-contrast-clip')) continue;
+        if (window.__contrastClips.has(n)) continue;
         const list = clips.split(',').map((s) => s.trim()), clipOf = (i) => list[i % list.length];
         const images = layersOf(ns.backgroundImage);
-        n.style.setProperty('--contrast-clip-image', images.map((img, i) => (clipOf(i) === 'text' ? 'none' : img)).join(', '));
         // The background colour is clipped like the bottom layer.
-        n.style.setProperty('--contrast-clip-color', clipOf(images.length - 1) === 'text' ? 'transparent' : ns.backgroundColor);
-        n.setAttribute('data-contrast-clip', '');
+        window.__contrastClips.set(n, [images.map((img, i) => (clipOf(i) === 'text' ? 'none' : img)).join(', '),
+          clipOf(images.length - 1) === 'text' ? 'transparent' : ns.backgroundColor]);
       }
       const simple = colour && opacity === 1 && !blended && !pseudoColour && !clipped && cs.webkitTextFillColor === cs.color &&
         cs.getPropertyValue('-webkit-text-stroke-width') === '0px';
@@ -342,7 +343,6 @@ export function collectTargets() {
 const STATE_CSS = (color) => '*:not(svg):not(svg *){color:transparent!important;-webkit-text-fill-color:transparent!important;' +
   'text-shadow:none!important;-webkit-text-stroke:0!important;caret-color:transparent!important;' +
   'text-decoration-color:transparent!important;transition:none!important}' +
-  '[data-contrast-clip]{background-image:var(--contrast-clip-image)!important;background-color:var(--contrast-clip-color)!important}' +
   // Underlines and other decorations stay hidden: contrast is judged on the letters, and a
   // faint decorative underline would otherwise count as stroke pixels.
   `[data-contrast-target]{color:${color}!important;-webkit-text-fill-color:${color}!important;text-decoration-color:transparent!important}`;
@@ -427,6 +427,14 @@ export async function probeContrast(target, { mobile = false, dark = false, redu
                 frozen.map(([p, v]) => `${p}:${v}!important`).join(';') + '}');
             }
           }
+          // Lettering filled by a clipped background loses that fill in the remaining captures.
+          // Inline and important, so a page's own inline !important background cannot win.
+          for (const [el, [image, color]] of window.__contrastClips || []) {
+            for (const [p, v] of [['background-image', image], ['background-color', color]]) {
+              window.__contrastFrozen.push([el, p, el.style.getPropertyValue(p), el.style.getPropertyPriority(p)]);
+              el.style.setProperty(p, v, 'important');
+            }
+          }
           const freeze = document.createElement('style'); freeze.id = '__contrast_freeze'; freeze.textContent = pseudoRules.join('\n');
           const s = document.createElement('style'); s.id = '__contrast_state';
           document.head.append(freeze, s);
@@ -444,15 +452,12 @@ export async function probeContrast(target, { mobile = false, dark = false, redu
         document.getElementById('__contrast_state')?.remove();
         document.getElementById('__contrast_freeze')?.remove();
         for (const el of document.querySelectorAll('[data-contrast-pseudo]')) el.removeAttribute('data-contrast-pseudo');
-        for (const el of document.querySelectorAll('[data-contrast-clip]')) {
-          el.removeAttribute('data-contrast-clip');
-          el.style.removeProperty('--contrast-clip-image');
-          el.style.removeProperty('--contrast-clip-color');
-        }
-        for (const [el, p, value, priority] of window.__contrastFrozen || []) {
+        // In reverse: a property set twice (frozen, then overridden for lettering) ends original.
+        for (const [el, p, value, priority] of (window.__contrastFrozen || []).reverse()) {
           if (value) el.style.setProperty(p, value, priority); else el.style.removeProperty(p);
         }
         window.__contrastFrozen = [];
+        window.__contrastClips = null;
         for (const el of document.querySelectorAll('[data-contrast-target]')) {
           let o = 1;
           for (let p = el; p; p = p.parentElement) o *= Number(getComputedStyle(p).opacity);

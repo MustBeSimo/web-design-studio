@@ -24,7 +24,9 @@ section{height:900px;display:flex;align-items:center;justify-content:center;gap:
 </style></head><body>
 <header style="position:fixed;top:0;left:0;right:0;height:120px;background:rgba(20,20,20,.9);z-index:2"></header>
 <div id="under" style="position:fixed;top:60px;left:400px;color:#999;z-index:1">Text that only ever sits under the header.</div>
-<section><p id="ok">Readable dark text on white paper.</p></section>
+<section><p id="ok">Readable dark text on white paper.</p>
+<p id="clipimportant" style="font-size:24px;background:linear-gradient(#000,#000) text !important;color:transparent">Black lettering set inline as important</p>
+<p id="clipvar" style="font-size:24px;--contrast-clip-image:linear-gradient(#000,#000);background-image:var(--contrast-clip-image);-webkit-background-clip:text;background-clip:text;color:transparent">Black lettering from a page variable</p></section>
 <section class="photo"><p id="low" style="color:#9a9a9a">Grey text over a pale gradient.</p></section>
 <section class="dark"><p id="faded" style="color:#fff;opacity:.35">Faded white text on near black.</p></section>
 <section class="dark"><p id="white" style="color:#fff">White text on near black.</p>
@@ -178,6 +180,10 @@ test('contrast probe flags faint and faded text and passes readable text', async
     // that later drops its gradient for #eee on #111 kept failing at 1.16:1).
     assert.ok(by['#cliplayers']?.pass, `clip layers: ${JSON.stringify(by['#cliplayers'])}`);
     assert.ok(by['#clipswap']?.pass, `clip swap: ${JSON.stringify(by['#clipswap'])}`);
+    // Second review: an inline !important gradient and a page variable that shares the
+    // probe's old property name both read 1:1 until the override moved to inline styles.
+    assert.ok(by['#clipimportant']?.pass, `clip important: ${JSON.stringify(by['#clipimportant'])}`);
+    assert.ok(by['#clipvar']?.pass, `clip var: ${JSON.stringify(by['#clipvar'])}`);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
