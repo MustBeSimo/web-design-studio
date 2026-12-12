@@ -462,10 +462,13 @@ export async function probeContrast(target, { mobile = false, dark = false, redu
         }
         for (const [el, style] of window.__contrastClipStyles || []) {
           // Put the attribute back verbatim, then re-apply what the page itself changed during
-          // the captures (anything but the backgrounds the probe overrode).
+          // the captures (anything but the backgrounds the probe overrode): values it set and
+          // properties it removed.
           const live = [...el.style].filter((p) => !p.startsWith('background'))
             .map((p) => [p, el.style.getPropertyValue(p), el.style.getPropertyPriority(p)]);
+          const kept = new Set(live.filter(([, v]) => v).map(([p]) => p));
           if (style === null) el.removeAttribute('style'); else el.setAttribute('style', style);
+          for (const p of [...el.style]) if (!p.startsWith('background') && el.style.getPropertyValue(p) && !kept.has(p)) el.style.removeProperty(p);
           for (const [p, v, pr] of live) {
             if (el.style.getPropertyValue(p) !== v || el.style.getPropertyPriority(p) !== pr) el.style.setProperty(p, v, pr);
           }

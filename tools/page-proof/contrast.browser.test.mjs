@@ -19,6 +19,7 @@ section{height:900px;display:flex;align-items:center;justify-content:center;gap:
 @keyframes fadecolour{to{color:#eee}}
 .pseudo{position:relative;isolation:isolate;color:#444;padding:8px;display:inline-block}
 .pseudo::before{content:'';position:absolute;inset:0;z-index:-1;color:#000;background:currentColor}
+#clipundim{opacity:.12}
 #clipswap{position:fixed;top:240px;left:20px;z-index:3;font-size:18px;padding:0 6px;background:linear-gradient(#000,#333);-webkit-background-clip:text;background-clip:text;color:transparent}
 #clipswap.plain{background:#111;-webkit-background-clip:border-box;background-clip:border-box;color:#eee}
 </style></head><body>
@@ -38,6 +39,7 @@ section{height:900px;display:flex;align-items:center;justify-content:center;gap:
 <p id="cliplow" style="background:linear-gradient(90deg,#3a3a3a,#4a4a4a);-webkit-background-clip:text;background-clip:text;color:transparent">Dim gradient lettering on near black</p>
 <h2 id="cliplayers" style="display:inline-block;padding:8px;font-size:32px;color:transparent;background:linear-gradient(#fff,#fff),linear-gradient(#000,#000);-webkit-background-clip:text,padding-box;background-clip:text,padding-box">White letters on their own black box</h2></section>
 <div id="clipswap">Label that drops its gradient on scroll</div>
+<div style="position:fixed;top:200px;right:20px;z-index:3;background:#fff;padding:4px"><p id="clipundim" style="margin:0;font-size:24px;opacity:1;background:linear-gradient(#000,#000);-webkit-background-clip:text;background-clip:text;color:transparent">Lettering whose override a script removes</p></div>
 <div style="position:fixed;top:340px;left:20px;z-index:3;background:#fff;padding:4px"><p id="clipdim" style="margin:0;font-size:24px;background:linear-gradient(#000,#000);-webkit-background-clip:text;background-clip:text;color:transparent">Lettering a script dims</p></div>
 <div style="position:fixed;top:300px;left:20px;z-index:3;background:#fff;padding:4px"><p id="clipshorthand" style="margin:0;font-size:24px;--paint:linear-gradient(#000,#000) text;background:var(--paint);color:transparent">Shorthand lettering</p></div>
 <section style="flex-direction:column;align-items:flex-start;padding-left:200px">
@@ -89,7 +91,7 @@ addEventListener('scroll', () => {
 // A script that dims gradient lettering once, during the first capture sequence: the dim
 // state must survive the probe's clean-up.
 new MutationObserver((_, obs) => {
-  if (document.getElementById('__contrast_state')) { clipdim.style.opacity = '0.12'; obs.disconnect(); }
+  if (document.getElementById('__contrast_state')) { clipdim.style.opacity = '0.12'; clipundim.style.removeProperty('opacity'); obs.disconnect(); }
 }).observe(document.head, { childList: true });
 // Deterministic stand-in for script-driven opacity: dim once when the capture styles appear.
 new MutationObserver(() => {
@@ -199,6 +201,8 @@ test('contrast probe flags faint and faded text and passes readable text', async
     // Fourth review: restoring the style attribute erased a script's own change made during
     // the captures, so faint lettering passed at 21:1.
     assert.equal(by['#clipdim']?.pass, false, `clip dim: ${JSON.stringify(by['#clipdim'])}`);
+    // Fifth review: an inline override the page removes during the captures stays removed.
+    assert.equal(by['#clipundim']?.pass, false, `clip undim: ${JSON.stringify(by['#clipundim'])}`);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
