@@ -65,7 +65,7 @@
     transition:background 1.2s cubic-bezier(.22,1,.36,1);
   }
   a{color:inherit}
-  ::selection{ background:var(--sage); color:#fff; }
+  ::selection{ background:var(--moss); color:var(--surface); }
 
   /* ── fixed atmosphere: soft botanical gradient mesh + paper grain ── */
   .atmos{
@@ -114,9 +114,11 @@
     z-index:40; display:flex; flex-direction:column; gap:14px;
     font-family:var(--mono); font-size:10px; color:var(--fg-dim);
   }
-  .rail .r{ display:flex; align-items:center; gap:10px; justify-content:flex-end; opacity:.4; transition:opacity .4s, color .4s; }
+  .rail .r{ display:flex; align-items:center; gap:10px; justify-content:flex-end; transition:color .4s; }
   .rail .r .num{ letter-spacing:.12em; }
-  .rail .r .ln{ width:20px; height:1px; background:currentColor; transition:width .4s, background .4s; }
+  /* inactive chapters: the number stays readable, the rule recedes */
+  .rail .r .ln{ width:20px; height:1px; background:currentColor; opacity:.4; transition:width .4s, background .4s, opacity .4s; }
+  .rail .r.on .ln{ opacity:1; }
   .rail .r.on{ opacity:1; color:var(--moss-ink); }
   .rail .r.on .ln{ width:46px; height:2px; background:var(--clay); }
   @media (max-width:680px){ .rail{ display:none; } }
@@ -231,6 +233,8 @@
   .cuewrap .bar{ width:1px; height:34px; background:linear-gradient(var(--sage), transparent); transform-origin:top; animation:cuebar 2.8s ease-in-out infinite; }
   @keyframes pulse{ 0%,100%{opacity:1} 50%{opacity:.3} }
   @keyframes cuebar{ 0%,100%{transform:scaleY(1)} 50%{transform:scaleY(.4)} }
+  /* short screens (landscape phones, 600px-tall windows) have no room under the copy */
+  @media (max-height:640px){ .cuewrap{ display:none; } }
 
   /* ── footer / colophon ────────────────────────────────────────── */
   footer{ position:relative; z-index:2; padding:16vh clamp(18px,5vw,80px) 14vh; }
@@ -378,6 +382,7 @@
       <section id="join">
         <h2>GROW WITH US</h2>
         <p>Join the field list and we will send the season ahead of it — what is going in the ground, what is coming off the still, and the small batches before they are gone. NATURALLY ROOTED, twice a season.</p>
+        <p><a href="mailto:hello@example.com?subject=NATURALLY%20ROOTED%20field%20list">Join the field list →</a></p>
       </section>
     </article>
   </main>
@@ -558,6 +563,10 @@ const smooth=(e0,e1,x)=>{ if(x<=e0)return 0; if(x>=e1)return 1; const t=(x-e0)/(
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const isTouch = matchMedia('(hover: none) and (pointer: coarse)').matches;
 const isMobile = () => innerWidth <= 680;
+/* The motion engine is chosen once per load. If a rotation, a window resize or the OS setting
+   crosses the phone breakpoint or flips reduced motion, reload so the matching engine runs. */
+for (const q of ['(max-width:680px)', '(prefers-reduced-motion: reduce)'])
+  matchMedia(q).addEventListener?.('change', () => location.reload());
 
 const reel = document.getElementById('reel');
 reel.querySelector('.static-story').remove();
