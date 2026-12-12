@@ -86,21 +86,24 @@ export function measureTargets(hidden, black, white, shown, width, height, targe
     // Thin small text never fills a pixel (its step peaks near 94%), so a step cut-off
     // cannot tell it from a faint veil; the colour-gap check below catches stronger veils.
     let useCss = !!t.css && peak >= 0.6 * 255 * (t.opacity ?? 1);
+    let gap = null, gapRel = null;
     if (useCss) {
-      const gaps = [];
+      const gaps = [], rels = [];
       for (const [i, lo] of strokes) {
         const c = lo / peak;
         if (c < 0.9) continue;
-        let gap = 0;
+        let g = 0, d = 0;
         for (let k = 0; k < 3; k++) {
           const recovered = clamp((shown[i + k] - (1 - c) * hidden[i + k]) / c);
           const expected = t.css[k] * t.css[3] + hidden[i + k] * (1 - t.css[3]);
-          gap = Math.max(gap, Math.abs(recovered - expected));
+          g = Math.max(g, Math.abs(recovered - expected));
+          d = Math.max(d, Math.abs(hidden[i + k] - expected));
         }
-        gaps.push(gap);
+        gaps.push(g); rels.push(g / Math.max(d, 1));
       }
-      gaps.sort((p, q) => p - q);
-      if (!gaps.length || gaps[Math.floor(gaps.length / 2)] > 24) useCss = false;
+      gaps.sort((p, q) => p - q); rels.sort((p, q) => p - q);
+      if (gaps.length) { gap = gaps[Math.floor(gaps.length / 2)]; gapRel = rels[Math.floor(rels.length / 2)]; }
+      if (gap === null || gap > 24) useCss = false;
     }
     for (const [i, lo] of strokes) {
       // Coverage: how much of this pixel the glyph fills, from its black-to-white step.
@@ -125,13 +128,30 @@ export function measureTargets(hidden, black, white, shown, width, height, targe
       ratios.push((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05));
     }
     const path = useCss ? 'css' : 'pixels';
-    if (!ratios.length) return { key: t.key, strokes: 0, peak, exposure, path, median: null, p20: null, p10: null };
+    if (!ratios.length) return { key: t.key, strokes: 0, peak, exposure, path, gap, gapRel, median: null, p20: null, p10: null };
     ratios.sort((p, q) => p - q);
     // The k-th smallest, k = the share rounded up: p20 below a threshold means at least
     // a fifth of the stroke pixels are below it.
     const at = (q) => ratios[Math.max(0, Math.ceil(ratios.length * q) - 1)];
-    return { key: t.key, strokes: ratios.length, peak, exposure, path, median: at(0.5), p20: at(0.2), p10: at(0.1) };
+    return { key: t.key, strokes: ratios.length, peak, exposure, path, gap, gapRel, median: at(0.5), p20: at(0.2), p10: at(0.1) };
   });
+}
+
+/**
+ * The steps that judge an element: those at its peak opacity (a reveal has finished) that
+ * also show a fair share of its letters. A step that catches a sliver of them, one or two
+ * stroke pixels as the text is cut off or crossed by an edge, measures noise, not text.
+ * A small glyph that never shows more than a few stroke pixels is still judged.
+ */
+export function settledRuns(open) {
+  const peak = Math.max(...open.map((r) => r.opacity));
+  const measured = open.filter((r) => r.opacity >= peak - 0.02 && r.p20 !== null);
+  // Stroke pixels grow with the square of the rendered size, so compare densities: a header
+  // that shrinks on scroll is still judged at its small size.
+  const density = (r) => r.strokes / (r.size || 1) ** 2;
+  const densest = Math.max(0, ...measured.map(density));
+  const floor = Math.min(4, Math.max(0, ...measured.map((r) => r.strokes)));
+  return measured.filter((r) => density(r) >= 0.25 * densest && r.strokes >= floor);
 }
 
 /** Serialized into the page: visible text elements in the viewport, marked for the captures. */
@@ -403,7 +423,7 @@ export async function probeContrast(target, { mobile = false, dark = false, redu
         // Size and weight per step: a header can shrink on scroll and change its threshold.
         const need = t.size >= 24 || (t.size >= 18.66 && t.weight >= 700) ? 3 : 4.5;
         const y = Math.round(t.rects.reduce((sum, r) => sum + r.y + r.h / 2, 0) / t.rects.length);
-        list.runs.push({ opacity: t.opacity, size: t.size, need, y, covered, moved, peak: m.peak, exposure: m.exposure, path: m.path, strokes: m.strokes,
+        list.runs.push({ opacity: t.opacity, size: t.size, need, y, covered, moved, peak: m.peak, exposure: m.exposure, path: m.path, gap: m.gap, gapRel: m.gapRel, strokes: m.strokes,
           median: usable ? m.median : null, p20: usable ? m.p20 : null, p10: usable ? m.p10 : null,
           raw: moved ? null : { p20: m.p20, median: m.median, p10: m.p10 }, at: count ? k / count : 0 });
         seen.set(m.key, list);
@@ -439,7 +459,7 @@ export async function probeContrast(target, { mobile = false, dark = false, redu
       }
       // A reveal animates element opacity: judge only the steps where it has finished.
       const peak = Math.max(...open.map((r) => r.opacity));
-      const settled = open.filter((r) => r.opacity >= peak - 0.02 && r.p20 !== null);
+      const settled = settledRuns(open);
       if (!settled.length) { unmeasured++; continue; }
       // The worst step relative to its own threshold.
       const worst = settled.reduce((a, b) => (b.p20 / b.need < a.p20 / a.need ? b : a));
@@ -447,7 +467,8 @@ export async function probeContrast(target, { mobile = false, dark = false, redu
         p20: +worst.p20.toFixed(2), median: +worst.median.toFixed(2), p10: +worst.p10.toFixed(2),
         at: +worst.at.toFixed(2), pass: worst.p20 >= worst.need, path: worst.path,
         runs: e.runs.map((r) => ({ at: +r.at.toFixed(2), opacity: +r.opacity.toFixed(2), size: r.size, need: r.need, covered: r.covered, moved: r.moved,
-          peak: r.peak, strokes: r.strokes, p20: r.p20 === null ? null : +r.p20.toFixed(2) })) };
+          peak: r.peak, strokes: r.strokes, path: r.path, gap: r.gap, gapRel: r.gapRel === null || r.gapRel === undefined ? null : +r.gapRel.toFixed(3),
+          p20: r.p20 === null ? null : +r.p20.toFixed(2) })) };
       // Text held in place across scroll steps (fixed, sticky or pinned) does not scroll
       // in, so its dimmer states are states readers see, not a reveal in progress: list
       // sustained failures there for review.

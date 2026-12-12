@@ -1,7 +1,7 @@
 // Unit tests for the pixel contrast measurement in contrast.mjs (no browser needed).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { measureTargets } from './contrast.mjs';
+import { measureTargets, settledRuns } from './contrast.mjs';
 
 const W = 20, H = 10;
 const GLYPH = [2, 2, 10, 6]; // x0, y0, x1, y1: 8 x 4 = 32 stroke pixels
@@ -128,4 +128,28 @@ test('when the shown letters differ from the CSS colour, the shown pixels decide
   const c = captures({ bg: [255, 255, 255], shown: [184, 184, 184] });
   const [r] = measure(c, [{ key: 'veil', rects, css: [102, 102, 102, 1] }]);
   assert.ok(r.p20 < 2.2, `veiled ${r.p20}`);
+});
+
+test('each measurement reports its colour gap, so a pixel-path verdict can be traced', () => {
+  // The veil case above: CSS #666 rendered #b8b8b8 on white is a gap of 82 levels, a little
+  // over half the 153-level distance between the CSS colour and the background.
+  const c = captures({ bg: [255, 255, 255], shown: [184, 184, 184] });
+  const [r] = measure(c, [{ key: 'veil', rects, css: [102, 102, 102, 1] }]);
+  assert.equal(r.path, 'pixels');
+  assert.equal(r.gap, 82);
+  assert.ok(Math.abs(r.gapRel - 82 / 153) < 0.001, `gapRel ${r.gapRel}`);
+});
+
+test('a step that catches only a sliver of the letters does not judge the element', () => {
+  // The AI-card tag on the renaissance example: one step found a single stroke pixel
+  // (3.4:1) between steps that found 60 and 39 (8.0:1 and 7.6:1).
+  const run = (strokes, p20, opacity = 1, size = 9) => ({ opacity, strokes, p20, size });
+  assert.deepEqual(settledRuns([run(60, 8.02), run(1, 3.4), run(39, 7.57)]).map((r) => r.p20), [8.02, 7.57]);
+  // Steps before a reveal finished are still left out, and a small glyph that never
+  // shows more than a few pixels is still judged.
+  assert.deepEqual(settledRuns([run(40, 2.0, 0.5), run(40, 6, 1)]).map((r) => r.p20), [6]);
+  assert.deepEqual(settledRuns([run(9, 3.57), run(9, 7.66)]).map((r) => r.p20), [3.57, 7.66]);
+  // Stroke pixels grow with the square of the size: a header that shrinks from 32px to 16px
+  // on scroll shows a quarter of the pixels, and its small steps still judge it.
+  assert.deepEqual(settledRuns([run(1548, 3.03, 1, 32), run(325, 3.03, 1, 16)]).map((r) => r.size), [32, 16]);
 });
