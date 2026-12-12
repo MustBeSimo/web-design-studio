@@ -205,7 +205,8 @@ mask-image:radial-gradient(ellipse calc(var(--b0)*1.25) var(--b0) at 36% 35%,#00
   const fxEls=[...document.querySelectorAll('[data-fx]')], stepsLine=document.querySelector('.steps-line');
   const idxNum=document.querySelector('.index .num'), scrollCue=document.querySelector('.scroll-cue');
   let fxMeta=[];
-  function measureFx(){const y=scrollY;fxMeta=fxEls.map(el=>{const r=el.getBoundingClientRect();return{el,fx:el.dataset.fx,i:+(el.dataset.i||0),top:r.top+y,h:r.height}})}
+  // Measure each element at rest: its own reveal transform would otherwise shift the timing on every resize.
+  function measureFx(){const y=scrollY,kept=fxEls.map(el=>el.style.transform);fxEls.forEach(el=>{el.style.transform="none"});fxMeta=fxEls.map(el=>{const r=el.getBoundingClientRect();return{el,fx:el.dataset.fx,i:+(el.dataset.i||0),top:r.top+y,h:r.height}});fxEls.forEach((el,k)=>{el.style.transform=kept[k]})}
   function applyFx(){
     const vh=innerHeight,mob=innerWidth<701?.6:1,y=scrollY,maxY=document.documentElement.scrollHeight-vh;
     for(const m of fxMeta){
