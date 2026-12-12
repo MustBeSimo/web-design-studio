@@ -29,12 +29,13 @@
     --bg:       #F5F0E6;
     --surface:  #ECE4D5;
     --fg:       #2B2622;
-    --fg-dim:   #6B6156;
+    --fg-dim:   #4E463C;
     --accent:   #9A6A3C;
     --line:     rgba(43,38,34,.16);
 
     /* supporting tints — all mixed from the roles above */
     --accent-deep: #7E5530;
+    --accent-ink:  #623A16;   /* accent for small text: 4.5:1 on the dusk sky */
     --ink-soft:    #45403A;
     --bg-72:       rgba(245,240,230,.72);
     --bg-0:        rgba(245,240,230,0);
@@ -121,18 +122,21 @@
   .folio{
     position:fixed; right:var(--gutter); bottom:max(18px, env(safe-area-inset-bottom)); z-index:40;
     display:flex; align-items:baseline; gap:14px; pointer-events:none;
+    padding:6px 10px; background:var(--bg-72);
     font-family:var(--sans); font-size:.66rem; letter-spacing:.22em; text-transform:uppercase; color:var(--fg-dim);
   }
   .folio b{ color:var(--fg); font-weight:600; font-size:.8rem; letter-spacing:.1em; font-family:var(--mono); }
   .folio .note{ white-space:nowrap; }
-  @media (max-width:640px){ .folio{ gap:10px; font-size:.6rem; padding:6px 10px; background:var(--bg-72); right:max(12px, env(safe-area-inset-right)); } .folio .note{ display:none; } }
+  @media (max-width:640px){ .folio{ gap:10px; font-size:.6rem; right:max(12px, env(safe-area-inset-right)); } .folio .note{ display:none; } }
+  /* 320px phones: the back badge reaches the folio, so the folio sits just above it */
+  @media (max-width:359px){ .folio{ bottom:max(60px, calc(env(safe-area-inset-bottom) + 42px)); } }
 
   /* ── Page frame ──────────────────────────────────────────────── */
   main{ display:block; }
   .ch{ position:relative; padding:0 var(--gutter); }
   .wrap{ max-width:1320px; margin:0 auto; }
   .kicker{
-    font-family:var(--sans); font-size:.68rem; letter-spacing:.3em; text-transform:uppercase; color:var(--accent);
+    font-family:var(--sans); font-size:.68rem; letter-spacing:.3em; text-transform:uppercase; color:var(--accent-ink);
     display:flex; align-items:center; gap:16px; margin:0 0 26px;
   }
   .kicker::before{ content:""; width:40px; height:1px; background:var(--accent); flex:none; }
@@ -166,7 +170,7 @@
     font-variant-caps:small-caps; letter-spacing:.08em; font-size:.82rem; color:var(--fg-dim);
     margin-top:14px; display:flex; justify-content:space-between; gap:16px;
   }
-  figcaption span:last-child{ color:var(--accent); white-space:nowrap; }
+  figcaption span:last-child{ color:var(--accent-ink); white-space:nowrap; }
 
   /* ── I · Frontispiece ────────────────────────────────────────── */
   .front .wrap{
@@ -191,6 +195,9 @@
   .front .cue .bar{ width:44px; height:1px; background:currentColor; transform-origin:left; transition:transform var(--dur-slow) var(--ease-reveal); }
   @media (hover:hover){ .front .cue:hover .bar{ transform:scaleX(1.5); } }
   .front figure{ max-width:520px; justify-self:end; width:100%; }
+  /* on laptop-height screens the plate and its caption fit the first view, clear of the fixed folio;
+     shorter windows keep the full plate and scroll to it */
+  @media (min-width:900px) and (min-height:640px){ .front figure{ max-width:min(520px, calc((100vh - 260px) * .8)); } }
 
   /* ── II · Provenance (editorial spread) ──────────────────────── */
   .prov{ padding-top:clamp(64px, 10vh, 120px); padding-bottom:clamp(48px, 7vh, 88px); }
@@ -210,7 +217,7 @@
   .columns p.lead::first-letter{
     float:left; font-size:5em; line-height:.78; padding:.08em .1em 0 0; color:var(--fg);
   }
-  .columns h3{ font-family:var(--sans); font-size:.68rem; letter-spacing:.3em; text-transform:uppercase; font-weight:600; color:var(--accent); margin:1.4em 0 .9em; break-after:avoid; }
+  .columns h3{ font-family:var(--sans); font-size:.68rem; letter-spacing:.3em; text-transform:uppercase; font-weight:600; color:var(--accent-ink); margin:1.4em 0 .9em; break-after:avoid; }
   .pull{
     column-span:all; margin:28px 0 36px; padding:32px 0; border-top:1px solid var(--fg); border-bottom:1px solid var(--line);
     display:grid; grid-template-columns:1fr; gap:18px; align-items:center;
@@ -246,7 +253,7 @@
   .js .obj .cast{ will-change:transform, opacity; }
   .caps{ display:block; }
   .cap{ padding:14px 0; border-top:1px solid var(--line); }
-  .cap .when{ display:block; font-family:var(--sans); font-size:.66rem; letter-spacing:.26em; text-transform:uppercase; color:var(--accent); margin-bottom:8px; font-variant-numeric:tabular-nums; }
+  .cap .when{ display:block; font-family:var(--sans); font-size:.66rem; letter-spacing:.26em; text-transform:uppercase; color:var(--accent-ink); margin-bottom:8px; font-variant-numeric:tabular-nums; }
   .cap p{ font-size:clamp(1rem, 1.15vw, 1.15rem); line-height:1.5; color:var(--ink-soft); max-width:34ch; }
   @media (min-width:900px){
     .obj .grid{ grid-template-columns:minmax(200px, .85fr) minmax(0, 1.4fr) minmax(200px, .85fr); gap:clamp(28px, 4vw, 72px); }
@@ -277,7 +284,7 @@
   caption{ text-align:left; font-family:var(--sans); font-size:.66rem; letter-spacing:.3em; text-transform:uppercase; color:var(--fg); padding:0 0 14px; }
   th, td{ text-align:left; vertical-align:top; padding:12px 0; border-top:1px solid var(--line); }
   th{ font-variant-caps:small-caps; letter-spacing:.06em; font-weight:400; color:var(--fg-dim); width:38%; padding-right:20px; }
-  td em{ color:var(--accent-deep); }
+  td em{ color:var(--accent-ink); }
   tr:last-child th, tr:last-child td{ border-bottom:1px solid var(--fg); }
   .sun figure{ width:100%; }
   .sun svg{ display:block; width:100%; height:auto; }
@@ -315,7 +322,7 @@
     font-family:var(--sans); font-size:.66rem; letter-spacing:.2em; text-transform:uppercase; color:var(--fg-dim);
   }
   @media (min-width:1464px){ .colophon{ margin:0 auto; } }
-  .colophon a{ color:var(--accent-deep); text-decoration:none; border-bottom:1px solid var(--line); }
+  .colophon a{ color:var(--accent-ink); text-decoration:none; border-bottom:1px solid var(--line); }
 
   /* ── Reveals (IntersectionObserver; content is visible without JS) ── */
   .js .reveal{ opacity:0; transform:translateY(18px); transition:opacity var(--dur-glacial) var(--ease-reveal), transform var(--dur-glacial) var(--ease-reveal); transition-delay:var(--d, 0ms); }
