@@ -702,11 +702,12 @@ const bar = document.getElementById('scrollbar');
       const fig=sec.querySelector('.figwrap'); if(fig) movers.push({el:fig, axis:'y', amp:42});
       const rom=sec.querySelector('.roman');   if(rom) movers.push({el:rom, axis:'x', amp:56});
     });
-    let centers=[]; const measure=()=>{ centers=movers.map(m=>{ const r=m.el.getBoundingClientRect(); return r.top+scrollY+r.height/2; }); };
+    const cur=movers.map(()=>0); let raf=0, until=0;
+    /* measure the resting centre: remove the parallax offset this engine has applied (y movers only) */
+    let centers=[]; const measure=()=>{ centers=movers.map((m,i)=>{ const r=m.el.getBoundingClientRect(); return r.top+scrollY+r.height/2-(m.axis==='y'?cur[i]:0); }); };
     measure(); addEventListener('resize', measure, {passive:true});
     /* GSAP pins THE RITUAL after load and adds its spacer: re-measure whenever the page height changes */
     if('ResizeObserver' in window) new ResizeObserver(()=>{ measure(); until=performance.now()+700; if(!raf) raf=requestAnimationFrame(loop); }).observe(document.body);
-    const cur=movers.map(()=>0); let raf=0, until=0;
     const loop=()=>{ const vh=innerHeight, mid=scrollY+vh/2; let moving=false;
       movers.forEach((m,i)=>{ const target=clamp(-(mid-centers[i])/vh*m.amp, -m.amp, m.amp);
         cur[i]+=(target-cur[i])*0.1;
