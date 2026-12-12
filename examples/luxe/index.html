@@ -195,7 +195,9 @@
   .front .cue .bar{ width:44px; height:1px; background:currentColor; transform-origin:left; transition:transform var(--dur-slow) var(--ease-reveal); }
   @media (hover:hover){ .front .cue:hover .bar{ transform:scaleX(1.5); } }
   .front figure{ max-width:520px; justify-self:end; width:100%; }
-  @media (min-width:900px){ .front figure{ max-width:min(520px, calc((100vh - 260px) * .8)); } }
+  /* on laptop-height screens the plate and its caption fit the first view, clear of the fixed folio;
+     shorter windows keep the full plate and scroll to it */
+  @media (min-width:900px) and (min-height:640px){ .front figure{ max-width:min(520px, calc((100vh - 260px) * .8)); } }
 
   /* ── II · Provenance (editorial spread) ──────────────────────── */
   .prov{ padding-top:clamp(64px, 10vh, 120px); padding-bottom:clamp(48px, 7vh, 88px); }
