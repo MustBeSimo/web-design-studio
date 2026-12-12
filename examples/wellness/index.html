@@ -583,12 +583,15 @@ for (const t of ['wheel', 'touchmove', 'keydown', 'pointerdown']) addEventListen
 addEventListener('load', () => { place = readingPlace(); }, { once: true });
 for (const q of ['(max-width:680px)', '(prefers-reduced-motion: reduce)'])
   matchMedia(q).addEventListener?.('change', () => {
-    if (place) try { sessionStorage.setItem(RESUME_KEY, JSON.stringify(place)); history.scrollRestoration = 'manual'; } catch {}
+    /* the place travels in this history entry, which survives the reload without storage */
+    if (place) try { const st = history.state && typeof history.state === 'object' ? history.state : {};
+      history.replaceState({ ...st, [RESUME_KEY]: place }, ''); history.scrollRestoration = 'manual'; } catch {}
     location.reload();
   });
 (function resumeChapter(){
   let resume = null;
-  try { resume = JSON.parse(sessionStorage.getItem(RESUME_KEY) || 'null'); sessionStorage.removeItem(RESUME_KEY); } catch {}
+  try { const st = history.state;
+    if (st && typeof st === 'object' && st[RESUME_KEY]) { resume = st[RESUME_KEY]; const { [RESUME_KEY]: _, ...rest } = st; history.replaceState(rest, ''); } } catch {}
   if (!resume) return;
   const place = () => { const s = document.getElementById(resume.id); if (!s) return;
     const r = s.getBoundingClientRect(); scrollTo(0, Math.max(0, scrollY + r.top + resume.f * r.height - innerHeight / 2)); };
@@ -598,6 +601,11 @@ for (const q of ['(max-width:680px)', '(prefers-reduced-motion: reduce)'])
   for (const t of ['wheel', 'touchstart', 'keydown', 'pointerdown']) addEventListener(t, () => { moved = true; }, { once: true, passive: true });
   const ro = 'ResizeObserver' in window ? new ResizeObserver(() => { if (!moved && performance.now() < settle) place(); else ro.disconnect(); }) : null;
   addEventListener('DOMContentLoaded', () => { if (!moved) place(); }, { once: true });
+  /* while settling, a scroll the reader did not make (a library restoring its own scroll memory)
+     is put back; place() converges, since scrolling to the same offset fires no event */
+  let replace = 0;
+  addEventListener('scroll', () => { if (!moved && performance.now() < settle && !replace)
+    replace = requestAnimationFrame(() => { replace = 0; place(); }); }, { passive: true });
   addEventListener('load', () => { if (!moved) { place(); settle = performance.now() + 2000; ro?.observe(document.body); }
     try { history.scrollRestoration = 'auto'; } catch {} }, { once: true });
 })();
