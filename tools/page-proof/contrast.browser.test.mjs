@@ -27,6 +27,10 @@ section{height:900px;display:flex;align-items:center;justify-content:center;gap:
 <section class="dark"><p id="faded" style="color:#fff;opacity:.35">Faded white text on near black.</p></section>
 <section class="dark"><p id="white" style="color:#fff">White text on near black.</p>
 <span id="deco" aria-hidden="true" style="color:#222;font-size:80px">IV</span></section>
+<section class="dark" style="flex-direction:column">
+<p id="cliptext" style="font-size:40px;font-weight:700;background:linear-gradient(90deg,#fff,#bfe9ff);-webkit-background-clip:text;background-clip:text;color:transparent">Chrome gradient words</p>
+<h2 style="font-size:40px;background:linear-gradient(90deg,#ffd6f5,#fff);-webkit-background-clip:text;background-clip:text;color:transparent"><span id="clipchild">Gradient set on the parent</span></h2>
+<p id="cliplow" style="background:linear-gradient(90deg,#3a3a3a,#4a4a4a);-webkit-background-clip:text;background-clip:text;color:transparent">Dim gradient lettering on near black</p></section>
 <section style="flex-direction:column;align-items:flex-start;padding-left:200px">
 <p id="fill" style="color:#000;-webkit-text-fill-color:#eee">Black by colour, near white by fill colour.</p>
 <p id="filtered" style="color:#aaa;filter:brightness(.65)">Pale grey darkened by a filter.</p>
@@ -158,6 +162,12 @@ test('contrast probe flags faint and faded text and passes readable text', async
     assert.equal(by['#groupcard']?.path, 'pixels', `group card: ${JSON.stringify(by['#groupcard'])}`);
     assert.equal(by['#pseudocard']?.path, 'pixels', `pseudo card: ${JSON.stringify(by['#pseudocard'])}`);
     assert.equal(by['#pinned']?.pass, false, `pinned: ${JSON.stringify(by['#pinned'])}`);
+    // Gradient lettering (a background clipped to the text) kept its fill in the capture
+    // meant to show the background, so readable chrome headlines measured 1:1.
+    assert.ok(by['#cliptext']?.pass, `clip text: ${JSON.stringify(by['#cliptext'])}`);
+    assert.ok(by['#clipchild']?.pass, `clip child: ${JSON.stringify(by['#clipchild'])}`);
+    assert.equal(by['#cliplow']?.pass, false, `clip low: ${JSON.stringify(by['#cliplow'])}`);
+    assert.ok(by['#cliplow'].p20 > 1.2 && by['#cliplow'].p20 < 3, `clip low ${by['#cliplow'].p20}`);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

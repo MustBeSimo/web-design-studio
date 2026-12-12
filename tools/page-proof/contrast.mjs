@@ -272,8 +272,16 @@ export function collectTargets() {
       // children) together with the text, so the CSS colour over the captured background can
       // overstate contrast: below full opacity the shown pixels decide. Reveals lose nothing,
       // since they are judged once finished.
-      const simple = colour && opacity === 1 && !blended && !pseudoColour && cs.webkitTextFillColor === cs.color && cs.backgroundClip !== 'text' &&
-        cs.webkitBackgroundClip !== 'text' && cs.getPropertyValue('-webkit-text-stroke-width') === '0px';
+      // Lettering filled by a background clipped to the glyphs (gradient headlines), on the
+      // element or an ancestor, keeps that fill when the captures make text transparent:
+      // mark the painting element so the captures remove it, and read the shown pixels.
+      let clipped = false;
+      for (let n = el; n && n !== document.documentElement; n = n.parentElement) {
+        const ns = n === el ? cs : getComputedStyle(n);
+        if (ns.backgroundClip === 'text' || ns.webkitBackgroundClip === 'text') { n.setAttribute('data-contrast-clip', ''); clipped = true; }
+      }
+      const simple = colour && opacity === 1 && !blended && !pseudoColour && !clipped && cs.webkitTextFillColor === cs.color &&
+        cs.getPropertyValue('-webkit-text-stroke-width') === '0px';
       const css = simple ? [colour[0], colour[1], colour[2], colour[3] * opacity] : null;
       entry = { key, label: pathOf(el), text: '', rects: [], opacity, blended, fixed, ariaHidden, css,
         size: +(parseFloat(cs.fontSize) * (Number.isFinite(scale) && scale > 0 ? scale : 1)).toFixed(2),
@@ -319,6 +327,7 @@ export function collectTargets() {
 const STATE_CSS = (color) => '*:not(svg):not(svg *){color:transparent!important;-webkit-text-fill-color:transparent!important;' +
   'text-shadow:none!important;-webkit-text-stroke:0!important;caret-color:transparent!important;' +
   'text-decoration-color:transparent!important;transition:none!important}' +
+  '[data-contrast-clip]{background-image:none!important;background-color:transparent!important}' +
   // Underlines and other decorations stay hidden: contrast is judged on the letters, and a
   // faint decorative underline would otherwise count as stroke pixels.
   `[data-contrast-target]{color:${color}!important;-webkit-text-fill-color:${color}!important;text-decoration-color:transparent!important}`;
