@@ -137,10 +137,16 @@
     position:fixed; right:clamp(12px,2vw,28px); top:50%; transform:translateY(-50%);
     z-index:40; display:flex; flex-direction:column; gap:14px;
     font-family:var(--mono); font-size:11px; color:var(--fg-dim);
+    /* a HUD backing: the device frames' bright bezels pass under the rail */
+    padding:12px 10px; border-radius:14px; background:rgba(10,4,32,.66);
+    -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);
   }
-  .rail .r{ display:flex; align-items:center; gap:10px; justify-content:flex-end; opacity:.4; transition:opacity .35s, color .35s; }
+  .rail:not(:has(.r)){ display:none; }  /* built by script: nothing to show without it */
+  .rail .r{ display:flex; align-items:center; gap:10px; justify-content:flex-end; transition:color .35s; }
   .rail .r .num{ letter-spacing:.08em; }
-  .rail .r .ln{ width:20px; height:1px; background:currentColor; transition:width .35s, background .35s, box-shadow .35s; }
+  /* inactive chapters: the number stays readable, the rule recedes */
+  .rail .r .ln{ width:20px; height:1px; background:currentColor; opacity:.4; transition:width .35s, background .35s, box-shadow .35s, opacity .35s; }
+  .rail .r.on .ln{ opacity:1; }
   .rail .r.on{ opacity:1; color:var(--cyan); }
   .rail .r.on .ln{ width:46px; height:2px; background:var(--cyan); box-shadow:0 0 10px var(--cyan); }
   @media (max-width:680px){ .rail{ display:none; } }
@@ -169,8 +175,9 @@
 
   /* ── holographic device figure — a glossy chrome panel ─────────── */
   .figwrap{
-    position:absolute; z-index:3; right:clamp(18px,5vw,80px); top:50%;
-    width:clamp(280px,40vw,560px); aspect-ratio:4/5; transform:translateY(-50%);
+    /* clear of the chapter rail (its right offset plus its width), so the HUD never covers a plate */
+    position:absolute; z-index:3; right:calc(clamp(12px,2vw,28px) + 104px); top:50%;
+    width:clamp(280px,38vw,560px); aspect-ratio:4/5; transform:translateY(-50%);
     will-change:transform,opacity;
   }
   .frame{ position:relative; width:100%; height:100%; }
@@ -226,15 +233,19 @@
   h2.title{
     font-family:var(--display); font-weight:900; line-height:.9;
     letter-spacing:-.005em; text-transform:uppercase;
-    font-size:clamp(2.6rem,10vw,9.5rem);
-    background:linear-gradient(180deg,#ffffff 0%,#cfe6ff 30%,#9fd9ff 48%,#2DE2FF 62%,#155a7a 100%);
-    -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+    /* the longest line, EVERYTHING, is about 7.6em wide: the cap keeps it inside the 1140px column */
+    font-size:clamp(2.6rem,10vw,9.2rem); color:var(--fg);
     filter:drop-shadow(0 4px 18px rgba(45,226,255,.28));
   }
   h2.title .ln{ display:block; overflow:hidden; }
-  h2.title .ln .t{ display:inline-block; will-change:transform; }
-  h2.title .accent{
-    background:linear-gradient(180deg,#ffd9f5 0%,#FF3DD8 55%,#7a1268 100%);
+  /* each line carries its own chrome: a gradient clipped from the h2 itself was drawn upside
+     down on the first line in Chrome ("POWER" read as "HOWEK"); this is that gradient's upper half */
+  h2.title .ln .t{ display:inline-block; will-change:transform;
+    background:linear-gradient(180deg,#ffffff 0%,#cfe6ff 60%,#9fd9ff 100%);
+    -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+  h2.title .accent, h2.title .ln .t.accent{
+    /* the foot was #7a1268, about 2:1 on the night sky; still deep magenta, now 4:1 */
+    background:linear-gradient(180deg,#ffd9f5 0%,#FF3DD8 55%,#C42AA5 100%);
     -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
     filter:drop-shadow(0 4px 18px rgba(255,61,216,.32));
   }
@@ -265,7 +276,9 @@
 
   /* scroll-cue badge (hero only) */
   .cuewrap{
-    position:absolute; z-index:7; left:50%; bottom:clamp(26px,5vh,52px); transform:translateX(-50%);
+    /* under the copy column (at the page centre it covered the plate caption), and high
+       enough to clear the fixed back badge in the corner */
+    position:absolute; z-index:7; left:27%; bottom:clamp(48px,8vh,80px); transform:translateX(-50%);
     display:flex; flex-direction:column; align-items:center; gap:9px; will-change:transform,opacity;
   }
   .cue{
@@ -278,6 +291,9 @@
   .cuewrap .bar{ width:2px; height:34px; background:linear-gradient(var(--cyan), transparent); box-shadow:0 0 8px var(--cyan); transform-origin:top; animation:cuebar 2.1s ease-in-out infinite; }
   @keyframes pulse{ 0%,100%{opacity:1} 50%{opacity:.3} }
   @keyframes cuebar{ 0%,100%{transform:scaleY(1)} 50%{transform:scaleY(.4)} }
+  /* short screens (landscape phones, 600px-tall windows) have no room under the copy */
+  /* short screens (landscape phones, laptop windows under 740px tall) have no room under the copy */
+  @media (max-height:740px){ .cuewrap{ display:none; } }
 
   /* ── footer / colophon ────────────────────────────────────────── */
   footer{ position:relative; z-index:2; padding:16vh clamp(18px,5vw,80px) 14vh; }
@@ -305,7 +321,8 @@
     .roman{ position:static; opacity:.1; font-size:38vw; line-height:.8; margin:0 0 -4vh -2vw; display:block; }
     .figwrap{ position:static; width:100%; transform:none; margin:30px 0 40px; aspect-ratio:4/5; opacity:1; max-width:420px; }
     .copytext{ transform:none; opacity:1; }
-    h2.title{ font-size:14vw; }
+    /* bounded so EVERYTHING (about 7.6em) fits the line between the 22px gutters */
+    h2.title{ font-size:min(14vw, calc((100vw - 44px) / 7.8)); }
     h2.title .ln .t{ transform:none; opacity:1; }
     .cuewrap{ position:static; transform:none; margin:30px auto 0; opacity:1; }
     .reveal{ opacity:1; transform:none; }
@@ -368,6 +385,12 @@
     font-size:clamp(1.4rem,4vw,2.4rem); margin-bottom:10px;
   }
   .show-cap span{ font-size:12px; letter-spacing:.2em; text-transform:uppercase; }
+  /* the boot sequence shows complete unless its scroll timeline is running (narrow screens,
+     reduced motion, or GSAP not loaded), and only then asks for scrolling */
+  .show-stage .console .fill{ width:calc(100% - 4px); }
+  .show-cap span{ display:none; }
+  .show-stage.scrubbed .console .fill{ width:0%; }
+  .show-stage.scrubbed .show-cap span{ display:inline; }
   @media (max-width:680px){
     .show-stage{ height:auto; padding:14vh 22px; }
     .show-stage .dolly{ inset:0; }
@@ -442,14 +465,15 @@
         <h2>MAXED EVERYTHING</h2>
         <p>128 megs of dream RAM. A screen that folds light. Battery that laughs at midnight. Every spec dialed past the red line, because in the year 2000 we did not do "good enough" — we did dazzling.</p>
       </section>
-      <section id="order-chapter">
+      <section id="order">
         <h2>RESERVE YOUR DECK</h2>
         <p>The launch edition ships in liquid chrome, numbered, and limited to the first wave online. Drop your address on the wire and we will beam you a slot the moment the gates open. NOVADECK — see you on the grid.</p>
+        <p><a href="mailto:hello@example.com?subject=NOVADECK%20reservation">Reserve your unit →</a></p>
       </section>
     </article>
   </main>
 
-<footer id="order">
+<footer id="colophon">
   <div class="vine"></div>
   <div class="big">The future booted up.<br>And it <a href="mailto:hello@example.com">wants you online →</a></div>
   <div class="meta">
@@ -594,6 +618,58 @@ const smooth=(e0,e1,x)=>{ if(x<=e0)return 0; if(x>=e1)return 1; const t=(x-e0)/(
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const isTouch = matchMedia('(hover: none) and (pointer: coarse)').matches;
 const isMobile = () => innerWidth <= 680;
+/* The motion engine is chosen once per load. If a rotation, a window resize or the OS setting
+   crosses the phone breakpoint or flips reduced motion, reload so the matching engine runs, and
+   return the reader to the same point in the same chapter: the layouts differ in height, so the
+   browser's own scroll restore would land in another chapter. */
+const RESUME_KEY = 'novadeck:resume';
+/* The reading place is recorded on scroll and frozen while a resize lays the page out again:
+   by the time a media query reports its change, the new layout is already in place. */
+const readingPlace = () => { const mid = innerHeight / 2;
+  for (const s of document.querySelectorAll('section[id], footer[id]')) { const r = s.getBoundingClientRect();
+    if (r.top <= mid && r.bottom > mid) return { id: s.id, f: (mid - r.top) / r.height }; }
+  return null; };
+let place = null, placeTick = false, frozenUntil = 0;
+addEventListener('scroll', () => { if (placeTick) return; placeTick = true;
+  requestAnimationFrame(() => { placeTick = false; if (performance.now() >= frozenUntil) place = readingPlace(); }); }, { passive: true });
+addEventListener('resize', () => { frozenUntil = performance.now() + 400; }, { passive: true });
+/* the reader's own scrolling is always recorded, even just after a resize */
+for (const t of ['wheel', 'touchmove', 'keydown', 'pointerdown']) addEventListener(t, () => { frozenUntil = 0; }, { passive: true });
+addEventListener('load', () => { place = readingPlace(); }, { once: true });
+for (const q of ['(max-width:680px)', '(prefers-reduced-motion: reduce)'])
+  matchMedia(q).addEventListener?.('change', () => {
+    /* the place travels in this history entry, which survives the reload without storage */
+    /* a page's own state is wrapped, not merged, so it comes back exactly as it was */
+    if (place) try { history.replaceState({ [RESUME_KEY]: place, page: history.state }, ''); history.scrollRestoration = 'manual'; } catch {}
+    location.reload();
+  });
+(function resumeChapter(){
+  let resume = null;
+  try { const st = history.state;
+    if (st && typeof st === 'object' && st[RESUME_KEY]) { resume = st[RESUME_KEY]; history.replaceState(st.page ?? null, ''); } } catch {}
+  if (!resume) return;
+  /* an instant jump (the page scrolls smoothly otherwise, and a running animation would outlast
+     the reader going back); never once the reader has moved */
+  const place = () => { const s = document.getElementById(resume.id); if (!s || moved) return;
+    const r = s.getBoundingClientRect(), root = document.documentElement, was = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    scrollTo(0, Math.max(0, scrollY + r.top + resume.f * r.height - innerHeight / 2));
+    root.style.scrollBehavior = was; };
+  /* GSAP adds the boot sequence's pin spacer after load: re-place while the page settles (2 s from load),
+     and never once the reader has moved */
+  let moved = false, settle = 0;
+  /* the reader moving, or going back or forward, ends the return */
+  for (const t of ['wheel', 'touchstart', 'keydown', 'pointerdown', 'popstate', 'hashchange']) addEventListener(t, () => { moved = true; }, { once: true, passive: true });
+  const ro = 'ResizeObserver' in window ? new ResizeObserver(() => { if (!moved && performance.now() < settle) place(); else ro.disconnect(); }) : null;
+  addEventListener('DOMContentLoaded', () => { if (!moved) place(); }, { once: true });
+  /* while settling, a scroll the reader did not make (a library restoring its own scroll memory)
+     is put back; place() converges, since scrolling to the same offset fires no event */
+  let replace = 0;
+  addEventListener('scroll', () => { if (!moved && performance.now() < settle && !replace)
+    replace = requestAnimationFrame(() => { replace = 0; place(); }); }, { passive: true });
+  addEventListener('load', () => { if (!moved) { place(); settle = performance.now() + 2000; ro?.observe(document.body); }
+    try { history.scrollRestoration = 'auto'; } catch {} }, { once: true });
+})();
 
 const reel = document.getElementById('reel');
 reel.querySelector('.static-story').remove();
@@ -725,9 +801,12 @@ const bar = document.getElementById('scrollbar');
       const fig=sec.querySelector('.figwrap'); if(fig) movers.push({el:fig, axis:'y', amp:46});
       const rom=sec.querySelector('.roman');   if(rom) movers.push({el:rom, axis:'x', amp:60});
     });
-    let centers=[]; const measure=()=>{ centers=movers.map(m=>{ const r=m.el.getBoundingClientRect(); return r.top+scrollY+r.height/2; }); };
-    measure(); addEventListener('resize', measure, {passive:true});
     const cur=movers.map(()=>0); let raf=0, until=0;
+    /* measure the resting centre: remove the parallax offset this engine has applied (y movers only) */
+    let centers=[]; const measure=()=>{ centers=movers.map((m,i)=>{ const r=m.el.getBoundingClientRect(); return r.top+scrollY+r.height/2-(m.axis==='y'?cur[i]:0); }); };
+    measure(); addEventListener('resize', measure, {passive:true});
+    /* re-measure whenever the page height changes */
+    if('ResizeObserver' in window) new ResizeObserver(()=>{ measure(); until=performance.now()+700; if(!raf) raf=requestAnimationFrame(loop); }).observe(document.body);
     const loop=()=>{ const vh=innerHeight, mid=scrollY+vh/2; let moving=false;
       movers.forEach((m,i)=>{ const target=clamp(-(mid-centers[i])/vh*m.amp, -m.amp, m.amp);
         cur[i]+=(target-cur[i])*0.12;
@@ -805,7 +884,8 @@ const bar = document.getElementById('scrollbar');
       const cue=sec.querySelector('.cuewrap');
       if(cue){ const d=+cue.dataset.depth;
         cue.style.transform=`translate(-50%, ${(drift*120*d).toFixed(1)}px) translateZ(60px)`;
-        cue.style.opacity=(1-smooth(0.10,0.34,T)).toFixed(3);
+        /* fades on page scroll: chapter progress is already part-way through at scroll 0 */
+        cue.style.opacity=(1-smooth(0.04,0.4,scrollY/innerHeight)).toFixed(3);
       }
     });
     if(!pTick){ progress(); }
@@ -813,6 +893,8 @@ const bar = document.getElementById('scrollbar');
   }
   function onScroll(){ if(!ticking){ ticking=true; requestAnimationFrame(parallax); } }
   addEventListener('scroll',onScroll,{passive:true});
+  /* GSAP pins the boot sequence after load and adds its spacer: re-measure whenever the page height changes */
+  if('ResizeObserver' in window) new ResizeObserver(()=>{ measure(); onScroll(); }).observe(document.body);
   addEventListener('resize',()=>{ticking=true;requestAnimationFrame(parallax);},{passive:true});
   if(!isTouch && !reduce) addEventListener('pointermove',onScroll,{passive:true});
   parallax();
@@ -845,12 +927,13 @@ const bar = document.getElementById('scrollbar');
       const dolly = stage.querySelector('.dolly');
       const fill  = stage.querySelector('.console .fill');
       const cap   = stage.querySelector('.show-cap');
+      stage.classList.add('scrubbed');
       const tl = gsap.timeline({ scrollTrigger:{
         trigger:'#boot', start:'top top', end:'+=140%', pin:stage, anticipatePin:1 } });
       tl.fromTo(dolly, { scale:1 },          { scale:1.24, ease:'none' }, 0)
         .fromTo(fill,  { width:'0%' },        { width:'100%', ease:'none' }, 0)
         .fromTo(cap,   { opacity:0, y:20 },   { opacity:1, y:0, ease:'power2.out', duration:0.4 }, 0.1);
-      return () => gsap.set([dolly, fill, cap], { clearProps:'all' });
+      return () => { gsap.set([dolly, fill, cap], { clearProps:'all' }); stage.classList.remove('scrubbed'); };
     });
   })(120);
 })();
