@@ -141,6 +141,7 @@
     padding:12px 10px; border-radius:14px; background:rgba(10,4,32,.66);
     -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);
   }
+  .rail:not(:has(.r)){ display:none; }  /* built by script: nothing to show without it */
   .rail .r{ display:flex; align-items:center; gap:10px; justify-content:flex-end; transition:color .35s; }
   .rail .r .num{ letter-spacing:.08em; }
   /* inactive chapters: the number stays readable, the rule recedes */
@@ -174,8 +175,9 @@
 
   /* ── holographic device figure — a glossy chrome panel ─────────── */
   .figwrap{
-    position:absolute; z-index:3; right:clamp(18px,5vw,80px); top:50%;
-    width:clamp(280px,40vw,560px); aspect-ratio:4/5; transform:translateY(-50%);
+    /* clear of the chapter rail (its right offset plus its width), so the HUD never covers a plate */
+    position:absolute; z-index:3; right:calc(clamp(12px,2vw,28px) + 104px); top:50%;
+    width:clamp(280px,38vw,560px); aspect-ratio:4/5; transform:translateY(-50%);
     will-change:transform,opacity;
   }
   .frame{ position:relative; width:100%; height:100%; }
@@ -231,7 +233,8 @@
   h2.title{
     font-family:var(--display); font-weight:900; line-height:.9;
     letter-spacing:-.005em; text-transform:uppercase;
-    font-size:clamp(2.6rem,10vw,9.5rem); color:var(--fg);
+    /* the longest line, EVERYTHING, is about 7.6em wide: the cap keeps it inside the 1140px column */
+    font-size:clamp(2.6rem,10vw,9.2rem); color:var(--fg);
     filter:drop-shadow(0 4px 18px rgba(45,226,255,.28));
   }
   h2.title .ln{ display:block; overflow:hidden; }
@@ -289,7 +292,8 @@
   @keyframes pulse{ 0%,100%{opacity:1} 50%{opacity:.3} }
   @keyframes cuebar{ 0%,100%{transform:scaleY(1)} 50%{transform:scaleY(.4)} }
   /* short screens (landscape phones, 600px-tall windows) have no room under the copy */
-  @media (max-height:640px){ .cuewrap{ display:none; } }
+  /* short screens (landscape phones, laptop windows under 740px tall) have no room under the copy */
+  @media (max-height:740px){ .cuewrap{ display:none; } }
 
   /* ── footer / colophon ────────────────────────────────────────── */
   footer{ position:relative; z-index:2; padding:16vh clamp(18px,5vw,80px) 14vh; }
@@ -317,7 +321,8 @@
     .roman{ position:static; opacity:.1; font-size:38vw; line-height:.8; margin:0 0 -4vh -2vw; display:block; }
     .figwrap{ position:static; width:100%; transform:none; margin:30px 0 40px; aspect-ratio:4/5; opacity:1; max-width:420px; }
     .copytext{ transform:none; opacity:1; }
-    h2.title{ font-size:14vw; }
+    /* bounded so EVERYTHING (about 7.6em) fits the line between the 22px gutters */
+    h2.title{ font-size:min(14vw, calc((100vw - 44px) / 7.8)); }
     h2.title .ln .t{ transform:none; opacity:1; }
     .cuewrap{ position:static; transform:none; margin:30px auto 0; opacity:1; }
     .reveal{ opacity:1; transform:none; }
@@ -380,6 +385,12 @@
     font-size:clamp(1.4rem,4vw,2.4rem); margin-bottom:10px;
   }
   .show-cap span{ font-size:12px; letter-spacing:.2em; text-transform:uppercase; }
+  /* where the boot sequence is not pinned and scrubbed (narrow screens, reduced motion) it shows
+     complete, and does not ask for scrolling that cannot finish it */
+  @media (max-width:768px), (prefers-reduced-motion:reduce){
+    .show-stage .console .fill{ width:calc(100% - 4px); }
+    .show-cap span{ display:none; }
+  }
   @media (max-width:680px){
     .show-stage{ height:auto; padding:14vh 22px; }
     .show-stage .dolly{ inset:0; }
