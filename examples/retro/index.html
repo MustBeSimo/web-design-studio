@@ -385,12 +385,12 @@
     font-size:clamp(1.4rem,4vw,2.4rem); margin-bottom:10px;
   }
   .show-cap span{ font-size:12px; letter-spacing:.2em; text-transform:uppercase; }
-  /* where the boot sequence is not pinned and scrubbed (narrow screens, reduced motion) it shows
-     complete, and does not ask for scrolling that cannot finish it */
-  @media (max-width:768px), (prefers-reduced-motion:reduce){
-    .show-stage .console .fill{ width:calc(100% - 4px); }
-    .show-cap span{ display:none; }
-  }
+  /* the boot sequence shows complete unless its scroll timeline is running (narrow screens,
+     reduced motion, or GSAP not loaded), and only then asks for scrolling */
+  .show-stage .console .fill{ width:calc(100% - 4px); }
+  .show-cap span{ display:none; }
+  .show-stage.scrubbed .console .fill{ width:0%; }
+  .show-stage.scrubbed .show-cap span{ display:inline; }
   @media (max-width:680px){
     .show-stage{ height:auto; padding:14vh 22px; }
     .show-stage .dolly{ inset:0; }
@@ -927,12 +927,13 @@ const bar = document.getElementById('scrollbar');
       const dolly = stage.querySelector('.dolly');
       const fill  = stage.querySelector('.console .fill');
       const cap   = stage.querySelector('.show-cap');
+      stage.classList.add('scrubbed');
       const tl = gsap.timeline({ scrollTrigger:{
         trigger:'#boot', start:'top top', end:'+=140%', pin:stage, anticipatePin:1 } });
       tl.fromTo(dolly, { scale:1 },          { scale:1.24, ease:'none' }, 0)
         .fromTo(fill,  { width:'0%' },        { width:'100%', ease:'none' }, 0)
         .fromTo(cap,   { opacity:0, y:20 },   { opacity:1, y:0, ease:'power2.out', duration:0.4 }, 0.1);
-      return () => gsap.set([dolly, fill, cap], { clearProps:'all' });
+      return () => { gsap.set([dolly, fill, cap], { clearProps:'all' }); stage.classList.remove('scrubbed'); };
     });
   })(120);
 })();
