@@ -19,6 +19,8 @@ section{height:900px;display:flex;align-items:center;justify-content:center;gap:
 @keyframes fadecolour{to{color:#eee}}
 .pseudo{position:relative;isolation:isolate;color:#444;padding:8px;display:inline-block}
 .pseudo::before{content:'';position:absolute;inset:0;z-index:-1;color:#000;background:currentColor}
+#clipswap{position:fixed;top:240px;left:20px;z-index:3;font-size:18px;padding:0 6px;background:linear-gradient(#000,#333);-webkit-background-clip:text;background-clip:text;color:transparent}
+#clipswap.plain{background:#111;-webkit-background-clip:border-box;background-clip:border-box;color:#eee}
 </style></head><body>
 <header style="position:fixed;top:0;left:0;right:0;height:120px;background:rgba(20,20,20,.9);z-index:2"></header>
 <div id="under" style="position:fixed;top:60px;left:400px;color:#999;z-index:1">Text that only ever sits under the header.</div>
@@ -30,7 +32,9 @@ section{height:900px;display:flex;align-items:center;justify-content:center;gap:
 <section class="dark" style="flex-direction:column">
 <p id="cliptext" style="font-size:40px;font-weight:700;background:linear-gradient(90deg,#fff,#bfe9ff);-webkit-background-clip:text;background-clip:text;color:transparent">Chrome gradient words</p>
 <h2 style="font-size:40px;background:linear-gradient(90deg,#ffd6f5,#fff);-webkit-background-clip:text;background-clip:text;color:transparent"><span id="clipchild">Gradient set on the parent</span></h2>
-<p id="cliplow" style="background:linear-gradient(90deg,#3a3a3a,#4a4a4a);-webkit-background-clip:text;background-clip:text;color:transparent">Dim gradient lettering on near black</p></section>
+<p id="cliplow" style="background:linear-gradient(90deg,#3a3a3a,#4a4a4a);-webkit-background-clip:text;background-clip:text;color:transparent">Dim gradient lettering on near black</p>
+<h2 id="cliplayers" style="display:inline-block;padding:8px;font-size:32px;color:transparent;background:linear-gradient(#fff,#fff),linear-gradient(#000,#000);-webkit-background-clip:text,padding-box;background-clip:text,padding-box">White letters on their own black box</h2></section>
+<div id="clipswap">Label that drops its gradient on scroll</div>
 <section style="flex-direction:column;align-items:flex-start;padding-left:200px">
 <p id="fill" style="color:#000;-webkit-text-fill-color:#eee">Black by colour, near white by fill colour.</p>
 <p id="filtered" style="color:#aaa;filter:brightness(.65)">Pale grey darkened by a filter.</p>
@@ -71,6 +75,7 @@ section{height:900px;display:flex;align-items:center;justify-content:center;gap:
 addEventListener('scroll', () => {
   shrinker.style.fontSize = scrollY > 200 ? '16px' : '32px';
   dimnav.style.opacity = scrollY > 300 ? '0.25' : '1';
+  clipswap.classList.toggle('plain', scrollY > 300);
   // A label pinned by script at 400px down the viewport, dimming once it has been held.
   const top = pinwrap.getBoundingClientRect().top + scrollY;
   pinned.style.top = Math.min(Math.max(scrollY - top + 400, 0), 2000) + 'px';
@@ -168,6 +173,11 @@ test('contrast probe flags faint and faded text and passes readable text', async
     assert.ok(by['#clipchild']?.pass, `clip child: ${JSON.stringify(by['#clipchild'])}`);
     assert.equal(by['#cliplow']?.pass, false, `clip low: ${JSON.stringify(by['#cliplow'])}`);
     assert.ok(by['#cliplow'].p20 > 1.2 && by['#cliplow'].p20 < 3, `clip low ${by['#cliplow'].p20}`);
+    // Codex's review of #124: a clip list keeps its other layers (white letters on their own
+    // black padding box, 21:1), and the mark does not outlive the step that set it (a label
+    // that later drops its gradient for #eee on #111 kept failing at 1.16:1).
+    assert.ok(by['#cliplayers']?.pass, `clip layers: ${JSON.stringify(by['#cliplayers'])}`);
+    assert.ok(by['#clipswap']?.pass, `clip swap: ${JSON.stringify(by['#clipswap'])}`);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
