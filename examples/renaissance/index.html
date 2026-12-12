@@ -32,9 +32,10 @@
     --paper-2: #FAF6EC;
     --ink:     #2C2A26;
     --body:    #4A463D;
-    --muted:   #8B8579;
-    --muted-small: #716C62;
-    --gold:    #B8893A;
+    --muted:   #524E47;  /* small text: 4.5:1 on every chapter wash, the oxblood one included */
+    --muted-fine: #4D4942; /* 10px figure captions, which sit in the frame shadow */
+    --gold:    #B8893A;  /* rules, corners, ticks and the flourish */
+    --gold-ink: #614410; /* small gold text: 4.5:1 on every wash and in the frame shadow */
     --oxblood: #6B2C2C;
     --oxblood-2:#8F4040;
     --sage:    #6f7a5a;
@@ -89,7 +90,7 @@
   }
   .masthead .mark span {
     font-family: var(--mono); font-size: 9px; letter-spacing: 0.32em; text-transform: uppercase;
-    color: var(--gold);
+    color: var(--gold-ink);
   }
   .masthead nav { display: flex; gap: clamp(12px, 2vw, 26px); }
   .masthead nav a {
@@ -144,7 +145,7 @@
   /* copy column */
   .copy .eyebrow {
     font-family: var(--mono); font-size: 10px; letter-spacing: 0.34em; text-transform: uppercase;
-    color: var(--accent); margin-bottom: clamp(16px, 2.4vw, 26px); display: block;
+    color: var(--accent-ink, var(--gold-ink)); margin-bottom: clamp(16px, 2.4vw, 26px); display: block;
   }
   .copy h2 {
     font-family: var(--display); font-weight: 500; font-style: italic;
@@ -171,6 +172,9 @@
     aspect-ratio: 4 / 5; perspective: 1200px;
   }
   .chapter[data-side="left"] .frame { margin-left: auto; }
+  /* The entrance swell scales the picture only, from its bottom edge, so the caption and AI card
+     below and beside it are never resampled (scaled text renders soft) and the frame never grows into the caption. */
+  .figwrap .frame { transform-origin: 50% 100%; }
   .frame .pic {
     position: relative; width: 100%; height: 100%; transform-style: preserve-3d;
     transition: transform 0.18s ease-out;
@@ -214,18 +218,18 @@
   .chapter[data-side="left"] .aicard { left: auto; right: -28px; }
   .aicard .tag { color: var(--oxblood); font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
   .aicard .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); animation: pulse 2.2s infinite; }
-  .aicard p { opacity: 0.82; line-height: 1.55; }
+  .aicard p { color: var(--body); line-height: 1.55; }
   @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.35} }
 
   /* fig caption */
   .figcap { margin-top: 14px; display: flex; align-items: baseline; gap: 12px;
-    font-family: var(--mono); font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--muted); }
-  .figcap .n { color: var(--gold); }
+    font-family: var(--mono); font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--muted-fine); }
+  .figcap .n { color: var(--gold-ink); }
   .figcap .ln { height: 1px; flex: 1; background: currentColor; opacity: 0.3; }
 
   /* scroll cue (prologue only) */
   .cue { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 30;
-    display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--muted-small);
+    display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--muted);
     font-family: var(--mono); font-size: 9px; letter-spacing: 0.28em; text-transform: uppercase; }
   .cue .bar { width: 1px; height: 40px; background: currentColor; opacity: 0.45; transform-origin: top; animation: cuebar 2.4s infinite ease-in-out; }
   @keyframes cuebar { 0%,100%{transform:scaleY(1)} 50%{transform:scaleY(0.35)} }
@@ -271,7 +275,7 @@
     .chapter { height: auto; }
     .chapter .stage { position: relative; height: auto; min-height: 90vh; padding: 100px 0; }
     .stage .inner { grid-template-columns: 1fr; }
-    .layer { transform: none !important; opacity: 1 !important; }
+    .layer, .figwrap .frame { transform: none !important; opacity: 1 !important; }
     .copy h2 .w { opacity: 1 !important; transform: none !important; }
     .reveal { opacity: 1 !important; transform: none !important; }
     .cue .bar, .aicard .dot { animation: none; }
@@ -307,7 +311,7 @@
     left: 0; right: 0; text-align: center; }
   .unveil-cap .eyebrow {
     font-family: var(--mono); font-size: 10px; letter-spacing: 0.34em;
-    text-transform: uppercase; color: var(--gold); display: block; margin-bottom: 8px; }
+    text-transform: uppercase; color: var(--gold-ink); display: block; margin-bottom: 8px; }
   .unveil-cap span:last-child {
     font-family: var(--serif); font-style: italic; font-size: clamp(0.95rem, 1.6vw, 1.15rem);
     color: var(--body); }
@@ -466,8 +470,8 @@ const CHAPTERS = [
 ];
 
 const ACCENTS = {
-  gold:    { c:'#B8893A', morph:'radial-gradient(120% 80% at 18% 8%, rgba(184,137,58,0.16), rgba(184,137,58,0) 58%), radial-gradient(90% 70% at 88% 92%, rgba(107,44,44,0.06), rgba(107,44,44,0) 62%), #F5EFE3' },
-  oxblood: { c:'#6B2C2C', morph:'radial-gradient(120% 80% at 20% 10%, rgba(107,44,44,0.18), rgba(107,44,44,0) 58%), radial-gradient(90% 70% at 86% 90%, rgba(184,137,58,0.08), rgba(184,137,58,0) 60%), #F1E9DC' },
+  gold:    { c:'#B8893A', ink:'#614410', morph:'radial-gradient(120% 80% at 18% 8%, rgba(184,137,58,0.16), rgba(184,137,58,0) 58%), radial-gradient(90% 70% at 88% 92%, rgba(107,44,44,0.06), rgba(107,44,44,0) 62%), #F5EFE3' },
+  oxblood: { c:'#6B2C2C', ink:'#6B2C2C', morph:'radial-gradient(120% 80% at 20% 10%, rgba(107,44,44,0.18), rgba(107,44,44,0) 58%), radial-gradient(90% 70% at 86% 90%, rgba(184,137,58,0.08), rgba(184,137,58,0) 60%), #F1E9DC' },
 };
 
 const clamp = (n,a,b)=>Math.max(a,Math.min(b,n));
@@ -495,6 +499,7 @@ CHAPTERS.forEach((ch, i) => {
   sec.dataset.side = side;
   sec.dataset.index = i;
   sec.style.setProperty('--accent', accentC);
+  sec.style.setProperty('--accent-ink', ACCENTS[ch.accent].ink);
   sec.innerHTML = `
     <div class="stage">
       <div class="inner">
@@ -557,6 +562,7 @@ const show = document.createElement('section');
 show.className = 'chapter showcase';
 show.id = 'unveiling';
 show.style.setProperty('--accent', showAccentC);
+show.style.setProperty('--accent-ink', ACCENTS.oxblood.ink);
 show.innerHTML = `
   <div class="stage unveil-stage">
     <div class="unveil-composition">
@@ -712,7 +718,9 @@ function parallax() {
     if (fig) {
       const depth = +fig.dataset.depth;
       const sc = 1.035 - 0.035 * enter;
-      fig.style.transform = `translateY(${drift * 150 * depth}px) scale(${sc.toFixed(3)})`;
+      fig.style.transform = `translateY(${drift * 150 * depth}px)`;
+      const frame = fig.querySelector('.frame');
+      if (frame) { frame.style.willChange = 'transform'; frame.style.transform = `scale(${sc.toFixed(3)})`; }
       fig.style.opacity = live.toFixed(3);
     }
 
