@@ -117,7 +117,19 @@ panels, which the probe does not scroll. Canvas and SVG text are not
 text nodes and are not seen. Pixels inside two measured elements are dropped as ambiguous.
 Colours painted in `currentColor` are frozen during the captures so they do not change
 with the text. Text whose element opacity peaks between 2% and 10% fails as too faint, since
-no colour pair reaches 3:1 there; below 2% it is treated as never shown.
+no colour pair reaches 3:1 there; below 2% it is treated as never shown. A step that finds
+under a quarter of the stroke pixels the element shows at its best step, size for size (a
+sliver of the letters, cut off or crossed by an edge), does not judge it.
+
+Reading a verdict: with `--json`, every step lists its `path`, `css` when the CSS colour
+stood in and `pixels` when the shown letters decided, and `gap` and `gapRel`, the median
+distance between the shown letters and the CSS colour, in levels and as a share of the
+distance between that colour and the background. Plain text measures a `gapRel` under
+0.08 (system and web fonts, any smoothing, fractional translation) and a 10% veil about
+0.12. Text in a layer whose scale changes with scroll can render soft at some steps: on
+the renaissance example, captions inside a figure column that swells on entry measured
+0.1 to 0.25 with a lower `peak` at those steps, and are judged as rendered. A fixed scale
+did not soften text in calibration. Scale the picture, not the layer that holds its caption.
 
 Known limits: it is advisory evidence, not certification. A faint veil (under about
 10% white or black) over text within a few levels of the threshold can pass: thin text
