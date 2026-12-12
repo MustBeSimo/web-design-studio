@@ -150,8 +150,52 @@ export function settledRuns(open) {
   // that shrinks on scroll is still judged at its small size.
   const density = (r) => r.strokes / (r.size || 1) ** 2;
   const densest = Math.max(0, ...measured.map(density));
+  // The few-pixel floor for slivers scales the same way, from the largest rendered size.
   const floor = Math.min(4, Math.max(0, ...measured.map((r) => r.strokes)));
-  return measured.filter((r) => density(r) >= 0.25 * densest && r.strokes >= floor);
+  const largest = Math.max(1, ...measured.map((r) => r.size || 1));
+  return measured.filter((r) => density(r) >= 0.25 * densest && r.strokes >= floor * ((r.size || 1) / largest) ** 2);
+}
+
+/**
+ * The verdict for one element from its measured steps: the worst settled step, or what
+ * readers see through a translucent layer when no step is exposed. Returns { result },
+ * { covered: true } or { unmeasured: true }.
+ */
+export function judgeElement(e) {
+  const open = e.runs.filter((r) => !r.covered);
+  if (!open.length) {
+    // Never exposed. If it shows through a translucent layer, report what readers see.
+    const seenThrough = e.runs.filter((r) => r.raw && r.raw.p20 !== null);
+    if (!seenThrough.length) return { covered: true };
+    const w = seenThrough.reduce((a, b) => (b.raw.p20 / b.need < a.raw.p20 / a.need ? b : a));
+    return { result: { key: e.key, label: e.label, text: e.text, ariaHidden: e.ariaHidden, size: w.size, need: w.need,
+      opacity: +w.opacity.toFixed(2), p20: +w.raw.p20.toFixed(2), median: +w.raw.median.toFixed(2), p10: +w.raw.p10.toFixed(2),
+      at: +w.at.toFixed(2), pass: w.raw.p20 >= w.need, review: 'only ever seen through a translucent layer' } };
+  }
+  // A reveal animates element opacity: judge only the steps where it has finished.
+  const peak = Math.max(...open.map((r) => r.opacity));
+  const settled = settledRuns(open);
+  if (!settled.length) return { unmeasured: true };
+  // The worst step relative to its own threshold.
+  const worst = settled.reduce((a, b) => (b.p20 / b.need < a.p20 / a.need ? b : a));
+  const result = { key: e.key, label: e.label, text: e.text, ariaHidden: e.ariaHidden, size: worst.size, need: worst.need, opacity: +worst.opacity.toFixed(2),
+    p20: +worst.p20.toFixed(2), median: +worst.median.toFixed(2), p10: +worst.p10.toFixed(2),
+    at: +worst.at.toFixed(2), pass: worst.p20 >= worst.need, path: worst.path,
+    runs: e.runs.map((r) => ({ at: +r.at.toFixed(2), opacity: +r.opacity.toFixed(2), size: r.size, need: r.need, covered: r.covered, moved: r.moved,
+      peak: r.peak, strokes: r.strokes, path: r.path, gap: r.gap, gapRel: r.gapRel === null || r.gapRel === undefined ? null : +r.gapRel.toFixed(3),
+      p20: r.p20 === null ? null : +r.p20.toFixed(2) })) };
+  // Text held in place across scroll steps (fixed, sticky or pinned) does not scroll
+  // in, so its dimmer states are states readers see, not a reveal in progress: list
+  // sustained failures there for review.
+  const heldInPlace = (r) => e.fixed || e.runs.some((o) => o !== r && o.at !== r.at && Math.abs(o.y - r.y) <= 4);
+  const dimFails = open.filter((r) => heldInPlace(r) && r.p20 !== null && r.opacity < peak - 0.02 && r.opacity >= 0.1 && r.p20 < r.need);
+  if (result.pass && dimFails.length >= 2) {
+    const d = dimFails.reduce((a, b) => (b.p20 / b.need < a.p20 / a.need ? b : a));
+    Object.assign(result, { pass: false, review: `falls below AA at lower opacity on ${dimFails.length} steps`,
+      opacity: +d.opacity.toFixed(2), p20: +d.p20.toFixed(2), median: +d.median.toFixed(2), p10: +d.p10.toFixed(2),
+      at: +d.at.toFixed(2), size: d.size, need: d.need });
+  }
+  return { result };
 }
 
 /** Serialized into the page: visible text elements in the viewport, marked for the captures. */
@@ -446,41 +490,10 @@ export async function probeContrast(target, { mobile = false, dark = false, redu
           p20: null, median: null, p10: null, at: null, pass: false, note: 'too faint to read: element opacity never reaches 10%' });
         continue;
       }
-      const open = e.runs.filter((r) => !r.covered);
-      if (!open.length) {
-        // Never exposed. If it shows through a translucent layer, report what readers see.
-        const seenThrough = e.runs.filter((r) => r.raw && r.raw.p20 !== null);
-        if (!seenThrough.length) { covered++; continue; }
-        const w = seenThrough.reduce((a, b) => (b.raw.p20 / b.need < a.raw.p20 / a.need ? b : a));
-        results.push({ key: e.key, label: e.label, text: e.text, ariaHidden: e.ariaHidden, size: w.size, need: w.need,
-          opacity: +w.opacity.toFixed(2), p20: +w.raw.p20.toFixed(2), median: +w.raw.median.toFixed(2), p10: +w.raw.p10.toFixed(2),
-          at: +w.at.toFixed(2), pass: w.raw.p20 >= w.need, review: 'only ever seen through a translucent layer' });
-        continue;
-      }
-      // A reveal animates element opacity: judge only the steps where it has finished.
-      const peak = Math.max(...open.map((r) => r.opacity));
-      const settled = settledRuns(open);
-      if (!settled.length) { unmeasured++; continue; }
-      // The worst step relative to its own threshold.
-      const worst = settled.reduce((a, b) => (b.p20 / b.need < a.p20 / a.need ? b : a));
-      const result = { key: e.key, label: e.label, text: e.text, ariaHidden: e.ariaHidden, size: worst.size, need: worst.need, opacity: +worst.opacity.toFixed(2),
-        p20: +worst.p20.toFixed(2), median: +worst.median.toFixed(2), p10: +worst.p10.toFixed(2),
-        at: +worst.at.toFixed(2), pass: worst.p20 >= worst.need, path: worst.path,
-        runs: e.runs.map((r) => ({ at: +r.at.toFixed(2), opacity: +r.opacity.toFixed(2), size: r.size, need: r.need, covered: r.covered, moved: r.moved,
-          peak: r.peak, strokes: r.strokes, path: r.path, gap: r.gap, gapRel: r.gapRel === null || r.gapRel === undefined ? null : +r.gapRel.toFixed(3),
-          p20: r.p20 === null ? null : +r.p20.toFixed(2) })) };
-      // Text held in place across scroll steps (fixed, sticky or pinned) does not scroll
-      // in, so its dimmer states are states readers see, not a reveal in progress: list
-      // sustained failures there for review.
-      const heldInPlace = (r) => e.fixed || e.runs.some((o) => o !== r && o.at !== r.at && Math.abs(o.y - r.y) <= 4);
-      const dimFails = open.filter((r) => heldInPlace(r) && r.p20 !== null && r.opacity < peak - 0.02 && r.opacity >= 0.1 && r.p20 < r.need);
-      if (result.pass && dimFails.length >= 2) {
-        const d = dimFails.reduce((a, b) => (b.p20 / b.need < a.p20 / a.need ? b : a));
-        Object.assign(result, { pass: false, review: `falls below AA at lower opacity on ${dimFails.length} steps`,
-          opacity: +d.opacity.toFixed(2), p20: +d.p20.toFixed(2), median: +d.median.toFixed(2), p10: +d.p10.toFixed(2),
-          at: +d.at.toFixed(2), size: d.size, need: d.need });
-      }
-      results.push(result);
+      const v = judgeElement(e);
+      if (v.covered) covered++;
+      else if (v.unmeasured) unmeasured++;
+      else results.push(v.result);
     }
     return { results, skipped, unmeasured, covered, unstable, steps: count + 1 };
   } finally {

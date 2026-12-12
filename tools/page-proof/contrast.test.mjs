@@ -1,7 +1,7 @@
 // Unit tests for the pixel contrast measurement in contrast.mjs (no browser needed).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { measureTargets, settledRuns } from './contrast.mjs';
+import { judgeElement, measureTargets, settledRuns } from './contrast.mjs';
 
 const W = 20, H = 10;
 const GLYPH = [2, 2, 10, 6]; // x0, y0, x1, y1: 8 x 4 = 32 stroke pixels
@@ -152,4 +152,23 @@ test('a step that catches only a sliver of the letters does not judge the elemen
   // Stroke pixels grow with the square of the size: a header that shrinks from 32px to 16px
   // on scroll shows a quarter of the pixels, and its small steps still judge it.
   assert.deepEqual(settledRuns([run(1548, 3.03, 1, 32), run(325, 3.03, 1, 16)]).map((r) => r.size), [32, 16]);
+  // The few-pixel floor scales the same way: a short label that halves in size and keeps
+  // its density is still judged at the small size (review of #121), while a same-size
+  // sliver of a short label is not.
+  assert.deepEqual(settledRuns([run(12, 6, 1, 32), run(3, 2, 1, 16)]).map((r) => r.p20), [6, 2]);
+  assert.deepEqual(settledRuns([run(12, 6, 1, 16), run(3, 2, 1, 16)]).map((r) => r.p20), [6]);
+});
+
+test('the verdict ignores a sliver step and still fails a shrunken label', () => {
+  // Through the verdict itself, not only the helper: replacing settledRuns there with an
+  // opacity-only filter fails the first element on its one-stroke step.
+  const run = (strokes, p20, at, size = 9) => ({ opacity: 1, size, need: 4.5, y: 100 + at * 1000, covered: false, moved: false, peak: 200,
+    exposure: 200, path: 'pixels', gap: 0, gapRel: 0, strokes, p20, median: p20, p10: p20, at });
+  const el = (runs) => ({ key: 'k', label: 'label', text: 'AI', ariaHidden: false, fixed: false, runs });
+  const sliver = judgeElement(el([run(60, 8.02, 0.1), run(1, 3.4, 0.2), run(39, 7.57, 0.3)])).result;
+  assert.equal(sliver.pass, true);
+  assert.equal(sliver.p20, 7.57);
+  const shrunk = judgeElement(el([run(12, 6, 0.1, 32), run(3, 2, 0.2, 16)])).result;
+  assert.equal(shrunk.pass, false);
+  assert.equal(shrunk.size, 16);
 });
