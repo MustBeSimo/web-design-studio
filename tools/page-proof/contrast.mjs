@@ -461,7 +461,14 @@ export async function probeContrast(target, { mobile = false, dark = false, redu
           if (value) el.style.setProperty(p, value, priority); else el.style.removeProperty(p);
         }
         for (const [el, style] of window.__contrastClipStyles || []) {
+          // Put the attribute back verbatim, then re-apply what the page itself changed during
+          // the captures (anything but the backgrounds the probe overrode).
+          const live = [...el.style].filter((p) => !p.startsWith('background'))
+            .map((p) => [p, el.style.getPropertyValue(p), el.style.getPropertyPriority(p)]);
           if (style === null) el.removeAttribute('style'); else el.setAttribute('style', style);
+          for (const [p, v, pr] of live) {
+            if (el.style.getPropertyValue(p) !== v || el.style.getPropertyPriority(p) !== pr) el.style.setProperty(p, v, pr);
+          }
         }
         window.__contrastFrozen = [];
         window.__contrastClips = null;

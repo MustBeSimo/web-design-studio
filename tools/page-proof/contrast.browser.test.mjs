@@ -38,6 +38,7 @@ section{height:900px;display:flex;align-items:center;justify-content:center;gap:
 <p id="cliplow" style="background:linear-gradient(90deg,#3a3a3a,#4a4a4a);-webkit-background-clip:text;background-clip:text;color:transparent">Dim gradient lettering on near black</p>
 <h2 id="cliplayers" style="display:inline-block;padding:8px;font-size:32px;color:transparent;background:linear-gradient(#fff,#fff),linear-gradient(#000,#000);-webkit-background-clip:text,padding-box;background-clip:text,padding-box">White letters on their own black box</h2></section>
 <div id="clipswap">Label that drops its gradient on scroll</div>
+<div style="position:fixed;top:340px;left:20px;z-index:3;background:#fff;padding:4px"><p id="clipdim" style="margin:0;font-size:24px;background:linear-gradient(#000,#000);-webkit-background-clip:text;background-clip:text;color:transparent">Lettering a script dims</p></div>
 <div style="position:fixed;top:300px;left:20px;z-index:3;background:#fff;padding:4px"><p id="clipshorthand" style="margin:0;font-size:24px;--paint:linear-gradient(#000,#000) text;background:var(--paint);color:transparent">Shorthand lettering</p></div>
 <section style="flex-direction:column;align-items:flex-start;padding-left:200px">
 <p id="fill" style="color:#000;-webkit-text-fill-color:#eee">Black by colour, near white by fill colour.</p>
@@ -85,6 +86,11 @@ addEventListener('scroll', () => {
   pinned.style.top = Math.min(Math.max(scrollY - top + 400, 0), 2000) + 'px';
   pinned.style.opacity = scrollY - top > 200 ? '0.25' : '1';
 });
+// A script that dims gradient lettering once, during the first capture sequence: the dim
+// state must survive the probe's clean-up.
+new MutationObserver((_, obs) => {
+  if (document.getElementById('__contrast_state')) { clipdim.style.opacity = '0.12'; obs.disconnect(); }
+}).observe(document.head, { childList: true });
 // Deterministic stand-in for script-driven opacity: dim once when the capture styles appear.
 new MutationObserver(() => {
   const r = flicker.getBoundingClientRect();
@@ -190,6 +196,9 @@ test('contrast probe flags faint and faded text and passes readable text', async
     // next step read 1:1; a bracket inside a quoted URL split the layer list wrongly.
     assert.ok(by['#clipshorthand']?.pass, `clip shorthand: ${JSON.stringify(by['#clipshorthand'])}`);
     assert.ok(by['#clipquoted']?.pass, `clip quoted: ${JSON.stringify(by['#clipquoted'])}`);
+    // Fourth review: restoring the style attribute erased a script's own change made during
+    // the captures, so faint lettering passed at 21:1.
+    assert.equal(by['#clipdim']?.pass, false, `clip dim: ${JSON.stringify(by['#clipdim'])}`);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
