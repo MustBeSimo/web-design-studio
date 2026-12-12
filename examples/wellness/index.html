@@ -37,12 +37,16 @@
     --bg:       #F3EEE3;  /* warm cream paper */
     --surface:  #FBF8F1;
     --fg:       #2B2A22;  /* deep bark */
-    --fg-dim:   #6E6B5C;
+    --fg-dim:   #58554A;  /* small text: 4.5:1 on the darkest paper it crosses */
     --sage:     #7C8B6B;  /* primary herb green */
     --sage-2:   #9DAA87;
     --moss:     #45533C;  /* deep moss */
+    --moss-ink: #34402D;  /* active rail number, which can sit over a plate */
     --clay:     #C08457;  /* warm terracotta */
-    --clay-deep: #966744; /* CTA: 4.5:1 with surface text */
+    --clay-deep: #7A4F2F; /* CTA fill (surface text 6.6:1) and the 11px footer link */
+    --clay-display: #966744; /* large clay accent words: 3:1 on every chapter wash */
+    --clay-fine: #643E24;  /* 9-12px clay text: eyebrows, plate numbers (in the plate shadow), masthead tag */
+    --fg-fine:   #3F3D34;  /* 10px captions in the plate shadow */
     --clay-2:   #D9A074;
     --bloom:    #B66C7E;  /* soft dried-rose accent */
     --line:     rgba(43,42,34,.12);
@@ -98,7 +102,7 @@
   }
   .masthead .mark{ display:flex; align-items:baseline; gap:14px; pointer-events:auto; }
   .masthead .mark b{ font-family:var(--display); font-weight:500; font-size:19px; letter-spacing:.12em; color:var(--moss); }
-  .masthead .mark span{ font-family:var(--mono); font-size:9px; letter-spacing:.3em; text-transform:uppercase; color:var(--clay); }
+  .masthead .mark span{ font-family:var(--mono); font-size:9px; letter-spacing:.3em; text-transform:uppercase; color:var(--clay-fine); }
   .masthead nav{ display:flex; gap:clamp(14px,2.4vw,34px); font-family:var(--mono); font-size:10px; letter-spacing:.22em; text-transform:uppercase; }
   .masthead nav a{ color:var(--fg-dim); text-decoration:none; transition:color .3s; }
   .masthead nav a:hover{ color:var(--moss); }
@@ -113,7 +117,7 @@
   .rail .r{ display:flex; align-items:center; gap:10px; justify-content:flex-end; opacity:.4; transition:opacity .4s, color .4s; }
   .rail .r .num{ letter-spacing:.12em; }
   .rail .r .ln{ width:20px; height:1px; background:currentColor; transition:width .4s, background .4s; }
-  .rail .r.on{ opacity:1; color:var(--moss); }
+  .rail .r.on{ opacity:1; color:var(--moss-ink); }
   .rail .r.on .ln{ width:46px; height:2px; background:var(--clay); }
   @media (max-width:680px){ .rail{ display:none; } }
 
@@ -165,15 +169,15 @@
   }
   .figcap{
     position:absolute; left:0; bottom:-26px; display:flex; justify-content:space-between; width:100%;
-    font-family:var(--mono); font-size:10px; letter-spacing:.16em; color:var(--fg-dim);
+    font-family:var(--mono); font-size:10px; letter-spacing:.16em; color:var(--fg-fine);
   }
-  .figcap .n{ color:var(--clay); }
+  .figcap .n{ color:var(--clay-fine); }
 
   /* copy / title — warm serif editorial */
   .copytext{ position:relative; z-index:6; max-width:min(92vw,1120px); will-change:transform,opacity; }
   .eyebrow{
     font-family:var(--mono); font-size:clamp(10px,1vw,12px); letter-spacing:.34em;
-    text-transform:uppercase; color:var(--clay); margin-bottom:clamp(16px,2.4vw,28px);
+    text-transform:uppercase; color:var(--clay-fine); margin-bottom:clamp(16px,2.4vw,28px);
     display:flex; align-items:center; gap:12px;
   }
   .eyebrow::before{ content:""; width:34px; height:1px; background:var(--clay); display:inline-block; }
@@ -185,7 +189,7 @@
   }
   h2.title .ln{ display:block; overflow:hidden; }
   h2.title .ln .t{ display:inline-block; will-change:transform; }
-  h2.title .accent{ color:var(--clay); font-style:italic; font-weight:300; }
+  h2.title .accent{ color:var(--clay-display); font-style:italic; font-weight:300; }
 
   .lede{
     margin-top:clamp(22px,2.8vw,36px); max-width:46ch;
@@ -212,11 +216,13 @@
 
   /* scroll-cue badge (hero only) */
   .cuewrap{
-    position:absolute; z-index:7; left:50%; bottom:clamp(26px,5vh,52px); transform:translateX(-50%);
+    /* centred under the copy column (at page centre it covered the plate caption),
+       and high enough to clear the fixed back badge in the corner */
+    position:absolute; z-index:7; left:27%; bottom:clamp(48px,8vh,80px); transform:translateX(-50%);
     display:flex; flex-direction:column; align-items:center; gap:9px; will-change:transform,opacity;
   }
   .cue{
-    font-family:var(--mono); font-size:9px; letter-spacing:.3em; text-transform:uppercase; color:var(--fg-dim);
+    font-family:var(--mono); font-size:9px; letter-spacing:.3em; text-transform:uppercase; color:var(--fg);
     border:1px solid var(--line-2); border-radius:999px; padding:8px 16px;
     display:flex; align-items:center; gap:9px;
     background:rgba(251,248,241,.82); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);
@@ -233,12 +239,12 @@
     font-family:var(--display); font-weight:400; line-height:.98;
     font-size:clamp(2rem,7.5vw,5.4rem); letter-spacing:-.01em; color:var(--moss);
   }
-  footer .big a{ color:var(--clay); text-decoration:none; font-style:italic; }
+  footer .big a{ color:var(--clay-display); text-decoration:none; font-style:italic; }
   footer .meta{
     margin-top:28px; font-family:var(--mono); font-size:11px; letter-spacing:.14em;
     color:var(--fg-dim); text-transform:uppercase; max-width:62ch; line-height:1.9;
   }
-  footer .meta a{ color:var(--clay); text-decoration:none; border-bottom:1px solid rgba(192,132,87,.3); }
+  footer .meta a{ color:var(--clay-deep); text-decoration:none; border-bottom:1px solid rgba(192,132,87,.3); }
 
   /* ── mobile ─────────────────────────────────────────────────────── */
   @media (max-width:680px){
@@ -376,7 +382,7 @@
     </article>
   </main>
 
-<footer id="join">
+<footer id="colophon">
   <div class="vine"></div>
   <div class="big">Rooted in the field.<br>Grown for the <a href="mailto:hello@example.com">skin you live in →</a></div>
   <div class="meta">
@@ -689,6 +695,8 @@ const bar = document.getElementById('scrollbar');
     });
     let centers=[]; const measure=()=>{ centers=movers.map(m=>{ const r=m.el.getBoundingClientRect(); return r.top+scrollY+r.height/2; }); };
     measure(); addEventListener('resize', measure, {passive:true});
+    /* GSAP pins THE RITUAL after load and adds its spacer: re-measure whenever the page height changes */
+    if('ResizeObserver' in window) new ResizeObserver(()=>{ measure(); until=performance.now()+700; if(!raf) raf=requestAnimationFrame(loop); }).observe(document.body);
     const cur=movers.map(()=>0); let raf=0, until=0;
     const loop=()=>{ const vh=innerHeight, mid=scrollY+vh/2; let moving=false;
       movers.forEach((m,i)=>{ const target=clamp(-(mid-centers[i])/vh*m.amp, -m.amp, m.amp);
@@ -769,7 +777,8 @@ const bar = document.getElementById('scrollbar');
       const cue=sec.querySelector('.cuewrap');
       if(cue){ const d=+cue.dataset.depth;
         cue.style.transform=`translate(-50%, ${(drift*110*d).toFixed(1)}px) translateZ(60px)`;
-        cue.style.opacity=(1-smooth(0.10,0.34,T)).toFixed(3);
+        /* fade on page scroll, not chapter progress: the first chapter is already ~29% through at load */
+        cue.style.opacity=(1-smooth(0.04,0.4,scrollY/vh)).toFixed(3);
       }
     });
     if(!pTick){ progress(); }
@@ -778,6 +787,9 @@ const bar = document.getElementById('scrollbar');
   function onScroll(){ if(!ticking){ ticking=true; requestAnimationFrame(parallax); } }
   addEventListener('scroll',onScroll,{passive:true});
   addEventListener('resize',()=>{ticking=true;requestAnimationFrame(parallax);},{passive:true});
+  /* GSAP pins THE RITUAL after load and adds its spacer, which moves every later chapter:
+     re-measure whenever the page height changes, or the final chapter runs ~150vh early */
+  if('ResizeObserver' in window) new ResizeObserver(()=>{ measure(); onScroll(); }).observe(document.body);
   if(!isTouch && !reduce) addEventListener('pointermove',onScroll,{passive:true});
   parallax();
 
