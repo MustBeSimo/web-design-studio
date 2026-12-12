@@ -279,9 +279,13 @@ export function collectTargets() {
       // Record the painting element with the layers that stay (those not clipped to the text,
       // such as a box behind the letters), so the captures drop only the lettering's fill,
       // and read the shown pixels. The override is applied inline, after the shown capture.
-      const layersOf = (v) => { const out = []; let depth = 0, cur = '';
-        for (const ch of v) { if (ch === '(') depth++; else if (ch === ')') depth--;
-          if (ch === ',' && depth === 0) { out.push(cur.trim()); cur = ''; } else cur += ch; }
+      // Split a layer list on top-level commas; brackets inside quoted URLs do not count.
+      const layersOf = (v) => { const out = []; let depth = 0, cur = '', quote = '';
+        for (let i = 0; i < v.length; i++) { const ch = v[i];
+          if (quote) { if (ch === '\\') { cur += ch + (v[++i] ?? ''); continue; } if (ch === quote) quote = ''; }
+          else if (ch === '"' || ch === "'") quote = ch;
+          else if (ch === '(') depth++; else if (ch === ')') depth--;
+          if (ch === ',' && depth === 0 && !quote) { out.push(cur.trim()); cur = ''; } else cur += ch; }
         out.push(cur.trim()); return out; };
       let clipped = false;
       for (let n = el; n && n !== document.documentElement; n = n.parentElement) {
@@ -407,6 +411,9 @@ export async function probeContrast(target, { mobile = false, dark = false, redu
             }
             return frozen;
           };
+          // Lettering elements get their whole style attribute back afterwards: restoring
+          // longhands would lose an inline shorthand written with var().
+          window.__contrastClipStyles = [...(window.__contrastClips || new Map()).keys()].map((el) => [el, el.getAttribute('style')]);
           // Restore only what the probe set, so a script's own inline changes survive.
           window.__contrastFrozen = [];
           const pseudoRules = [];
@@ -430,10 +437,8 @@ export async function probeContrast(target, { mobile = false, dark = false, redu
           // Lettering filled by a clipped background loses that fill in the remaining captures.
           // Inline and important, so a page's own inline !important background cannot win.
           for (const [el, [image, color]] of window.__contrastClips || []) {
-            for (const [p, v] of [['background-image', image], ['background-color', color]]) {
-              window.__contrastFrozen.push([el, p, el.style.getPropertyValue(p), el.style.getPropertyPriority(p)]);
-              el.style.setProperty(p, v, 'important');
-            }
+            el.style.setProperty('background-image', image, 'important');
+            el.style.setProperty('background-color', color, 'important');
           }
           const freeze = document.createElement('style'); freeze.id = '__contrast_freeze'; freeze.textContent = pseudoRules.join('\n');
           const s = document.createElement('style'); s.id = '__contrast_state';
@@ -452,12 +457,15 @@ export async function probeContrast(target, { mobile = false, dark = false, redu
         document.getElementById('__contrast_state')?.remove();
         document.getElementById('__contrast_freeze')?.remove();
         for (const el of document.querySelectorAll('[data-contrast-pseudo]')) el.removeAttribute('data-contrast-pseudo');
-        // In reverse: a property set twice (frozen, then overridden for lettering) ends original.
-        for (const [el, p, value, priority] of (window.__contrastFrozen || []).reverse()) {
+        for (const [el, p, value, priority] of window.__contrastFrozen || []) {
           if (value) el.style.setProperty(p, value, priority); else el.style.removeProperty(p);
+        }
+        for (const [el, style] of window.__contrastClipStyles || []) {
+          if (style === null) el.removeAttribute('style'); else el.setAttribute('style', style);
         }
         window.__contrastFrozen = [];
         window.__contrastClips = null;
+        window.__contrastClipStyles = null;
         for (const el of document.querySelectorAll('[data-contrast-target]')) {
           let o = 1;
           for (let p = el; p; p = p.parentElement) o *= Number(getComputedStyle(p).opacity);

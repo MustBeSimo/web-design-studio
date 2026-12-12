@@ -26,7 +26,8 @@ section{height:900px;display:flex;align-items:center;justify-content:center;gap:
 <div id="under" style="position:fixed;top:60px;left:400px;color:#999;z-index:1">Text that only ever sits under the header.</div>
 <section><p id="ok">Readable dark text on white paper.</p>
 <p id="clipimportant" style="font-size:24px;background:linear-gradient(#000,#000) text !important;color:transparent">Black lettering set inline as important</p>
-<p id="clipvar" style="font-size:24px;--contrast-clip-image:linear-gradient(#000,#000);background-image:var(--contrast-clip-image);-webkit-background-clip:text;background-clip:text;color:transparent">Black lettering from a page variable</p></section>
+<p id="clipvar" style="font-size:24px;--contrast-clip-image:linear-gradient(#000,#000);background-image:var(--contrast-clip-image);-webkit-background-clip:text;background-clip:text;color:transparent">Black lettering from a page variable</p>
+<p id="clipquoted" style="font-size:24px;display:inline-block;padding:6px;color:#fff;background-image:url('missing(art.png'),linear-gradient(#000,#000);-webkit-background-clip:text,padding-box;background-clip:text,padding-box">White letters, quoted bracket in the URL</p></section>
 <section class="photo"><p id="low" style="color:#9a9a9a">Grey text over a pale gradient.</p></section>
 <section class="dark"><p id="faded" style="color:#fff;opacity:.35">Faded white text on near black.</p></section>
 <section class="dark"><p id="white" style="color:#fff">White text on near black.</p>
@@ -37,6 +38,7 @@ section{height:900px;display:flex;align-items:center;justify-content:center;gap:
 <p id="cliplow" style="background:linear-gradient(90deg,#3a3a3a,#4a4a4a);-webkit-background-clip:text;background-clip:text;color:transparent">Dim gradient lettering on near black</p>
 <h2 id="cliplayers" style="display:inline-block;padding:8px;font-size:32px;color:transparent;background:linear-gradient(#fff,#fff),linear-gradient(#000,#000);-webkit-background-clip:text,padding-box;background-clip:text,padding-box">White letters on their own black box</h2></section>
 <div id="clipswap">Label that drops its gradient on scroll</div>
+<div style="position:fixed;top:300px;left:20px;z-index:3;background:#fff;padding:4px"><p id="clipshorthand" style="margin:0;font-size:24px;--paint:linear-gradient(#000,#000) text;background:var(--paint);color:transparent">Shorthand lettering</p></div>
 <section style="flex-direction:column;align-items:flex-start;padding-left:200px">
 <p id="fill" style="color:#000;-webkit-text-fill-color:#eee">Black by colour, near white by fill colour.</p>
 <p id="filtered" style="color:#aaa;filter:brightness(.65)">Pale grey darkened by a filter.</p>
@@ -184,6 +186,10 @@ test('contrast probe flags faint and faded text and passes readable text', async
     // probe's old property name both read 1:1 until the override moved to inline styles.
     assert.ok(by['#clipimportant']?.pass, `clip important: ${JSON.stringify(by['#clipimportant'])}`);
     assert.ok(by['#clipvar']?.pass, `clip var: ${JSON.stringify(by['#clipvar'])}`);
+    // Third review: restoring longhands lost an inline shorthand set through var(), so the
+    // next step read 1:1; a bracket inside a quoted URL split the layer list wrongly.
+    assert.ok(by['#clipshorthand']?.pass, `clip shorthand: ${JSON.stringify(by['#clipshorthand'])}`);
+    assert.ok(by['#clipquoted']?.pass, `clip quoted: ${JSON.stringify(by['#clipquoted'])}`);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
