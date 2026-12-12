@@ -593,8 +593,13 @@ for (const q of ['(max-width:680px)', '(prefers-reduced-motion: reduce)'])
   try { const st = history.state;
     if (st && typeof st === 'object' && st[RESUME_KEY]) { resume = st[RESUME_KEY]; history.replaceState(st.page ?? null, ''); } } catch {}
   if (!resume) return;
-  const place = () => { const s = document.getElementById(resume.id); if (!s) return;
-    const r = s.getBoundingClientRect(); scrollTo(0, Math.max(0, scrollY + r.top + resume.f * r.height - innerHeight / 2)); };
+  /* an instant jump (the page scrolls smoothly otherwise, and a running animation would outlast
+     the reader going back); never once the reader has moved */
+  const place = () => { const s = document.getElementById(resume.id); if (!s || moved) return;
+    const r = s.getBoundingClientRect(), root = document.documentElement, was = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    scrollTo(0, Math.max(0, scrollY + r.top + resume.f * r.height - innerHeight / 2));
+    root.style.scrollBehavior = was; };
   /* GSAP adds THE RITUAL's pin spacer after load: re-place while the page settles (2 s from load),
      and never once the reader has moved */
   let moved = false, settle = 0;
