@@ -571,7 +571,7 @@ const RESUME_KEY = 'naturally-rooted:resume';
 /* The reading place is recorded on scroll and frozen while a resize lays the page out again:
    by the time a media query reports its change, the new layout is already in place. */
 const readingPlace = () => { const mid = innerHeight / 2;
-  for (const s of document.querySelectorAll('section[id]')) { const r = s.getBoundingClientRect();
+  for (const s of document.querySelectorAll('section[id], footer[id]')) { const r = s.getBoundingClientRect();
     if (r.top <= mid && r.bottom > mid) return { id: s.id, f: (mid - r.top) / r.height }; }
   return null; };
 let place = null, placeTick = false, frozenUntil = 0;
