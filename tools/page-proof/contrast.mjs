@@ -201,6 +201,8 @@ export function judgeElement(e) {
 /** Serialized into the page: visible text elements in the viewport, marked for the captures. */
 export function collectTargets() {
   const out = new Map();
+  // Elements whose background fills lettering, with the layers to keep in the captures.
+  window.__contrastClips = new Map();
   const skipped = { generated: 0, iframe: 0, form: 0, scroller: 0 };
   const pathOf = (el) => {
     const parts = [];
@@ -272,8 +274,34 @@ export function collectTargets() {
       // children) together with the text, so the CSS colour over the captured background can
       // overstate contrast: below full opacity the shown pixels decide. Reveals lose nothing,
       // since they are judged once finished.
-      const simple = colour && opacity === 1 && !blended && !pseudoColour && cs.webkitTextFillColor === cs.color && cs.backgroundClip !== 'text' &&
-        cs.webkitBackgroundClip !== 'text' && cs.getPropertyValue('-webkit-text-stroke-width') === '0px';
+      // Lettering filled by a background clipped to the glyphs (gradient headlines), on the
+      // element or an ancestor, keeps that fill when the captures make text transparent.
+      // Record the painting element with the layers that stay (those not clipped to the text,
+      // such as a box behind the letters), so the captures drop only the lettering's fill,
+      // and read the shown pixels. The override is applied inline, after the shown capture.
+      // Split a layer list on top-level commas; brackets inside quoted URLs do not count.
+      const layersOf = (v) => { const out = []; let depth = 0, cur = '', quote = '';
+        for (let i = 0; i < v.length; i++) { const ch = v[i];
+          if (quote) { if (ch === '\\') { cur += ch + (v[++i] ?? ''); continue; } if (ch === quote) quote = ''; }
+          else if (ch === '"' || ch === "'") quote = ch;
+          else if (ch === '(') depth++; else if (ch === ')') depth--;
+          if (ch === ',' && depth === 0 && !quote) { out.push(cur.trim()); cur = ''; } else cur += ch; }
+        out.push(cur.trim()); return out; };
+      let clipped = false;
+      for (let n = el; n && n !== document.documentElement; n = n.parentElement) {
+        const ns = n === el ? cs : getComputedStyle(n);
+        const clips = [ns.webkitBackgroundClip, ns.backgroundClip].find((v) => /(^|,)\s*text\s*(,|$)/.test(v || ''));
+        if (!clips) continue;
+        clipped = true;
+        if (window.__contrastClips.has(n)) continue;
+        const list = clips.split(',').map((s) => s.trim()), clipOf = (i) => list[i % list.length];
+        const images = layersOf(ns.backgroundImage);
+        // The background colour is clipped like the bottom layer.
+        window.__contrastClips.set(n, [images.map((img, i) => (clipOf(i) === 'text' ? 'none' : img)).join(', '),
+          clipOf(images.length - 1) === 'text' ? 'transparent' : ns.backgroundColor]);
+      }
+      const simple = colour && opacity === 1 && !blended && !pseudoColour && !clipped && cs.webkitTextFillColor === cs.color &&
+        cs.getPropertyValue('-webkit-text-stroke-width') === '0px';
       const css = simple ? [colour[0], colour[1], colour[2], colour[3] * opacity] : null;
       entry = { key, label: pathOf(el), text: '', rects: [], opacity, blended, fixed, ariaHidden, css,
         size: +(parseFloat(cs.fontSize) * (Number.isFinite(scale) && scale > 0 ? scale : 1)).toFixed(2),
@@ -383,6 +411,9 @@ export async function probeContrast(target, { mobile = false, dark = false, redu
             }
             return frozen;
           };
+          // Lettering elements get their whole style attribute back afterwards: restoring
+          // longhands would lose an inline shorthand written with var().
+          window.__contrastClipStyles = [...(window.__contrastClips || new Map()).keys()].map((el) => [el, el.getAttribute('style')]);
           // Restore only what the probe set, so a script's own inline changes survive.
           window.__contrastFrozen = [];
           const pseudoRules = [];
@@ -402,6 +433,12 @@ export async function probeContrast(target, { mobile = false, dark = false, redu
               pseudoRules.push(`[data-contrast-pseudo="${el.getAttribute('data-contrast-pseudo')}"]${pseudo}{` +
                 frozen.map(([p, v]) => `${p}:${v}!important`).join(';') + '}');
             }
+          }
+          // Lettering filled by a clipped background loses that fill in the remaining captures.
+          // Inline and important, so a page's own inline !important background cannot win.
+          for (const [el, [image, color]] of window.__contrastClips || []) {
+            el.style.setProperty('background-image', image, 'important');
+            el.style.setProperty('background-color', color, 'important');
           }
           const freeze = document.createElement('style'); freeze.id = '__contrast_freeze'; freeze.textContent = pseudoRules.join('\n');
           const s = document.createElement('style'); s.id = '__contrast_state';
@@ -423,7 +460,22 @@ export async function probeContrast(target, { mobile = false, dark = false, redu
         for (const [el, p, value, priority] of window.__contrastFrozen || []) {
           if (value) el.style.setProperty(p, value, priority); else el.style.removeProperty(p);
         }
+        for (const [el, style] of window.__contrastClipStyles || []) {
+          // Put the attribute back verbatim, then re-apply what the page itself changed during
+          // the captures (anything but the backgrounds the probe overrode): values it set and
+          // properties it removed.
+          const live = [...el.style].filter((p) => !p.startsWith('background'))
+            .map((p) => [p, el.style.getPropertyValue(p), el.style.getPropertyPriority(p)]);
+          const kept = new Set(live.filter(([, v]) => v).map(([p]) => p));
+          if (style === null) el.removeAttribute('style'); else el.setAttribute('style', style);
+          for (const p of [...el.style]) if (!p.startsWith('background') && el.style.getPropertyValue(p) && !kept.has(p)) el.style.removeProperty(p);
+          for (const [p, v, pr] of live) {
+            if (el.style.getPropertyValue(p) !== v || el.style.getPropertyPriority(p) !== pr) el.style.setProperty(p, v, pr);
+          }
+        }
         window.__contrastFrozen = [];
+        window.__contrastClips = null;
+        window.__contrastClipStyles = null;
         for (const el of document.querySelectorAll('[data-contrast-target]')) {
           let o = 1;
           for (let p = el; p; p = p.parentElement) o *= Number(getComputedStyle(p).opacity);
