@@ -31,7 +31,8 @@ Settings → Capabilities.
    `cinematic-scroll/` folder itself, not loose files, for example
    `cd skills && zip -r ../cinematic-scroll.zip cinematic-scroll`. The folder
    name must match the skill's `name`.
-3. Upload the ZIP from Claude's skills page. Anthropic's
+3. Upload the ZIP: **Plugins → Add → Upload plugin**, or on the older layout
+   **Customize → Skills → + → Upload a skill**. Anthropic's
    [skills guide](https://support.claude.com/en/articles/12512180-use-skills)
    has the current menu path.
 4. Repeat for `skills/scroll-audit` and `skills/launch-page-strategy` if you
@@ -93,6 +94,10 @@ npx skills add MustBeSimo/web-design-studio --agent hermes-agent
 npx cinematic-scroll-skill --dir ~/.hermes/skills
 ```
 
+A project install lands in `./.hermes/skills/`, and current Hermes loads project
+skills only from a trusted project: run `hermes skills trust` in the project, or
+install globally (`--global`, or the `~/.hermes/skills` route above).
+
 **Verify installation:**
 ```bash
 hermes chat
@@ -130,7 +135,7 @@ openclaw skills install cinematic-scroll
 **Verify installation:**
 ```bash
 ls -la ~/.openclaw/workspace/skills/cinematic-scroll/
-# Should show: SKILL.md, references/, .clawhubignore
+# Should show: SKILL.md, references/
 ```
 
 Since 3.0.0 the repository root carries no skill file, so a `git:` install of the
@@ -149,7 +154,8 @@ ClawHub uploads the folder you point it at. Publish the tracked text-only bundle
 not the full repository with its website and 3D media:
 
 ```bash
-# 1. validate bundle shape and version
+# 1. install dependencies, then validate bundle shape and version
+npm ci
 npm run clawhub:validate
 
 # 2. NVIDIA SkillSpector must pass raw, without a suppression baseline
@@ -187,7 +193,7 @@ CLI reference: [github.com/openclaw/clawhub → docs/cli.md](https://github.com/
 |-------|----------|-----------|
 | Large file uploads may timeout | Claude Desktop | Use web version (claude.ai) or Cursor instead |
 | Asset paths require relative URLs | All | Ensure generated files use `./assets/` not `/assets/` |
-| Mode B requires Node.js 18+ | Hermes/OpenClaw | Update Node version or use Mode A (vanilla HTML) |
+| Mode B requires Node.js 20.9+ (Next.js 16) | All | Update Node or use Mode A (vanilla HTML) |
 | IMAGE-SPEC.md requires fal.ai key | All | Optional; use CSS-only visuals without it |
 
 ### Feature Availability
@@ -195,7 +201,7 @@ CLI reference: [github.com/openclaw/clawhub → docs/cli.md](https://github.com/
 | Feature | Status | Notes |
 |---------|--------|-------|
 | Mode A (vanilla HTML) | ✅ All platforms | Self-contained, no build required |
-| Mode B (Next.js template) | ✅ All platforms | Requires Node.js locally |
+| Mode B (Next.js template) | ✅ All platforms | Requires Node.js 20.9+ locally |
 | AI image generation | ⚠️ Opt-in | Requires fal.ai account and API key |
 | 11 visual systems | ✅ All platforms | See `references/film-archetypes.md` + `themes/` |
 | DTCG design tokens | ✅ All platforms | `design.md` + `tokens/`; zero-dep build pipeline |
@@ -210,11 +216,11 @@ CLI reference: [github.com/openclaw/clawhub → docs/cli.md](https://github.com/
 
 **Hermes:**
 ```bash
-# Clear the skill cache
-hermes skills clear-cache
+# Project installs load only from a trusted project
+hermes skills trust
 
-# Reinstall
-npx skills add MustBeSimo/web-design-studio --agent hermes-agent
+# Or reinstall globally
+npx skills add MustBeSimo/web-design-studio --agent hermes-agent --global
 ```
 
 **OpenClaw:**
@@ -237,7 +243,8 @@ or `npx cinematic-scroll-skill`.
 This usually means the skill's `references/` folder did not install next to its
 `SKILL.md`. Check the installed folder in your agent's skills directory:
 ```bash
-ls <skills-dir>/cinematic-scroll/references/
+ls ~/.claude/skills/cinematic-scroll/references/   # npm installer default
+ls .cursor/skills/cinematic-scroll/references/     # Cursor project install
 # Should include implementation.md, recipe-catalog.md, verification.md
 # and the other files SKILL.md links to
 ```
