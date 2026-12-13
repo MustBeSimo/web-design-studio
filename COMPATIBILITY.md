@@ -32,7 +32,7 @@ Settings → Capabilities.
    `cd skills && zip -r ../cinematic-scroll.zip cinematic-scroll`. The folder
    name must match the skill's `name`.
 3. Upload the ZIP: **Plugins → Add → Upload plugin**, or on the older layout
-   **Customize → Skills → + → Upload a skill**. Anthropic's
+   **Customize → Skills → + → Create skill → Upload a skill**. Anthropic's
    [skills guide](https://support.claude.com/en/articles/12512180-use-skills)
    has the current menu path.
 4. Repeat for `skills/scroll-audit` and `skills/launch-page-strategy` if you
@@ -243,8 +243,9 @@ or `npx cinematic-scroll-skill`.
 This usually means the skill's `references/` folder did not install next to its
 `SKILL.md`. Check the installed folder in your agent's skills directory:
 ```bash
+ls .agents/skills/cinematic-scroll/references/     # skills CLI project install
 ls ~/.claude/skills/cinematic-scroll/references/   # npm installer default
-ls .cursor/skills/cinematic-scroll/references/     # Cursor project install
+ls .cursor/skills/cinematic-scroll/references/     # npm installer --dir .cursor/skills
 # Should include implementation.md, recipe-catalog.md, verification.md
 # and the other files SKILL.md links to
 ```
