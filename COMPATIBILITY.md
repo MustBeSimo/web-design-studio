@@ -243,7 +243,8 @@ or `npx cinematic-scroll-skill`.
 This usually means the skill's `references/` folder did not install next to its
 `SKILL.md`. Check the installed folder in your agent's skills directory:
 ```bash
-ls .agents/skills/cinematic-scroll/references/     # skills CLI project install
+ls .agents/skills/cinematic-scroll/references/     # skills CLI project install (Cursor)
+ls .hermes/skills/cinematic-scroll/references/     # skills CLI project install (Hermes)
 ls ~/.claude/skills/cinematic-scroll/references/   # npm installer default
 ls .cursor/skills/cinematic-scroll/references/     # npm installer --dir .cursor/skills
 # Should include implementation.md, recipe-catalog.md, verification.md
