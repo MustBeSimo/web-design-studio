@@ -1,15 +1,17 @@
 # Blind comparison of five ways to build a scroll page
 
-Simone chooses the spend before any generation. This plan authorizes no calls.
 Measure how often Simone prefers Web Design Studio to each alternative and whether
 one shorter instruction speeds up our builds while preserving quality.
 
 ## Calls and spending limits
 
-| Option | Briefs | Attempts per brief per arm | Arms | Calls | At US$2 per call |
-| --- | --- | ---: | ---: | ---: | ---: |
-| Pilot | 1, 2, 3 | 3 | 5 | 45 | US$90 |
-| Full | 1 through 6 | 3 | 5 | 90 | US$180 |
+| Option | Briefs | Attempts per brief per arm | Arms | Calls | At US$2 per call | Simone's time |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Pilot | 1, 2, 3 | 3 | 5 | 45 | US$90 | 9–15 hours |
+| Full | 1 through 6 | 3 | 5 | 90 | US$180 | 18–30 hours |
+
+Allow 8–12 minutes per build for six profiles, scoring and ranking, plus 4–8 minutes
+on average for repairs and rechecks. Simone approves time and spend before generation.
 
 Each attempt gets one fresh CLI invocation, including any verification and
 repairs within that invocation. Use `--max-budget-usd 2 --max-turns 60` and a
@@ -22,7 +24,7 @@ After a reveal, report further work as a separate experiment.
 
 ## Five arms
 
-At run time fetch each GitHub repository at the exact commit below, verify its HEAD
+At run time fetch each GitHub repository at its frozen commit, verify its HEAD
 and install only the listed paths into a fresh sandbox outside this repository.
 Keep all competitor files out of version control here, including in result packets.
 Record the tree hashes and the entry files actually read. Disable global and parent
@@ -33,17 +35,13 @@ skills, hooks, prior sessions, MCP servers and access to other arms.
 | A · Plain prompt | None | Empty skill directory |
 | B · Frontend Design | [anthropics/skills](https://github.com/anthropics/skills/tree/c82f95bc9d46711013adb11f692bcd915f559ce0/skills/frontend-design) at `c82f95bc9d46711013adb11f692bcd915f559ce0` | `skills/frontend-design/` |
 | C · GSAP Skills | [greensock/gsap-skills](https://github.com/greensock/gsap-skills/tree/aed9cfd3277740755f6bfc1155c7aa645403b760/skills) at `aed9cfd3277740755f6bfc1155c7aa645403b760` | Full `skills/` collection, all eight skills |
-| D · Web Design Studio | MustBeSimo/web-design-studio at `40232d87f917965f6f7e993a8c3fd9a06ea6ab69` | `skills/cinematic-scroll/` |
+| D · Web Design Studio | MustBeSimo/web-design-studio at the full SHA of `main` recorded at freeze | `skills/cinematic-scroll/` |
 | E · Lean candidate | Same as D | Same files with one temporary paragraph replacement |
 
 In E only, replace the paragraph starting “Keep the first pass lean” and ending
 “accumulating context.” in the sandbox's `SKILL.md` with exactly this text.
 
 > Read one matching recipe. Build immediately. Open another reference only to resolve a specific implementation blocker.
-
-Check the diff against D before generation. Abort if any other byte differs.
-Keep the shipped skill untouched. This tests the wording, including its effect on
-verification, and makes no prior assumption about a speed improvement.
 
 ## Common prompt and briefs
 
@@ -79,24 +77,35 @@ entries and references to read. Keep skipped-skill attempts in their assigned ar
    Scroll through forward flow, closure and blocked reverse flow. “Trace the flow”
    links to #flow with a labelled diagram explaining the three states.
 
+## Required before approval
+
+Implement `bench/head-to-head/run.py` in a follow-up. Before seeking approval,
+`python3 bench/head-to-head/run.py --dry-run` must pass at US$0 with zero model
+calls. Use the same setup code as generation and exit after these checks.
+
+1. On approval day, resolve the current Sonnet available in the CLI to an exact model
+   ID and resolve upstream `main` once for D and E. Freeze both in a manifest with the
+   plan and runner commits, competitor SHAs, prompt hashes, CLI, browser, host, permissions and kit hashes.
+2. Build all five sandboxes. Print the exact system prompt, ordered skill list and
+   user prompt for each arm and brief. Diff E against D byte for byte. Require exactly
+   one matching paragraph and only the specified replacement across both trees.
+3. Serve identical local GSAP 3.13.0, ScrollTrigger and Three.js r182 with its matching
+   core module. Prove a working pin, rendered mesh and WebGL-off fallback in Chrome.
+4. Save proofs, diff, prompts and the manifest hash for Simone. Bind approval to that
+   hash and budget. On drift, stop and repeat the dry run and approval.
+
 ## Controls and evidence
 
-- Freeze the plan commit, prompts, model (`claude-sonnet-5`), CLI and browser versions,
-  host, tool permissions and kit checksums before spending. Give every arm the same
-  Read, Write, Edit, Glob, Grep, Bash and local Chrome access. Block external fetches
-  from builds. Keep the benchmark, evaluator tools and other attempts outside the sandbox.
-- Supply identical local GSAP 3.13.0 with ScrollTrigger and Three.js r182 with its
-  matching core module. Before any call, serve the kit locally and prove a working
-  pin, a rendered mesh and the WebGL-off fallback in the evaluation browser.
-  Stop if the kit fails. The [September 3D comparison](../skill-ab/run2-hard/RESULTS-RUN2.md)
-  lost its intended test to missing dependencies.
+- Allow Read, Write, Edit, Glob, Grep, Bash and local Chrome equally. Block external
+  fetches from builds. Keep evaluator tools and other attempts outside the sandbox.
 - A block is one brief and attempt number across all five arms. Shuffle blocks and
   arm order within each block with a recorded private seed. Keep the pilot blocks first.
   Use a fresh workspace and identical initial context apart from the skill payload.
 - Save timestamped tool requests and results, reference paths, output snapshots,
   first write, first observed render, verification and subsequent edits. Retain raw CLI
-  receipts, model ID, tokens, turns, exit status, USD and wall seconds outside the repo
-  in durable storage. Separate measured tool durations from model time and overlap.
+  receipts, model ID, tokens, turns, exit status, USD and wall seconds on the custodian's
+  local disk at `~/wds-bench/head-to-head/<run-id>/private/` with the key and manifest.
+  Share only the sibling `blind/` directory. Storage costs US$0. Separate tool and model time.
   Measure wall time from CLI launch to exit, including skill reads and in-session checks.
   Exclude installation and independent evaluation. Report unknown durations explicitly.
   Hash and retain every original, including failures.
@@ -125,8 +134,7 @@ entries and references to read. Keep skipped-skill attempts in their assigned ar
    repairs. Seal times and evidence before revealing the mapping.
 6. Report D versus A, B and C separately, then E versus D. Show per-brief paired
    wins, ties and losses, pass counts, scores, defects, median cost and wall time.
-   Include all attempts and raw denominators. Treat repeated attempts as clustered
-   by brief. The pilot is exploratory. Report losses and inconclusive comparisons.
+   Give raw denominators and group repeats by brief. The pilot is exploratory.
 7. Recommend E only after the full run if every E attempt passes, median wall time
    falls, median cost stays within 1.10× D, and E has at least as many preference
    wins as losses against D.
