@@ -10,34 +10,40 @@ This document provides documented installation paths for each platform, with evi
 
 | Platform | Status | Install Method | Notes |
 |----------|--------|-----------------|-------|
-| Claude Desktop | ✅ Verified | Upload skill folder | Settings → Capabilities → Skills → Upload |
+| Claude (web and desktop) | ✅ Verified | Upload each skill folder as a ZIP | Steps below |
 | Cursor | ✅ Verified | `npx skills add MustBeSimo/web-design-studio --agent cursor` | Auto-discovery, no reload required |
 | Hermes Agent | ✅ Verified | `npx skills add MustBeSimo/web-design-studio --agent hermes-agent` | Fully compatible; tested June 1, 2026 (clone route retired in 3.0.0) |
 | OpenClaw | ✅ Verified | [ClawHub](https://clawhub.ai): `clawhub install cinematic-scroll` | Fully compatible; tested June 1, 2026 |
-| skills.sh | 🚀 Target | Registry submission | Primary distribution channel |
+| skills.sh | ✅ Live | `npx skills add MustBeSimo/web-design-studio` | Primary channel; installs the current `main`. Per-agent commands: [INTEGRATIONS.md](INTEGRATIONS.md) |
 
 ---
 
 ## Installation Instructions by Platform
 
-### Claude Desktop
+### Claude (web and desktop)
 
-**Prerequisites:** Claude Desktop app (latest version)
+**Prerequisites:** a Claude plan with Skills, and code execution turned on in
+Settings → Capabilities.
 
 **Steps:**
 1. Download this repository as a ZIP file (or clone it)
-2. Open Claude Desktop → Settings → Capabilities → Skills
-3. Click **"Upload skill"**
-4. Drag the `cinematic-scroll-skill` folder into the upload dialog
-5. Confirm
+2. Zip the `skills/cinematic-scroll` folder so the archive holds the
+   `cinematic-scroll/` folder itself, not loose files, for example
+   `cd skills && zip -r ../cinematic-scroll.zip cinematic-scroll`. The folder
+   name must match the skill's `name`.
+3. Upload the ZIP from Claude's skills page. Anthropic's
+   [skills guide](https://support.claude.com/en/articles/12512180-use-skills)
+   has the current menu path.
+4. Repeat for `skills/scroll-audit` and `skills/launch-page-strategy` if you
+   want them.
 
 **Verification:**
 Open a new chat and try:
 ```
-/describe a boutique hotel website using the Warm Scrapbook aesthetic with pinned chapters, 220vh pins, and title reveals via letter-spacing scrub
+Use cinematic-scroll to build a website for my project. Match my brand, create one memorable interaction, and check mobile and reduced motion.
 ```
 
-You should get back a multi-phase response (audit → storyboard → spec → build).
+Claude should open the skill's `SKILL.md` before it starts building.
 
 ---
 
@@ -193,7 +199,7 @@ CLI reference: [github.com/openclaw/clawhub → docs/cli.md](https://github.com/
 | AI image generation | ⚠️ Opt-in | Requires fal.ai account and API key |
 | 11 visual systems | ✅ All platforms | See `references/film-archetypes.md` + `themes/` |
 | DTCG design tokens | ✅ All platforms | `design.md` + `tokens/`; zero-dep build pipeline |
-| 10 live examples | ✅ Reference only | Cannot be directly modified via skill invocation |
+| 28 live examples | ✅ Reference only | Cannot be directly modified via skill invocation |
 | Custom CSS-only render | ✅ All platforms | Default fallback if no images provided |
 
 ---
@@ -228,15 +234,14 @@ or `npx cinematic-scroll-skill`.
 
 ### Agent produces broken HTML
 
-This usually means `references/scroll-patterns.md` or `references/taste-guardrails.md` isn't accessible. Verify:
+This usually means the skill's `references/` folder did not install next to its
+`SKILL.md`. Check the installed folder in your agent's skills directory:
 ```bash
-ls -la ./references/
-# Should show:
-# film-archetypes.md
-# scroll-patterns.md
-# taste-guardrails.md
-# performance-budget.md
+ls <skills-dir>/cinematic-scroll/references/
+# Should include implementation.md, recipe-catalog.md, verification.md
+# and the other files SKILL.md links to
 ```
+If it is missing, reinstall with `npx skills add MustBeSimo/web-design-studio`.
 
 ### Generated images don't load
 
@@ -267,7 +272,8 @@ This is normal if you haven't provided an `fal.ai` API key. The system falls bac
 | **v0.1.2** | 2026-06-01 | Prior public release; corrected README GSAP documentation and softened platform verification claims |
 | **v0.1.1** | 2026-06-01 | Initial open-source release; 5 live examples, all platforms supported |
 
-**Current recommendation:** Use v2.6.1 for all new installations.
+**Current recommendation:** install the current release (first row). skills.sh
+installs from `main`; npm and ClawHub carry the latest published release.
 
 ---
 
@@ -277,6 +283,6 @@ After installation, see:
 - **`README.md`** for quickstart examples
 - **`examples/PROMPTS.md`** for 20+ copy-paste prompts
 - **`references/film-archetypes.md`** for visual system deep-dives
-- **`SKILL.md`** for the full agent contract (if you're integrating programmatically)
+- **`skills/<name>/SKILL.md`** for each skill's full agent contract
 
 For help, open an issue on [GitHub](https://github.com/MustBeSimo/web-design-studio).
